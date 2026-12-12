@@ -86,6 +86,10 @@
         for (let i = 1; i < p.length; i++) if (xv <= X(p[i])) { const t = (xv - X(p[i - 1])) / (X(p[i]) - X(p[i - 1])); return p[i - 1].y + t * (p[i].y - p[i - 1].y); }
         return null;
       };
+      // Alternative texte du graphique (lecteurs d'écran, clavier) : tableau masqué visuellement, une ligne par graduation.
+      const yTipF = cfg.yTip || yFmt;
+      el.insertAdjacentHTML('beforeend', '<table class="sr-only"><caption>' + esc(cfg.aria || '') + '</caption><thead><tr><th scope="col"></th>' + cfg.series.map((se) => '<th scope="col">' + esc(se.label) + '</th>').join('') + '</tr></thead><tbody>' +
+        xt.map((v) => '<tr><th scope="row">' + esc(xFmt(v)) + '</th>' + cfg.series.map((se) => { const y = at(se, v); return '<td>' + (y == null ? '—' : esc(yTipF(y))) + '</td>'; }).join('') + '</tr>').join('') + '</tbody></table>');
       const move = (ev) => {
         const r = svg.getBoundingClientRect(), px = ((ev.clientX - r.left) / r.width) * W;
         const xv = x0 + ((px - m.l) / (W - m.l - m.r)) * (x1 - x0);

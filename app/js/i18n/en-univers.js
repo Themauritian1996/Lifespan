@@ -122,6 +122,28 @@
     [/^Rangs : (\d+) au plus\.$/, 'Ranks: $1 at most.'],
     [/^Métaphore : une valeur de la liste \((.+)\)\.$/, 'Metaphor: a value from the list ($1).'],
     [/^Tu as déjà (\d+) univers : supprimes-en un (?:avant d'importer|pour en créer un autre)\.$/, 'You already have $1 universes: delete one first.'],
-    [/^(.+) \(à ma façon\)$/, '$1 (my way)']
+    [/^(.+) \(à ma façon\)$/, '$1 (my way)'],
+    // T9 : textes composés avec un mot d'univers (Rituel du jour, Floraison 3 j, +60 Pépites…).
+    // Chaque motif ne traduit que si le mot d'univers est connu du dictionnaire ; sinon le texte reste tel quel.
+    [/^(.+) du jour$/, (m, w) => { const e = uw(w); return e ? 'Daily ' + lc(e) : m; }],
+    [/^(.+) de la semaine$/, (m, w) => { const e = uw(w); return e ? 'Weekly ' + lc(e) : m; }],
+    [/^(\d+) (.+) (?:faites|faits|validées|validés)$/, (m, n, w) => { const e = uw(w); return e ? n + ' ' + lc(e) + ' done' : m; }],
+    [/^(\d+) (.+) gagnés?$/, (m, n, w) => { const e = uw(w); return e ? n + ' ' + e + ' earned' : m; }],
+    [/^\+(\d+) (.+)$/, (m, n, w) => { const e = uw(w); return e ? '+' + n + ' ' + e : m; }],
+    [/^(\d+) \/ (\d+) (.+)$/, (m, a, b, w) => { const e = uw(w); return e ? a + ' / ' + b + ' ' + e : m; }],
+    [/^(.+) (\d+) \/ (\d+) · (.+)$/, (m, w, a, b, r) => { const e = uw(w), er = uw(r); return e ? e + ' ' + a + ' / ' + b + ' · ' + (er || r) : m; }],
+    [/^(.+) au (.+) (\d+) · encore (\d+) (.+)$/, (m, r, lv, n, x, xp) => { const er = uw(r), el = uw(lv), ex = uw(xp); return er && el ? er + ' at ' + lc(el) + ' ' + n + ' · ' + x + ' ' + (ex || xp) + ' to go' : m; }],
+    [/^(\d+) (.+)$/, (m, n, w) => { const e = uw(w); return e ? n + ' ' + lc(e) : m; }],
+    [/^(.+) (\d+) j$/, (m, w, n) => { const e = uw(w); return e ? e + ' ' + n + ' d' : m; }],
+    [/^(.+) · (\d+)$/, (m, w, n) => { const e = uw(w); return e ? e + ' · ' + n : m; }]
   ]);
+  // Traduction d'un mot d'univers (ou rang) connu ; null sinon. Casse du premier caractère tolérée (« au relais »).
+  function uw(w) {
+    const D = (root.LS && root.LS.I18N_EN) || {};
+    const k = String(w).trim();
+    if (D[k] != null) return D[k];
+    const cap = k.charAt(0).toUpperCase() + k.slice(1);
+    return D[cap] != null ? D[cap] : null;
+  }
+  function lc(s) { return /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s; }
 })(typeof window !== 'undefined' ? window : globalThis);

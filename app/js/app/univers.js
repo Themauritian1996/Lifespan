@@ -30,8 +30,8 @@
       words: { xp: 'XP', level: 'Niveau', rank: 'Titre', quest: 'Quête', quests: 'Quêtes', streak: 'Série', badge: 'Badge', challenge: 'Défi', perfect_day: 'Journée parfaite', habit: 'Habitude', progress: 'Niveau' },
       ranks: ['Éveil', 'Initié·e', 'Explorateur·rice', 'Régulier·ère', 'Athlète du quotidien', 'Stratège', 'Architecte de vie', 'Maître du temps', 'Légende', 'Légende vivante'],
       palette: {
-        dark: pal('#0a0a0b', '#141415', '#1d1d1f', '#262629', '#2a2a2d', '#3a3a3e', '#f3f3f0', '#c9c9c6', '#8c8c92', '#55555b', '#ff3b30', '#ffffff', 'rgba(255, 59, 48, 0.14)', 'dark'),
-        light: pal('#e9e9e6', '#fafaf8', '#f0f0ec', '#e4e4df', '#d6d6d1', '#bdbdb7', '#0c0c0d', '#2e2e31', '#66666b', '#a3a3a0', '#e0241b', '#ffffff', 'rgba(224, 36, 27, 0.1)', 'light')
+        dark: pal('#0a0a0b', '#141415', '#1d1d1f', '#262629', '#2a2a2d', '#3a3a3e', '#f3f3f0', '#c9c9c6', '#8c8c92', '#55555b', '#ff3b30', '#0a0a0b', 'rgba(255, 59, 48, 0.14)', 'dark'),
+        light: pal('#e9e9e6', '#fafaf8', '#f0f0ec', '#e4e4df', '#d6d6d1', '#bdbdb7', '#0c0c0d', '#2e2e31', '#66666b', '#a3a3a0', '#c72018', '#ffffff', 'rgba(199, 32, 24, 0.1)', 'light')
       }
     },
     {
@@ -109,7 +109,7 @@
     let muted = mix(b, toward, 0.5);
     for (let i = 0; i < 40 && minContrast(muted, backs) < AA; i++) muted = mix(muted, toward, 0.08);
     const faint = mix(b, toward, 0.3);
-    let a = isHex(accent) ? accent : (dark ? '#ff3b30' : '#e0241b');
+    let a = isHex(accent) ? accent : (dark ? '#ff3b30' : '#c72018');
     const a0 = a;
     for (let i = 0; i < 80 && minContrast(a, backs) < AA; i++) a = mix(a, toward, 0.05);
     if (a !== a0) notes.push(dark ? 'accent-light' : 'accent-dark');

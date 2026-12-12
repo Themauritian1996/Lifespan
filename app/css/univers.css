@@ -160,7 +160,7 @@
 .univ-pv-head b { font-weight: 500; }
 .univ-pv-head span, .univ-pv-muted { color: var(--muted); }
 .univ-pv-row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); font-size: 13px; }
-.univ-pv-chip { color: var(--accent); background: var(--accent-soft); padding: 0 8px; border-radius: 999px; }
+.univ-pv-chip { color: var(--accent-text, var(--accent)); background: var(--accent-soft); padding: 0 8px; border-radius: 999px; }
 .univ-pv-accent { color: var(--accent); }
 .univ-pv-bar { height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
 .univ-pv-bar i { display: block; height: 100%; background: var(--accent); }

@@ -86,15 +86,15 @@
         <div id="sim-ctls">${LS.DOMAINS.map(domHTML).join('')}</div>
         <div class="sim-panel">
           <div class="duo">
-            <div class="tile"><canvas id="av-a"></canvas><span class="cap label">Aujourd'hui</span></div>
-            <div class="tile"><canvas id="av-b"></canvas><span class="cap label" style="color:var(--accent)">Simulé</span></div>
+            <div class="tile"><canvas id="av-a" role="img" aria-label="Avatar : aujourd&#39;hui"></canvas><span class="cap label">Aujourd'hui</span></div>
+            <div class="tile"><canvas id="av-b" role="img" aria-label="Avatar : scénario simulé"></canvas><span class="cap label" style="color:var(--accent)">Simulé</span></div>
           </div>
           <div class="deltas" aria-live="polite">
             ${[['le', 'Âge attendu', 'ans'], ['hale', 'En bonne santé', 'ans'], ['risk', 'Âge de risque', 'ans'], ['m10', 'Décès à 10 ans', ''], ['happy', 'Bonheur', '/100'], ['stress', 'Stress', '/100']].map(([k, l]) => `<div class="dcell"><span class="label">${l}</span><span class="v" data-v="${k}">—</span><span class="delta" data-d="${k}">—</span></div>`).join('')}
           </div>
           <div class="tile"><div class="legend"><span style="color:var(--muted)"><i class="dash"></i>Aujourd'hui</span><span style="color:var(--accent)"><i></i>Simulé</span></div><div class="chart" id="sim-surv"></div></div>
           <div class="tile">
-            <div class="tile-head"><h3>En faire un objectif</h3><span class="chip accent" data-o="nchg">0 changement</span></div>
+            <div class="tile-head"><h2>En faire un objectif</h2><span class="chip accent" data-o="nchg">0 changement</span></div>
             <div class="row"><div class="seg" role="group" aria-label="Échéance" id="sim-deadline">${[3, 6, 12, 24].map((m) => `<button type="button" data-m="${m}" aria-pressed="${m === (simState.months || 6)}">${m} mois</button>`).join('')}</div></div>
             <button class="btn primary" id="sim-goal" type="button">Définir comme objectif</button>
             <p class="xs muted">Les effets sur la santé arrivent progressivement : la projection dans « Temps » tient compte du délai de chaque habitude.</p>
