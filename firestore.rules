@@ -1,13 +1,35 @@
 rules_version = '2';
-// Lifespan : chaque personne ne peut lire et écrire que son propre document chiffré.
+// Lifespan : chaque personne ne peut lire et écrire que son propre document chiffré (users/{uid}).
+// Tout le reste est refusé. Le document ne contient que des blocs chiffrés (voir docs/SECURITE.md).
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{uid} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['v', 'salt', 'wiv', 'wct', 'rsalt', 'riv', 'rct', 'iv', 'ct', 'updated'])
-        && request.resource.size() < 900000;
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
     }
+    // Chaîne courte (sel, IV, clé enveloppée) : base64, quelques dizaines de caractères.
+    function shortStr(v) {
+      return v is string && v.size() > 0 && v.size() <= 256;
+    }
+    // Document complet tel qu'il sera APRÈS l'écriture (les mises à jour partielles sont fusionnées).
+    function validUserDoc(d) {
+      return d.keys().hasOnly(['v', 'salt', 'wiv', 'wct', 'rsalt', 'riv', 'rct', 'iv', 'ct', 'updated'])
+        && d.keys().hasAll(['v', 'salt', 'wiv', 'wct', 'rsalt', 'riv', 'rct', 'iv', 'ct', 'updated'])
+        && d.v is int && d.v >= 1 && d.v <= 9
+        && shortStr(d.salt) && shortStr(d.wiv) && shortStr(d.wct)
+        && shortStr(d.rsalt) && shortStr(d.riv) && shortStr(d.rct)
+        && shortStr(d.iv)
+        && d.ct is string && d.ct.size() > 0 && d.ct.size() <= 900000
+        && d.updated is int;
+    }
+
+    match /users/{uid} {
+      allow get, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validUserDoc(request.resource.data);
+      allow list: if false;
+    }
+
+    // Refus par défaut de tout autre chemin (y compris les sous-collections de users/{uid}).
     match /{document=**} {
       allow read, write: if false;
     }

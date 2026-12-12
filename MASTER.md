@@ -208,8 +208,14 @@ l'arc = score de potentiel.
   par une clé dérivée du mot de passe ET par une clé dérivée d'un code de récupération (affiché une
   fois). Le serveur ne peut rien lire (chiffrement de bout en bout) ; mot de passe oublié → e-mail de
   réinitialisation + code de récupération. Cache local chiffré, synchronisation différée hors ligne.
+  - Enveloppes versionnées : `salt` / `rsalt` = `p2.<itérations>.<sel>` (PBKDF2-SHA-256, 600 000 itérations
+    à l'écriture) ; ancien format (sel seul = 310 000) toujours lu. Données `iv`/`ct` : format inchangé.
+  - « Rester connecté·e » : clé de données **non exportable** gardée dans IndexedDB, jamais dans
+    `localStorage` ; mot de passe jamais stocké ; tout est effacé à la déconnexion.
+  - Audit et points restants : `docs/SECURITE.md`.
 - Sans compte : données locales, coffre optionnel par code.
-- Règles Firestore : lecture/écriture de `users/{uid}` uniquement par l'utilisateur authentifié `uid`.
+- Règles Firestore : lecture (`get`)/écriture de `users/{uid}` uniquement par l'utilisateur authentifié
+  `uid`, champs autorisés et obligatoires, types et tailles vérifiés ; tout le reste est refusé.
 - Préférences d'appareil (`lifespan.prefs`, non sensibles) : langue FR/EN, thème, accent, taille du
   texte, animations, unités (kg/lb, cm/pouces, g/L ou mmol/L).
 
