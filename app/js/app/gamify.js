@@ -18,7 +18,16 @@
     return n;
   }
   const TITLES = ['Éveil', 'Initié·e', 'Explorateur·rice', 'Régulier·ère', 'Athlète du quotidien', 'Stratège', 'Architecte de vie', 'Maître du temps', 'Légende'];
-  const titleOf = (lvl) => TITLES[Math.min(TITLES.length - 1, Math.floor((lvl - 1) / 2))];
+  // Rangs : un palier tous les 2 niveaux (niveau 1, 3, 5…) ; les noms passent par APP.word('rank_N', …) pour l'univers actif
+  const rankIdx = (lvl) => Math.min(TITLES.length - 1, Math.floor((Math.max(1, lvl) - 1) / 2));
+  const rankName = (i) => APP.word('rank_' + (i + 1), TITLES[i]);
+  const titleOf = (lvl) => rankName(rankIdx(lvl));
+  // Rang, palier suivant et progression (0–1) vers le rang suivant, à partir de l'XP
+  function rankInfo(xp) {
+    const lvl = levelOf(xp), i = rankIdx(lvl), last = i >= TITLES.length - 1;
+    const from = xpFor(i * 2 + 1), to = last ? null : xpFor((i + 1) * 2 + 1);
+    return { level: lvl, index: i, name: rankName(i), next: last ? null : rankName(i + 1), nextLevel: last ? null : (i + 1) * 2 + 1, from, to, pct: last ? 1 : Math.min(1, Math.max(0, (xp - from) / (to - from))), xpLeft: last ? 0 : Math.max(0, to - xp) };
+  }
   const totalDone = (prof) => prof.quests.reduce((s, q) => s + Object.keys(q.log || {}).filter((k) => (q.log[k] || 0) >= qTarget(q)).length, 0) + Object.values(prof.checkins).reduce((s, c) => s + ((c.quests || []).length), 0);
   const maxQStreak = (prof) => prof.quests.reduce((m, q) => Math.max(m, q.best || 0, qStreak(q)), 0);
   const BADGES = [
@@ -90,12 +99,12 @@
     APP.emit('xp', { prof, n, why });
     if (n <= 0) return;
     const after = levelOf(prof.xp);
-    toast(`<span class="xp-pop">+${n} XP</span> ${esc(why || '')}${after > before ? ' · Niveau ' + after + ' · ' + esc(titleOf(after)) : ''}`, true);
+    toast(`<span class="xp-pop">+${n} ${esc(APP.word('xp', 'XP'))}</span> ${esc(why || '')}${after > before ? ' · ' + esc(APP.word('level', 'Niveau')) + ' ' + after + ' · ' + esc(titleOf(after)) : ''}`, true);
     if (after >= 5) award(prof, 'level_5');
     if (after >= 10) award(prof, 'level_10');
   }
   function burst(el) {
-    if (!el || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    if (!el || document.documentElement.getAttribute('data-motion') === 'reduce' || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
     const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     for (let i = 0; i < 14; i++) {
       const d = document.createElement('i'); d.className = 'burst';
@@ -323,5 +332,5 @@
     if (levelOf(prof.xp) >= 10) award(prof, 'level_10');
   }
 
-  Object.assign(APP, { levelOf, xpFor, streak, TITLES, titleOf, totalDone, maxQStreak, BADGES, GLYPHS, glyphSvg, award, addXP, burst, DOW, DOW_LONG, dowOf, qTarget, qCount, qDone, qEverDone, weekStart, qWeekDone, qScheduled, qDue, qStreak, freqText, perfectDay, perfectStreak, QTPL, capCore, isNative, nativeLN, reminderItems, syncReminders, checkWebReminders, icsText, downloadFile, QUESTS, dailyQuests, checkBadges });
+  Object.assign(APP, { levelOf, xpFor, streak, TITLES, titleOf, rankIdx, rankName, rankInfo, totalDone, maxQStreak, BADGES, GLYPHS, glyphSvg, award, addXP, burst, DOW, DOW_LONG, dowOf, qTarget, qCount, qDone, qEverDone, weekStart, qWeekDone, qScheduled, qDue, qStreak, freqText, perfectDay, perfectStreak, QTPL, capCore, isNative, nativeLN, reminderItems, syncReminders, checkWebReminders, icsText, downloadFile, QUESTS, dailyQuests, checkBadges });
 })();

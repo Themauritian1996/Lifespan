@@ -111,8 +111,7 @@
 
       <div class="section-title"><h2>Risques de maladie</h2><span class="label">vs même âge et sexe</span></div>
       <div class="tile">
-        <div class="causes">${LS.CAUSES.map((cz) => { const o = ev.causes[cz.id]; return `<div class="cause"><div class="ring-wrap">${C.ring(clamp(o.p / 0.5, 0, 1), { n: 36, color: LS.Avatar.organTone(o.rr) === 'text' ? 'var(--text)' : 'var(--' + LS.Avatar.organTone(o.rr) + ')' })}<div class="ring-center"><span class="big s">${o.p < 0.1 ? f1(o.p * 100) : f0(o.p * 100)}<span style="font-size:14px">%</span></span></div></div><div class="small">${cz.label}</div><div class="xs muted">× ${F2.format(o.rr)} · ${cz.horizon}</div>${riskChip(o.rr)}</div>  <div data-slot="wellbeing"></div>
-    `; }).join('')}</div>
+        <div class="causes">${LS.CAUSES.map((cz) => { const o = ev.causes[cz.id]; return `<div class="cause"><div class="ring-wrap">${C.ring(clamp(o.p / 0.5, 0, 1), { n: 36, color: LS.Avatar.organTone(o.rr) === 'text' ? 'var(--text)' : 'var(--' + LS.Avatar.organTone(o.rr) + ')' })}<div class="ring-center"><span class="big s">${o.p < 0.1 ? f1(o.p * 100) : f0(o.p * 100)}<span style="font-size:14px">%</span></span></div></div><div class="small">${cz.label}</div><div class="xs muted">× ${F2.format(o.rr)} · ${cz.horizon}</div>${riskChip(o.rr)}</div>`; }).join('')}</div>
         <p class="xs muted">Probabilités approximatives sur l'horizon indiqué, à partir d'incidences moyennes par âge et sexe (ordre de grandeur). Le multiplicateur × compare ton profil à la moyenne.</p>
       </div>
 
@@ -134,6 +133,7 @@
         <div class="legend"><span style="color:var(--text)"><i></i>Toi</span><span style="color:var(--muted)"><i class="dash"></i>Moyenne</span><span style="color:var(--accent)"><i></i>Avec tous tes leviers</span></div>
         <div class="chart" id="surv"></div>
       </div>
+      <div data-slot="wellbeing"></div>
       <p class="disclaimer">Lifespan est un outil d'éducation à la santé, pas un dispositif médical. Les résultats sont des estimations statistiques tirées d'études de population (associations, pas certitudes) et ne remplacent pas l'avis d'un·e professionnel·le de santé. <a href="#science">Voir les sources et les formules</a>.</p>`;
 
     mountAvatar($('#av-now'), Object.assign(avatarParams(p, ev), { callouts: true }));
