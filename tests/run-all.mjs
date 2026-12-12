@@ -1,4 +1,4 @@
-﻿// Lance calibrate puis tous les tests/*.test.mjs (node:test, sans dépendance).
+// Lance calibrate puis tous les tests/*.test.mjs (node:test, sans dépendance).
 import { spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

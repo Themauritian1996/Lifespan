@@ -1,4 +1,4 @@
-﻿// Aide commune : charge les scripts de app/js dans un contexte vm avec un faux window.
+// Aide commune : charge les scripts de app/js dans un contexte vm avec un faux window.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
