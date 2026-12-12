@@ -121,6 +121,24 @@ Test de contrôle : le profil « moyen » doit retrouver ±1 an l'EV nationale.
 - Scénario **Maintien** = mêmes valeurs, l'âge avance. Scénario **Objectif** = rampes + délais.
 - Historique = instantanés datés du profil (un par jour max), recalculés à l'âge de l'époque.
 
+### 3.8 Dimensions de bien-être
+Module pur `app/js/wellbeing.js` (`LS.wellbeing`, chargé après `engine.js`). Il ne modifie pas EV, EVBS ni les risques.
+
+| Dimension | Grade | Principales entrées (poids) | τ | Dérive/an |
+|---|---|---|---|---|
+| Énergie & vitalité | B | sommeil .22, activité .16, VO2max .10, stress .10, insomnie .08, IMC .08, pas .08 | 0,15 an | 0,20 |
+| Sommeil & récupération | B | durée .38, insomnie .27, stress .10, alcool .09, travail posté .08, activité .08 | 0,15 an | 0,15 |
+| Forme cardio-métabolique | A | VO2max .14, PAS .14, glycémie/HbA1c .14, LDL .10, IMC .10, activité .10, tabac .10 | 0,6 an | 0,30 |
+| Clarté mentale & résilience | C (indicatif) | sommeil .20, stress .16, activité .14, humeur .10, insomnie .08, alcool .08, liens .08 | 0,5 an | 0,15 |
+| Équilibre émotionnel | C (indicatif) | PHQ-9 .26, satisfaction de vie .18, stress .12, solitude .10, liens .08 | 0,35 an | 0 |
+| Capital longévité active | B | activité .16, musculation .12, VO2max .12, pas .10, préhension .08, IMC .08, tabac .08 | 3 ans | 0,35 |
+
+- Score = `100 × Σ wᵢ·fᵢ / Σ wᵢ (données connues)`, `fᵢ ∈ [0 ; 1]` par courbe linéaire par morceaux ancrée sur les cohortes citées ; poids = hypothèses de modélisation (somme 1 par dimension), chaque composante cite au moins une référence de `sources.js`. Détail complet : `LS.wellbeing.DIMS` et `explain(id)`.
+- Fourchette : demi-largeur 4 (A), 7 (B) ou 12 points (C) × (1 + 1,5 × part des poids inconnus), élargie de 12 %/an en projection. Humeur et clarté mentale étant auto-rapportées : grade C, libellé « indicatif ».
+- Projection `{now, m3, y1, y5}` : les valeurs suivent les objectifs (rampe jusqu'à l'échéance, tabac comme §3.7), puis le score rejoint le niveau permis avec la constante τ ci-dessus (sommeil/énergie : semaines ; cardio : mois ; capital actif : années). Dérive d'âge (colonne « Dérive/an ») atténuée par l'activité, jusqu'à −30 % ; sans objectif = maintien des habitudes + vieillissement.
+- Sources ajoutées en `verify: true` (à confirmer) : watson2015, kredlow2015, ebrahim2013, puetz2006, lim2010, northey2018, hawkins2003.
+- Tests : `node --test tests/wellbeing.test.mjs`.
+
 ---
 
 ## 4. Benchmarks de calibration (tests/calibrate.mjs)
@@ -243,6 +261,7 @@ lifespan/
     js/sources.js        ← bibliographie
     js/model.js          ← VARS, pays, archétypes, courbes
     js/engine.js         ← table de survie, sorties, projections
+    js/wellbeing.js      ← 6 dimensions de bien-être et projections (§3.8)
     js/avatar.js         ← avatar matrice de points (canvas)
     js/charts.js         ← graphiques SVG
     js/app.js            ← état, stockage, rendu des écrans
@@ -272,4 +291,5 @@ Scripts classiques (pas de modules ES) pour que l'app s'ouvre aussi en `file://`
 | 2026-09-27 | Benchmark B5 : activité + pas ensemble | Dans les cohortes déclaratives, la MVPA inclut la marche : tester l'une sans l'autre sous-estime l'effet |
 | 2026-09-27 | v3 : comptes chiffrés de bout en bout (Firebase gratuit), accueil/connexion, profils tous supprimables, réglages (langue, unités, texte, animations), correctif barre d'état Android | Demande utilisateur |
 | 2026-09-27 | v2 : chiffres Geist fins, avatar 3D, quêtes personnelles, coffre chiffré, rappels natifs, publication GitHub | Demande utilisateur : look plus professionnel, données par personne sécurisées, gamification |
+| 2026-12-12 | Dimensions de bien-être : 6 scores 0–100 avec fourchette et projections à 3 mois / 1 an / 5 ans (module `wellbeing.js`, §3.8) ; humeur et clarté mentale en grade C « indicatif » | Demande utilisateur (T4) ; moteur d'EV inchangé, benchmarks §4 intacts |
 | 2026-09-27 | Arrêt du tabac dans une projection : à l'échéance de l'objectif | L'objectif s'exprime « non-fumeur d'ici telle date » ; la baisse de risque suit ensuite le modèle Jha |

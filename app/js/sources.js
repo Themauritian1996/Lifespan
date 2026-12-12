@@ -118,6 +118,15 @@
     khoury2015: { t: 'Khoury B et al. Mindfulness-based stress reduction for healthy individuals: a meta-analysis.', j: 'J Psychosom Res 2015;78:519-28', url: doi('10.1016/j.jpsychores.2015.03.009') },
     white2019: { t: 'White MP et al. Spending at least 120 minutes a week in nature is associated with good health and wellbeing.', j: 'Sci Rep 2019;9:7730', url: doi('10.1038/s41598-019-44097-3') },
 
+    /* — Dimensions de bien-être (MASTER §3.8) — */
+    watson2015: { t: 'Watson NF et al. Recommended amount of sleep for a healthy adult: a joint consensus statement of the American Academy of Sleep Medicine and Sleep Research Society.', j: 'Sleep 2015;38:843-4', url: doi('10.5665/sleep.4716'), verify: true },
+    kredlow2015: { t: 'Kredlow MA et al. The effects of physical activity on sleep: a meta-analytic review.', j: 'J Behav Med 2015;38:427-49', url: doi('10.1007/s10865-015-9617-6'), verify: true },
+    ebrahim2013: { t: 'Ebrahim IO et al. Alcohol and sleep I: effects on normal sleep.', j: 'Alcohol Clin Exp Res 2013;37:539-49', url: doi('10.1111/acer.12006'), verify: true },
+    puetz2006: { t: 'Puetz TW, O\'Connor PJ, Dishman RK. Effects of chronic exercise on feelings of energy and fatigue: a quantitative synthesis.', j: 'Psychol Bull 2006;132:866-76', url: doi('10.1037/0033-2909.132.6.866'), verify: true },
+    lim2010: { t: 'Lim J, Dinges DF. A meta-analysis of the impact of short-term sleep deprivation on cognitive variables.', j: 'Psychol Bull 2010;136:375-89', url: doi('10.1037/a0018883'), verify: true },
+    northey2018: { t: 'Northey JM et al. Exercise interventions for cognitive function in adults older than 50: a systematic review with meta-analysis.', j: 'Br J Sports Med 2018;52:154-60', url: doi('10.1136/bjsports-2016-096587'), verify: true },
+    hawkins2003: { t: 'Hawkins S, Wiswell R. Rate and mechanism of maximal oxygen consumption decline with aging: implications for exercise training.', j: 'Sports Med 2003;33:877-88', url: doi('10.2165/00007256-200333120-00002'), verify: true },
+
     insee2025: { t: 'INSEE. Bilan démographique 2025 (espérance de vie à la naissance : F 85,9 ans, H 80,3 ans).', j: 'Insee Première n° 2087, janvier 2026', url: 'https://www.insee.fr/fr/statistiques/8719824' },
     who_hale: { t: 'OMS. Global Health Estimates — healthy life expectancy (HALE). France 2021 : H 71,3, F 74,4.', j: 'WHO GHO', url: 'https://www.who.int/data/gho/data/themes/mortality-and-global-health-estimates/ghe-life-expectancy-and-healthy-life-expectancy' },
     matrice: { t: 'Matrice de paramétrage — Simulateur d\'outcomes selon habitudes de vie et paramètres cliniques (document de travail source du projet).', j: 'Document interne', url: '' }
