@@ -264,7 +264,14 @@ lifespan/
     js/wellbeing.js      ← 6 dimensions de bien-être et projections (§3.8)
     js/avatar.js         ← avatar matrice de points (canvas)
     js/charts.js         ← graphiques SVG
-    js/app.js            ← état, stockage, rendu des écrans
+    js/app/              ← application, découpée en scripts qui partagent l'objet LS.app
+      core.js            ← utilitaires, formats, état + stockage (coffre), toast, coquille, routeur,
+                           bus LS.app.on/emit, registre LS.app.views[route] (chargé en premier)
+      gamify.js          ← niveaux, badges, XP, quêtes perso, rappels (.ics), défis du jour
+      sheets.js          ← feuilles : réglages, profils, export/import, édition du profil
+      auth.js            ← bienvenue, comptes, code de récupération, verrouillage
+      view-now.js, view-sim.js, view-time.js, view-quests.js, view-science.js  ← un écran chacun
+      main.js            ← démarrage (chargé en dernier)
   tests/calibrate.mjs    ← benchmarks du §4
   tools/serve.py         ← serveur de dev sans cache
   tools/build-artifact.mjs  ← version mono-fichier (dist/)
