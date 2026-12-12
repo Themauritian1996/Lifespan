@@ -516,3 +516,6 @@ input[type='checkbox'] { accent-color: var(--accent); width: 18px; height: 18px;
 
 .toast { transition: opacity .25s, transform .25s; cursor: pointer; }
 .toast.out { opacity: 0; transform: translate(-50%, 8px); }
+
+/* v4 : un emplacement vide ne prend pas de place */
+[data-slot]:empty { display: none; }

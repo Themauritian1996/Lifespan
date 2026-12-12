@@ -66,7 +66,8 @@ L plafonné = ${LS.PARAMS.cap} · tanh(L / ${LS.PARAMS.cap})</div></div></li>
           <div class="refs">${refLinks(v.refs)}</div>
         </article>`).join('')}</div>
       <div class="section-title"><h2>Bibliographie</h2><span class="label">⚠ = attribution à vérifier</span></div>
-      <div class="tile"><ol class="biblio" style="padding:0;margin:0">${srcIds.map((k) => { const s = LS.SOURCES[k]; return `<li id="src-${k}"><span class="k">[${num[k]}]${s.m ? ' · M' + s.m : ''}</span><span>${esc(s.t)} <i class="muted">${esc(s.j)}</i>${s.url ? ` <a href="${s.url}" target="_blank" rel="noopener" class="xs">lien</a>` : ''}${s.verify ? ' <span class="chip warn">⚠ à vérifier</span>' : ''}</span></li>`; }).join('')}</ol>
+      <div class="tile"><ol class="biblio" style="padding:0;margin:0">${srcIds.map((k) => { const s = LS.SOURCES[k]; return `<li id="src-${k}"><span class="k">[${num[k]}]${s.m ? ' · M' + s.m : ''}</span><span>${esc(s.t)} <i class="muted">${esc(s.j)}</i>${s.url ? ` <a href="${s.url}" target="_blank" rel="noopener" class="xs">lien</a>` : ''}${s.verify ? ' <span class="chip warn">⚠ à vérifier</span>' : ''}</span></li>  <div data-slot="science-extra"></div>
+    `; }).join('')}</ol>
         <p class="xs muted" style="margin-top:10px">« M53 » = référence [53] de la matrice de paramétrage d'origine.</p></div>
       <div class="section-title"><h2>Limites</h2></div>
       <div class="tile prose small">

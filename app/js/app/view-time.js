@@ -36,6 +36,7 @@
         <div class="tile"><span class="label">Dans ${timeState.years} an${timeState.years > 1 ? 's' : ''} · maintien</span><span class="big s">${f1(lastM[timeState.metric])}<span class="unit">ANS</span></span><span class="xs muted">si rien ne change</span></div>
         <div class="tile"><span class="label">Dans ${timeState.years} an${timeState.years > 1 ? 's' : ''} · objectif</span><span class="big s" style="color:var(--accent)">${lastG ? f1(lastG[timeState.metric]) : '—'}<span class="unit">ANS</span></span><span class="xs muted">${lastG ? sign(goalGain) + ' ans vs maintien' : 'Aucun objectif en cours'}</span></div>
       </div>
+      <div data-slot="wellbeing-time"></div>
       <div class="tile" style="margin-top:var(--gap)">
         <div class="tile-head"><h2>${M.label} dans le temps</h2><span class="chip grade-C">Projection</span></div>
         <div class="legend"><span style="color:var(--text)"><i></i>Historique</span><span style="color:var(--muted)"><i class="dash"></i>Maintien</span><span style="color:var(--accent)"><i></i>Objectif</span></div>

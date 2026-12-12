@@ -4,11 +4,29 @@
 
   /* ---------- Bus d'événements minimal : APP.on(nom, fn) / APP.emit(nom, données) ---------- */
   // Événements émis : 'render' {route, prof}, 'xp' {prof, n, why}, 'checkin' {prof, day}, 'quest-done' {prof, quest}
+  // v4 : 'habit-done' {prof, id, day} (habits.js), 'universe' {universe} (univers.js), 'level-up' {prof, level} (habits.js)
   const handlers = {};
   APP.on = (name, fn) => { (handlers[name] = handlers[name] || []).push(fn); return () => { handlers[name] = handlers[name].filter((h) => h !== fn); }; };
   APP.emit = (name, data) => { (handlers[name] || []).slice().forEach((fn) => { try { fn(data); } catch (e) { console.error('LS.app ' + name, e); } }); };
   // Registre des vues : APP.views[idDeRoute] = function (view, prof) {...} ; chaque fichier view-*.js s'y inscrit
   APP.views = APP.views || {};
+
+  /* ---------- Contrats v4 (voir docs/CONTRATS-V4.md) ---------- */
+  // Emplacements : une vue pose <div data-slot="nom"></div> ; un module remplit avec APP.slot('nom', (el, prof) => {...}).
+  APP.slots = APP.slots || {};
+  APP.slot = (name, fn) => { (APP.slots[name] = APP.slots[name] || []).push(fn); };
+  APP.fillSlots = (root, prof) => {
+    (root || document).querySelectorAll('[data-slot]').forEach((el) => {
+      (APP.slots[el.dataset.slot] || []).forEach((fn) => { try { fn(el, prof); } catch (e) { console.error('LS.app slot ' + el.dataset.slot, e); } });
+    });
+  };
+  // Vocabulaire de l'univers : APP.word('quest', 'Quête') renvoie le mot de l'univers actif, sinon le mot français donné.
+  let wordProvider = null, universeProvider = null;
+  APP.word = (key, fr) => { if (wordProvider) { try { const w = wordProvider(key); if (w) return w; } catch (e) { /* repli */ } } return fr; };
+  APP.setWordProvider = (fn) => { wordProvider = fn; };
+  // Univers actif : { id, metaphor: 'classic'|'tower'|'trail'|'space'|'garden'|'custom', name }
+  APP.universe = () => (universeProvider ? universeProvider() : null) || { id: 'classic', metaphor: 'classic', name: 'Classique' };
+  APP.setUniverseProvider = (fn) => { universeProvider = fn; };
   const award = (...a) => APP.award(...a);
   const openSheet = (...a) => APP.openSheet(...a);
 
@@ -269,6 +287,7 @@
     $$('.tab').forEach((t) => t.setAttribute('aria-current', t.dataset.route === r ? 'page' : 'false'));
     const view = $('#view');
     APP.views[r](view, prof);
+    APP.fillSlots(view, prof);
     APP.emit('render', { route: r, prof });
     if (r === 'science' && award(prof, 'scientist')) store.save();
   }

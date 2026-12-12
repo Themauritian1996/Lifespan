@@ -50,6 +50,8 @@
           <p class="sub">${prof.sex === 'F' ? 'Femme' : 'Homme'} · ${esc(country.label)} · comparé à la population ${esc(country.label === 'France' ? 'française' : 'de référence')} du même âge et du même sexe.</p></div>
         <div class="row"><button class="btn sm" data-open="edit" type="button">Modifier mes valeurs</button><a class="btn primary sm" href="#sim">${icon('sim')} Simuler un changement</a></div>
       </div>
+      <div data-slot="scene"></div>
+      <div data-slot="habits-today"></div>
       <div class="grid">
         <div class="tile avatar-tile span-2 c3 w4 r2">
           <canvas id="av-now" aria-label="Avatar : silhouette selon l'IMC, organes colorés selon les risques"></canvas>
@@ -109,7 +111,8 @@
 
       <div class="section-title"><h2>Risques de maladie</h2><span class="label">vs même âge et sexe</span></div>
       <div class="tile">
-        <div class="causes">${LS.CAUSES.map((cz) => { const o = ev.causes[cz.id]; return `<div class="cause"><div class="ring-wrap">${C.ring(clamp(o.p / 0.5, 0, 1), { n: 36, color: LS.Avatar.organTone(o.rr) === 'text' ? 'var(--text)' : 'var(--' + LS.Avatar.organTone(o.rr) + ')' })}<div class="ring-center"><span class="big s">${o.p < 0.1 ? f1(o.p * 100) : f0(o.p * 100)}<span style="font-size:14px">%</span></span></div></div><div class="small">${cz.label}</div><div class="xs muted">× ${F2.format(o.rr)} · ${cz.horizon}</div>${riskChip(o.rr)}</div>`; }).join('')}</div>
+        <div class="causes">${LS.CAUSES.map((cz) => { const o = ev.causes[cz.id]; return `<div class="cause"><div class="ring-wrap">${C.ring(clamp(o.p / 0.5, 0, 1), { n: 36, color: LS.Avatar.organTone(o.rr) === 'text' ? 'var(--text)' : 'var(--' + LS.Avatar.organTone(o.rr) + ')' })}<div class="ring-center"><span class="big s">${o.p < 0.1 ? f1(o.p * 100) : f0(o.p * 100)}<span style="font-size:14px">%</span></span></div></div><div class="small">${cz.label}</div><div class="xs muted">× ${F2.format(o.rr)} · ${cz.horizon}</div>${riskChip(o.rr)}</div>  <div data-slot="wellbeing"></div>
+    `; }).join('')}</div>
         <p class="xs muted">Probabilités approximatives sur l'horizon indiqué, à partir d'incidences moyennes par âge et sexe (ordre de grandeur). Le multiplicateur × compare ton profil à la moyenne.</p>
       </div>
 

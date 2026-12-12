@@ -245,7 +245,7 @@ l'arc = score de potentiel.
 | Niveau | `niveau = floor(sqrt(XP / 60)) + 1` |
 | Série | jours consécutifs avec check-in |
 | Quêtes du jour | 3, tirées des leviers principaux de l'utilisateur |
-| Badges | 26, voir `BADGES` dans `app.js` ; paliers Bronze/Argent/Or ; barre de progression pour les badges verrouillés ; on récompense l'effort, pas une valeur de santé |
+| Badges | 26, voir `BADGES` dans `app/js/app/gamify.js` ; paliers Bronze/Argent/Or ; barre de progression pour les badges verrouillés ; on récompense l'effort, pas une valeur de santé |
 | Titres | un titre tous les 2 niveaux (Éveil → Légende) |
 | Quêtes personnelles | case à cocher ou compteur ; chaque jour, certains jours, N fois/semaine ou une fois ; difficulté 10/20/35 XP ; rappel horaire ; série par quête |
 | Journée parfaite | check-in + toutes les quêtes prévues faites |

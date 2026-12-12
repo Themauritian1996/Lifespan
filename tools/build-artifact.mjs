@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const app = join(root, 'app');
 const html = readFileSync(join(app, 'index.html'), 'utf8');
-const css = readFileSync(join(app, 'css', 'styles.css'), 'utf8');
+// Toutes les feuilles de style locales, dans l'ordre de index.html (styles.css puis les feuilles v4)
+const css = [...html.matchAll(/<link rel="stylesheet" href="(css\/[^"]+)">/g)].map((m) => readFileSync(join(app, m[1]), 'utf8')).join('\n');
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => readFileSync(join(app, m[1]), 'utf8'));
 const title = html.match(/<title>[\s\S]*?<\/title>/)[0];
 const meta = html.match(/<meta name="description"[^>]*>/)[0];
