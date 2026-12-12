@@ -35,6 +35,8 @@
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
   const esc = C.esc;
   const clamp = LS.util.clamp;
+  // Clé propre d'un objet (jamais héritée d'Object.prototype : « toString », « __proto__ »…)
+  const own = (o, k) => o != null && typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 
   /* ---------- Formats (langue choisie) et unités d'affichage ---------- */
   const LOC = LS.i18n.locale;
@@ -162,7 +164,7 @@
         p.values = Object.assign(LS.defaultValues(), p.values); p.history = p.history || []; p.checkins = p.checkins || {};
         p.badges = p.badges || {}; p.xp = p.xp || 0; p.quests = p.quests || []; p.xpLog = p.xpLog || {};
       });
-      if (!d.profiles[d.activeId]) d.activeId = Object.keys(d.profiles)[0] || null;
+      if (!own(d.profiles, d.activeId)) d.activeId = Object.keys(d.profiles)[0] || null;
       this.data = d;
     },
     save() {
@@ -179,7 +181,9 @@
     async unlock(code) {
       const ms = Throttle.wait();
       if (ms > 0) { const x = new Error('WAIT'); x.code = 'WAIT'; x.ms = ms; throw x; }
-      const v = JSON.parse(lsGet(VKEY));
+      let v;
+      try { v = JSON.parse(lsGet(VKEY)); if (!v || typeof v !== 'object' || !v.iv || !v.ct) throw new Error('format'); }
+      catch (e) { const x = new Error('Coffre illisible : les données chiffrées de cet appareil sont abîmées.'); x.code = 'VAULT_BROKEN'; throw x; }
       let text, key;
       try {
         key = await Vault.derive(code, v.salt);
@@ -221,7 +225,9 @@
     'Annuler la connexion': 'Cancel sign-in', 'Un instant…': 'One moment…', 'Opération impossible.': 'Operation not possible.',
     'Effacer et continuer': 'Erase and continue', 'Télécharger': 'Download',
     'Sauvegarde chiffrée téléchargée. Tu peux maintenant choisir.': 'Encrypted backup downloaded. You can now choose.',
-    'Profils de cet appareil ajoutés à ton compte': "This device's profiles were added to your account"
+    'Profils de cet appareil ajoutés à ton compte': "This device's profiles were added to your account",
+    'Fichier trop volumineux (plus de 20 Mo) : ce n’est pas une sauvegarde Lifespan.': 'File too large (over 20 MB): this is not a Lifespan backup.',
+    'Coffre illisible : les données chiffrées de cet appareil sont abîmées. Utilise « Code oublié ? » pour repartir de zéro, puis importe une sauvegarde.': 'Unreadable vault: the encrypted data on this device is damaged. Use “Forgot code?” to start over, then import a backup.'
   });
   (LS.I18N_EN_PATTERNS = LS.I18N_EN_PATTERNS || []).push(
     [/^Code incorrect\. /, 'Wrong code. '], [/Trop d'essais\. Réessaie dans (\d+) s\./, 'Too many attempts. Try again in $1 s.'],
@@ -231,7 +237,7 @@
     [/^Les (\d+) profils? de cet appareil seront effacés définitivement\.$/, 'The $1 profile(s) on this device will be permanently erased.']
   );
 
-  const active = () => store.data.profiles[store.data.activeId];
+  const active = () => (own(store.data.profiles, store.data.activeId) ? store.data.profiles[store.data.activeId] : undefined);
 
   function makeExample() {
     const now = new Date(), y = now.getFullYear();
@@ -401,5 +407,5 @@
   /* ---------- État partagé du simulateur (lu par Maintenant, Simuler et les feuilles) ---------- */
   const simState = { forId: null, values: null, open: { move: true, subst: true }, pendingPreset: null };
 
-  Object.assign(APP, { E, VARS, VAR, C, $, $$, esc, clamp, LOC, nf, U, toUi, fromUi, hIn, F0, F1, F2, f1, f0, sign, pct, todayKey, dayDiff, uid, deltaClass, fmtVal, I, icon, LOGO, Vault, Throttle, KEY, VKEY, FKEY, lsGet, lsSet, lsDel, store, active, makeExample, ctxFor, invalidate, lastCtx, toast, ROUTES, shell, currentRoute, render, hostTheme, applySettings, riskChip, organsFrom, avatarParams, mountAvatar, legendOrgans, simState });
+  Object.assign(APP, { own, E, VARS, VAR, C, $, $$, esc, clamp, LOC, nf, U, toUi, fromUi, hIn, F0, F1, F2, f1, f0, sign, pct, todayKey, dayDiff, uid, deltaClass, fmtVal, I, icon, LOGO, Vault, Throttle, KEY, VKEY, FKEY, lsGet, lsSet, lsDel, store, active, makeExample, ctxFor, invalidate, lastCtx, toast, ROUTES, shell, currentRoute, render, hostTheme, applySettings, riskChip, organsFrom, avatarParams, mountAvatar, legendOrgans, simState });
 })();

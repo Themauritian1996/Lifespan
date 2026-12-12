@@ -180,13 +180,13 @@
       if (use) { d.activeId = use.dataset.use; simState.forId = null; invalidate(); store.save(); syncReminders(false); closeSheet(); render(); }
       if (del) {
         const id = del.dataset.del, box = Array.from(back.querySelectorAll('[data-confirm]')).find((el) => el.dataset.confirm === id);
-        if (!box || !d.profiles[id]) return;
+        if (!box || !APP.own(d.profiles, id)) return;
         box.innerHTML = `<div class="confirm" role="alert">Supprimer définitivement « ${esc(d.profiles[id].name)} » et son historique ? <button class="btn sm danger" type="button" data-del-yes="${esc(id)}">Supprimer</button><button class="btn sm" type="button" data-del-no>Annuler</button></div>`;
       }
       const yes = t.closest('[data-del-yes]');
       if (yes) {
         delete d.profiles[yes.dataset.delYes];
-        if (!d.profiles[d.activeId]) d.activeId = Object.keys(d.profiles)[0] || null;
+        if (!APP.own(d.profiles, d.activeId)) d.activeId = Object.keys(d.profiles)[0] || null;
         simState.forId = null; invalidate(); store.save(); render(); again(); toast('Profil supprimé');
       }
       if (t.closest('[data-del-no]')) t.closest('.confirm').remove();
@@ -258,6 +258,7 @@
     const f = back.querySelector('#imp-file');
     if (f) f.addEventListener('change', (e) => {
       const file = e.target.files[0]; if (!file) return;
+      if (file.size > MAX_IMPORT) { e.target.value = ''; back.querySelector('[data-io]').innerHTML = '<p class="small" role="alert" style="color:var(--bad)">Fichier trop volumineux (plus de 20 Mo) : ce n’est pas une sauvegarde Lifespan.</p>'; return; }
       const r = new FileReader(); r.onload = () => doImport(String(r.result), back); r.readAsText(file);
     });
   }
@@ -318,12 +319,18 @@
     });
   }
   // Profils importés : identifiant sûr (sert de clé et d'attribut HTML), champs minimaux présents
-  const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+  const own = (...a) => APP.own(...a);
+  const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/, MAX_IMPORT = 20 * 1024 * 1024;
+  const FORBIDDEN_ID = ['__proto__', 'constructor', 'prototype'];
   function cleanProfiles(profiles) {
     const out = {};
     Object.keys(profiles).forEach((k) => {
       const p = profiles[k];
-      if (!p || typeof p !== 'object' || !SAFE_ID.test(k) || p.id !== k || !p.values || typeof p.values !== 'object' || !p.birth || isNaN(new Date(p.birth))) throw new Error('profil');
+      if (!p || typeof p !== 'object' || !SAFE_ID.test(k) || FORBIDDEN_ID.includes(k) || p.id !== k || !p.values || typeof p.values !== 'object' || !p.birth || isNaN(new Date(p.birth))) throw new Error('profil');
+      // Sexe et taille servent à tous les calculs : sans eux, graphiques et avatar recevraient NaN
+      if ((p.sex !== 'F' && p.sex !== 'M') || !(Number(p.height) >= 100 && Number(p.height) <= 250)) throw new Error('profil');
+      p.height = Number(p.height);
+      if (typeof p.country !== 'string' || !own(LS.COUNTRIES, p.country)) p.country = 'FR';
       if (typeof p.name !== 'string') p.name = String(p.name == null ? '' : p.name);
       out[k] = p;
     });
@@ -348,7 +355,7 @@
       const incoming = cleanProfiles(d.profiles);
       Object.values(store.data.profiles).forEach((p) => { if (p.example) delete store.data.profiles[p.id]; });
       Object.keys(incoming).forEach((k) => { store.data.profiles[k] = incoming[k]; });
-      if (d.activeId && store.data.profiles[d.activeId]) store.data.activeId = d.activeId;
+      if (APP.own(store.data.profiles, d.activeId)) store.data.activeId = d.activeId;
       store.load(store.data); store.save(); invalidate(); simState.forId = null; syncReminders(false); closeSheet(); render(); toast('Sauvegarde importée');
     } catch (e) { fail('Ce fichier n\'est pas une sauvegarde Lifespan valide. Vérifie qu\'il vient bien de « Exporter une sauvegarde ».'); }
   }

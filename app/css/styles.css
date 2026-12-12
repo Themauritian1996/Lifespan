@@ -116,7 +116,7 @@ p { margin: 0; }
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
 }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; min-height: 44px; }
 .brand-mark { width: 26px; height: 26px; }
 .brand-word { font-family: var(--f-brand); font-weight: 400; font-size: 14px; letter-spacing: 0.24em; line-height: 1; }
 .live { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: inline-block; box-shadow: 0 0 0 3px var(--accent-soft); }
