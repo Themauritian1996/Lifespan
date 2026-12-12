@@ -10,9 +10,9 @@ Les numéros de ligne « avant » renvoient à la version auditée (commit `8090
 
 | Gravité | Trouvées | Corrigées | Restantes |
 |---|---|---|---|
-| Élevée | 4 (dont 1 dans le coffre local) | 4 | 0 |
+| Élevée | 5 (dont 1 dans le coffre local, 1 relevée par la revue T10) | 5 | 0 |
 | Moyenne | 9 (dont 2 dans le coffre local, 3 relevées en T10) | 9 | 0 |
-| Faible / info | 20 (dont 5 relevées en T10) | 15 | 5 (C14, C15, L5, L6, cibles tactiles) |
+| Faible / info | 20 (dont 5 relevées en T10) | 15 | 5 (C14, C15, L5, L6, cibles tactiles en partie) |
 
 Ce qui était déjà bien : AES-GCM 256 bits, IV aléatoire de 96 bits **nouveau à chaque chiffrement**
 (pas de réutilisation), sel aléatoire de 16 octets par enveloppe, clé de données aléatoire enveloppée par
@@ -68,7 +68,7 @@ Les numéros « où » renvoient à l'ancien `app.js` (audit) ; « corrigé dans
 
 | # | Gravité | Où (avant) | Problème | État |
 |---|---|---|---|---|
-| L1 | Élevée | app.js:1558 | Code du coffre : **4 caractères minimum**. Un code à 4 chiffres = 10 000 essais. | **Corrigé** : **6 caractères minimum pour tout nouveau code** (`Vault.checkNewCode`, refus aussi dans `store.setCode`) ; les anciens codes plus courts restent acceptés au déverrouillage. **Délai croissant** après des codes faux : 3 échecs → 5 s, puis le double à chaque échec (plafond 15 min), compteur gardé dans `lifespan.v1.vault.fails` (survit au rechargement), bouton désactivé avec compte à rebours. Limite : ce délai protège l'écran de l'app, pas une copie du `localStorage` attaquée hors ligne (d'où les 600 000 itérations). |
+| L1 | Élevée | app.js:1558 | Code du coffre : **4 caractères minimum**. Un code à 4 chiffres = 10 000 essais. | **Corrigé** : **6 caractères minimum pour tout nouveau code** (`Vault.checkNewCode`, refus aussi dans `store.setCode`) ; les anciens codes plus courts restent acceptés au déverrouillage. **Délai croissant** après des codes faux : 3 échecs → 5 s, puis le double à chaque échec (plafond 15 min), compteur gardé dans `lifespan.v1.vault.fails` (survit au rechargement), bouton désactivé avec compte à rebours. **Limite importante** : ce compteur est stocké dans `localStorage` ; quelqu'un qui a l'appareil peut l'effacer (outils du navigateur) ou copier le coffre et l'attaquer hors ligne sans aucun délai. Le délai ne freine que les essais à la main dans l'app ; **la vraie protection est PBKDF2 à 600 000 itérations** (et un code long). Coffre abîmé (JSON illisible) : message « Coffre illisible » au lieu d'une erreur brute. |
 | L2 | Moyenne | app.js:80, 113 ; 1608-1609 | Coffre et sauvegardes à 310 000 itérations, sans numéro de format du KDF. | **Corrigé** : même format versionné que `cloud.js` (`salt` = `p2.<itérations>.<sel>`, 600 000 à l'écriture, bornes 100 000 – 5 000 000 à la lecture). Ancien format (sel seul = 310 000) toujours lu ; **après un déverrouillage réussi, le coffre est réécrit au nouveau format** (sel neuf) et marqué `v: 2`. Sauvegardes exportées : nouveau sel versionné ; les anciennes restent importables. |
 | L3 | Moyenne | app.js:1811 (et 1789) | Se connecter à un compte **effaçait les données locales** sans rien demander. | **Corrigé** (`auth.js`, `afterSignIn` / `mergeScreen`) : si l'appareil contient des profils (hors exemple), un écran demande quoi faire avant tout effacement : **ajouter ces profils au compte** (fusion : rien n'est écrasé, même identifiant = copie renommée « (cet appareil) »), **télécharger d'abord une sauvegarde chiffrée**, **ne garder que le compte** (seconde confirmation), ou **annuler la connexion** (déconnexion, données locales intactes). Même chemin après un code de récupération. L'inscription transférait déjà les données. |
 | L4 | Faible | app.js:1605-1611 | Sauvegarde exportée non chiffrée par défaut. | **Corrigé** (`sheets.js`, `exportForm`) : chiffrée par défaut, mot de passe de 6 caractères minimum à saisir deux fois ; l'export en clair demande une case « Exporter sans chiffrement (déconseillé) » et affiche un avertissement explicite (aussi sur http, où le chiffrement est impossible). |
@@ -87,7 +87,8 @@ Les numéros « où » renvoient à l'ancien `app.js` (audit) ; « corrigé dans
 | A4 | Faible | sheets.js:57, 303-305 | `role="tab"` sans panneau associé (onglets des réglages, étapes de l'assistant). | **Corrigé** : groupes de boutons (`aria-pressed` / `aria-current="step"`) avec `aria-label`. |
 | A5 | Faible | sheets.js:110 ; auth.js:160 | Heure de rappel non échappée ; champ du code sans libellé visible ni titre d'écran. | **Corrigé** : `esc()`, `<label for>`, titre « Données verrouillées ». |
 | A6 | Faible | auth.js, sheets.js (messages d'erreur) | Erreurs non annoncées aux lecteurs d'écran. | **Corrigé** : `aria-live="polite"` (ou `role="alert"` pour les confirmations). |
-| A7 | Faible | css/styles.css:168, 170 | Cibles tactiles sous 44 px : `.btn.sm` 34 px, `.icon-btn` 40 px. | **Non corrigé** : CSS hors du périmètre T10 (traitée par la tâche des vues et CSS). |
+| A8 | Élevée | core.js:165, sheets.js:350, auth.js:75, 165 | `activeId` testé par `profiles[id]` : une valeur héritée d'`Object.prototype` (`"toString"`) passait le test ; une sauvegarde importée `{"profiles":{},"activeId":"toString"}` donnait une **vue blanche à chaque lancement** (TypeError). | **Corrigé** (revue croisée) : clés propres seulement (`APP.own`, `hasOwnProperty`), retour au premier profil au chargement ; `__proto__`, `constructor`, `prototype` refusés comme identifiants ; fichier d'import de plus de 20 Mo refusé avant lecture. Tests dans `tests/vault.test.mjs`. |
+| A7 | Faible | css/styles.css:168, 170 | Cibles tactiles sous 44 px : `.btn.sm` 34 px, `.icon-btn` 40 px. | **En partie** : lien du logo `a.brand` porté à 44 px de haut (revue T10) ; `.btn.sm` et `.icon-btn` restent à traiter (CSS hors périmètre T10). |
 
 ## 6. Compatibilité avec les données existantes
 

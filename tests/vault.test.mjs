@@ -21,10 +21,11 @@ function loadCore() {
   };
   vm.createContext(ctx);
   vm.runInContext(readApp('app/core.js'), ctx, { filename: 'core.js' });
+  vm.runInContext(readApp('app/sheets.js'), ctx, { filename: 'sheets.js' });
   return { APP: ctx.LS.app, mem };
 }
 
-const sample = () => ({ v: 1, activeId: 'a1', profiles: { a1: { id: 'a1', name: 'Camille', birth: '1990-01-01', values: { weight: 60 } } }, settings: {} });
+const sample = () => ({ v: 1, activeId: 'a1', profiles: { a1: { id: 'a1', name: 'Camille', sex: 'F', height: 165, country: 'FR', birth: '1990-01-01', values: { weight: 60 } } }, settings: {} });
 
 // Chiffre comme l'ancienne version (sel seul, 310 000 itérations, v: 1)
 async function legacyVault(code, text) {
@@ -109,4 +110,33 @@ test('sauvegarde exportée : chiffrée p2, ancienne sauvegarde (sel seul) toujou
   const old = await legacyVault('ancien', text);
   assert.equal(await Vault.open('ancien', old), text);
   assert.throws(() => Vault.parseSalt('p2.10.AAAA'), /BAD_FORMAT/);
+});
+
+test('import piégé : activeId hérité de Object.prototype ignoré, clés interdites refusées', () => {
+  const { APP } = loadCore();
+  const { store } = APP;
+  for (const bad of ['toString', '__proto__', 'constructor', 'hasOwnProperty']) {
+    store.load({ v: 1, activeId: bad, profiles: {}, settings: {} });
+    assert.equal(store.data.activeId, null, bad);
+    assert.equal(APP.active(), undefined, bad);
+    store.load(Object.assign(sample(), { activeId: bad }));
+    assert.equal(store.data.activeId, 'a1', bad);
+    assert.equal(APP.active().name, 'Camille');
+  }
+  const p = sample().profiles.a1;
+  for (const k of ['__proto__', 'constructor', 'prototype']) {
+    const evil = JSON.parse('{"' + k + '":' + JSON.stringify(Object.assign({}, p, { id: k })) + '}');
+    assert.throws(() => APP.cleanProfiles(evil), /profil/, k);
+  }
+  assert.throws(() => APP.cleanProfiles({ 'a"><img>': Object.assign({}, p, { id: 'a"><img>' }) }), /profil/);
+  assert.throws(() => APP.cleanProfiles({ a1: Object.assign({}, p, { sex: undefined }) }), /profil/); // sans sexe ni taille : refusé
+  assert.deepEqual(Object.keys(APP.cleanProfiles({ a1: Object.assign({}, p, { sex: 'F', height: 165 }) })), ['a1']);
+});
+
+test('coffre abîmé : message clair au lieu de SyntaxError', async () => {
+  const { APP, mem } = loadCore();
+  mem[APP.VKEY] = '{pas du json';
+  await assert.rejects(APP.store.unlock('nimporte'), (e) => e.code === 'VAULT_BROKEN' && /Coffre illisible/.test(e.message));
+  mem[APP.VKEY] = 'null';
+  await assert.rejects(APP.store.unlock('nimporte'), (e) => e.code === 'VAULT_BROKEN');
 });

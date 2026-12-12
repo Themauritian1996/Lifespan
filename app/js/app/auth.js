@@ -72,7 +72,7 @@
         err.textContent = 'Création du compte et chiffrement…';
         const data = opts.migrate ? JSON.parse(JSON.stringify(store.data)) : (localData() || emptyData());
         Object.values(data.profiles || {}).forEach((p) => { if (p.example) delete data.profiles[p.id]; });
-        if (data.activeId && !data.profiles[data.activeId]) data.activeId = Object.keys(data.profiles)[0] || null;
+        if (data.activeId && !APP.own(data.profiles, data.activeId)) data.activeId = Object.keys(data.profiles)[0] || null;
         try {
           const r = await Cl.signUp(email, pw, data);
           lsDel(KEY); lsDel(VKEY);
@@ -159,10 +159,10 @@
     out.profiles = out.profiles || {};
     local.profiles.forEach((p) => {
       const cp = JSON.parse(JSON.stringify(p));
-      if (out.profiles[cp.id]) { cp.id = uid(); cp.name = (cp.name || 'Profil') + ' (cet appareil)'; }
+      if (APP.own(out.profiles, cp.id)) { cp.id = uid(); cp.name = (cp.name || 'Profil') + ' (cet appareil)'; }
       out.profiles[cp.id] = cp;
     });
-    if (!out.activeId || !out.profiles[out.activeId]) out.activeId = local.profiles[0].id in out.profiles ? local.profiles[0].id : Object.keys(out.profiles)[0] || null;
+    if (!APP.own(out.profiles, out.activeId)) out.activeId = APP.own(out.profiles, local.profiles[0].id) ? local.profiles[0].id : Object.keys(out.profiles)[0] || null;
     return out;
   }
   async function finishSignIn(r, local) {
@@ -250,7 +250,7 @@
       catch (x) {
         go.disabled = false;
         if (x.code === 'WAIT' || x.ms > 0) waitUi(x.code === 'WAIT' ? '' : 'Code incorrect.');
-        else err.textContent = 'Code incorrect.';
+        else err.textContent = x.code === 'VAULT_BROKEN' ? x.message + ' Utilise « Code oublié ? » pour repartir de zéro, puis importe une sauvegarde.' : 'Code incorrect.';
         $('#unlock-code').select();
       }
     });
