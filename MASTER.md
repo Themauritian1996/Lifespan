@@ -205,6 +205,22 @@ noir, chiffres grands et calmes).
 - Desktop (≥ 960 px) : rail latéral gauche avec les mêmes 5 entrées.
 - Deep links : `#now`, `#sim`, `#time`, `#quests`, `#science`, `#profile`.
 
+### Univers (thème « liquide », v4)
+- 5 univers prêts à l'emploi (`app/js/app/univers.js`, `app/css/univers.css`) : **Classique** (apparence ci-dessus, inchangée),
+  **Chevalier & la Tour** (métaphore `tower`, étages), **Cowboy & la Frontière** (`trail`, bornes), **Explorateur spatial**
+  (`space`, orbites), **Jardin zen** (`garden`, pousses). Choix en 1 clic : Réglages › Univers.
+- Un univers = nom, rôle, décor, métaphore, palette claire + sombre (jetons ci-dessus redéfinis sous
+  `:root[data-universe='…']`), vocabulaire (`APP.word` : clés du contrat + `rank_1…rank_N`) et 10+ noms de rangs.
+  `<html>` reçoit `data-universe` et `data-metaphor` (touches de décor : motif de fond `--bg-dot`, rayons). Aucune animation ajoutée.
+- Créateur : personnaliser un univers ou créer le sien (rôle, décor, métaphore, accent + fond, vocabulaire, rangs), aperçu en
+  direct, export/import JSON validé strictement (types, longueurs, couleurs `#rrggbb`, champs inconnus refusés). Rangé sous
+  `prof.universe = { active, custom: [...] }` (par personne, chiffré avec le profil). Ancien profil sans ce champ = Classique.
+- Univers créé : la palette complète est **dérivée** des deux couleurs choisies, pour le mode clair et le mode sombre, puis
+  posée en style en ligne sur `:root` (valeurs hexadécimales validées seulement, jamais de CSS libre). Fond et accent sont
+  corrigés automatiquement si le contraste n'atteint pas 4,5:1, et l'interface l'explique.
+- Contraste AA calculé dans `tests/univers.test.mjs` (texte, texte secondaire, texte discret et accent sur fond et surfaces,
+  chaque univers, chaque mode). Courbes, simulateur et Science : mêmes composants, seuls les jetons changent.
+
 ---
 
 ## 6 bis. Avatar
@@ -310,4 +326,5 @@ Scripts classiques (pas de modules ES) pour que l'app s'ouvre aussi en `file://`
 | 2026-09-27 | v3 : comptes chiffrés de bout en bout (Firebase gratuit), accueil/connexion, profils tous supprimables, réglages (langue, unités, texte, animations), correctif barre d'état Android | Demande utilisateur |
 | 2026-09-27 | v2 : chiffres Geist fins, avatar 3D, quêtes personnelles, coffre chiffré, rappels natifs, publication GitHub | Demande utilisateur : look plus professionnel, données par personne sécurisées, gamification |
 | 2026-12-12 | Dimensions de bien-être : 6 scores 0–100 avec fourchette et projections à 3 mois / 1 an / 5 ans (module `wellbeing.js`, §3.8) ; humeur et clarté mentale en grade C « indicatif » | Demande utilisateur (T4) ; moteur d'EV inchangé, benchmarks §4 intacts |
+| 2026-12-12 | Univers (T6) : 5 univers prêts à l'emploi + créateur libre ; palette d'un univers créé dérivée de 2 couleurs et corrigée automatiquement à 4,5:1 ; aucune saisie exécutée (pas de CSS ni de code libre) | Demande utilisateur (« liquid coding ») ; lisibilité AA garantie et sécurité (§6, §6 ter) |
 | 2026-09-27 | Arrêt du tabac dans une projection : à l'échéance de l'objectif | L'objectif s'exprime « non-fumeur d'ici telle date » ; la baisse de risque suit ensuite le modèle Jha |

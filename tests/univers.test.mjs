@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadLS, APP_JS } from './helpers/load.mjs';
 
+// Objets créés dans le contexte vm : comparaison par JSON (prototypes différents).
+const same = (a, b, msg) => assert.equal(JSON.stringify(a), JSON.stringify(b), msg);
 const U = loadLS(['app/univers.js']).Univers;
 const CSS = readFileSync(join(APP_JS, '..', 'css', 'univers.css'), 'utf8');
 const BASE_CSS = readFileSync(join(APP_JS, '..', 'css', 'styles.css'), 'utf8');
@@ -20,13 +22,13 @@ function block(css, sel) {
 }
 
 test('5 univers prêts à l\'emploi, vocabulaire complet et 10 rangs ou plus', () => {
-  assert.deepEqual(U.PRESETS.map((p) => p.id), ['classic', 'knight', 'cowboy', 'space', 'garden']);
-  assert.deepEqual(U.PRESETS.map((p) => p.metaphor), ['classic', 'tower', 'trail', 'space', 'garden']);
+  same(U.PRESETS.map((p) => p.id), ['classic', 'knight', 'cowboy', 'space', 'garden']);
+  same(U.PRESETS.map((p) => p.metaphor), ['classic', 'tower', 'trail', 'space', 'garden']);
   for (const p of U.PRESETS) {
     for (const k of U.KEYS) assert.ok(p.words[k] && p.words[k].length <= U.LIMITS.word, `${p.id} : mot ${k}`);
     assert.ok(p.ranks.length >= 10, `${p.id} : rangs`);
     p.ranks.forEach((r) => assert.ok(r.length <= U.LIMITS.rank));
-    for (const m of ['dark', 'light']) assert.deepEqual(Object.keys(p.palette[m]).sort(), U.TOKENS.slice().sort());
+    for (const m of ['dark', 'light']) same(Object.keys(p.palette[m]).sort(), U.TOKENS.slice().sort());
     // Chaque univers prêt à l'emploi passe sa propre validation (comme un univers créé)
     const v = U.validateUniverse({ name: p.name, role: p.role, decor: p.decor, metaphor: p.metaphor, accent: p.palette.dark.accent, bg: p.palette.dark.bg, words: p.words, ranks: p.ranks });
     assert.ok(v.ok, v.errors.join(' | '));
@@ -38,9 +40,9 @@ test('univers.css et le catalogue JS ont exactement les mêmes palettes (clair e
     const dark = block(CSS, `:root[data-universe='${p.id}']`);
     const light = block(CSS, `:root[data-theme='light'][data-universe='${p.id}']`);
     const lightSys = block(CSS, `  :root:not([data-theme='dark'])[data-universe='${p.id}']`);
-    assert.deepEqual(dark, p.palette.dark, p.id + ' sombre');
-    assert.deepEqual(light, p.palette.light, p.id + ' clair');
-    assert.deepEqual(lightSys, p.palette.light, p.id + ' clair (système)');
+    same(dark, p.palette.dark, p.id + ' sombre');
+    same(light, p.palette.light, p.id + ' clair');
+    same(lightSys, p.palette.light, p.id + ' clair (système)');
   }
   // Classique = styles.css d'origine (non modifié)
   const base = block(BASE_CSS, ':root');
@@ -95,10 +97,10 @@ test('palette dérivée d\'un univers créé : toujours lisible, corrections sig
   }
   // Gris moyen + rouge pur : fond et accent corrigés dans les deux modes, avec explication
   const g = U.derivePalettes('#ff0000', '#808080');
-  assert.deepEqual(g.notes.sort(), ['accent-dark', 'accent-light', 'bg-dark', 'bg-light']);
+  same(g.notes.sort(), ['accent-dark', 'accent-light', 'bg-dark', 'bg-light']);
   g.notes.forEach((n) => assert.ok(U.NOTE_TEXT[n]));
   // Palette déjà correcte : aucune correction en mode sombre
-  assert.deepEqual(U.derivePalette('#5cc8ff', '#05070f', 'dark').notes, []);
+  same(U.derivePalette('#5cc8ff', '#05070f', 'dark').notes, []);
 });
 
 const good = () => ({ name: 'Pirates', role: 'Capitaine', decor: 'Archipel', metaphor: 'trail', accent: '#12a0c0', bg: '#0a1020', words: { quest: 'Cap', xp: 'Doublons' }, ranks: ['Mousse', 'Matelot'] });
@@ -106,10 +108,10 @@ const good = () => ({ name: 'Pirates', role: 'Capitaine', decor: 'Archipel', met
 test('validation : univers correct accepté, copie propre renvoyée', () => {
   const r = U.validateUniverse(good());
   assert.ok(r.ok, r.errors.join());
-  assert.deepEqual(r.value.words, { quest: 'Cap', xp: 'Doublons' });
+  same(r.value.words, { quest: 'Cap', xp: 'Doublons' });
   const r2 = U.validateUniverse(Object.assign(good(), { name: '  Mer   du  Sud ', words: { quest: '' } }));
   assert.equal(r2.value.name, 'Mer du Sud');
-  assert.deepEqual(r2.value.words, {});
+  same(r2.value.words, {});
 });
 
 test('validation stricte : types, longueurs, couleurs #rrggbb, champs inconnus', () => {

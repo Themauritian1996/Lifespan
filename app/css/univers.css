@@ -165,3 +165,5 @@
 .univ-pv-bar { height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
 .univ-pv-bar i { display: block; height: 100%; background: var(--accent); }
 .univ-pv-btn { align-self: flex-start; padding: 8px 16px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 13px; }
+.univ .btn svg { width: 16px; height: 16px; flex: none; }
+.univ-editor > .btn { align-self: flex-start; }

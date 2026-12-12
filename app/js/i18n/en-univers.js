@@ -110,7 +110,7 @@
     'Graine': 'Seed', 'Germe': 'Shoot', 'Bourgeon': 'Bud', 'Feuille': 'Leaf', 'Bonsaï': 'Bonsai', 'Arbre': 'Tree', 'Bosquet': 'Grove', 'Forêt calme': 'Quiet forest', 'Maître du jardin': 'Garden master'
   });
   (LS.I18N_EN_PATTERNS = LS.I18N_EN_PATTERNS || []).push(...[
-    [/^Univers « (.+) » appliqué$/, 'Universe “$1” applied'],
+    [/^Univers « (.+) » appliqué$/, (m, n) => 'Universe “' + ((root.LS.I18N_EN || {})[n] || n) + '” applied'],
     [/^Supprimer l'univers (.+)$/, 'Delete the universe $1'],
     [/^Retirer le rang (\d+)$/, 'Remove rank $1'],
     [/^Rang (\d+)$/, 'Rank $1'],

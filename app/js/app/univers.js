@@ -377,7 +377,7 @@
     const openEditor = (d) => { draft = d; edBox.innerHTML = editorHTML(draft); const f = $('#uv-name', el); if (f) { f.focus(); f.scrollIntoView({ block: 'nearest' }); } };
     const importResult = (text) => {
       const r = parseImport(text);
-      if (!r.ok) { io.innerHTML = `<div class="notice warn" role="alert"><b style="font-weight:500">Import refusé</b>${r.errors.map((m) => `<p class="xs" style="margin:2px 0">${esc(m)}</p>`).join('')}</div>`; return; }
+      if (!r.ok) { ($('[data-uv-imp-err]', el) || io).innerHTML = `<div class="notice warn" role="alert"><b style="font-weight:500">Import refusé</b>${r.errors.map((m) => `<p class="xs" style="margin:2px 0">${esc(m)}</p>`).join('')}</div>`; return; }
       const s = stateOf(APP.active());
       if (s.custom.length >= LIMITS.custom) { io.innerHTML = `<div class="notice warn" role="alert">Tu as déjà ${LIMITS.custom} univers : supprimes-en un avant d'importer.</div>`; return; }
       const u = Object.assign({ id: uid() }, r.value);
@@ -438,7 +438,7 @@
         saveState(APP.active(), s); applyUniverse(true); if (APP.refreshColors) APP.refreshColors(); again(); APP.toast('Univers supprimé');
         return;
       }
-      if (t.closest('[data-uv-paste]')) { io.innerHTML = `<div class="field" style="margin-top:10px"><label for="uv-imp-text">Colle le contenu d'un univers exporté (JSON)</label><textarea id="uv-imp-text" maxlength="${LIMITS.importChars}"></textarea><button class="btn sm primary" type="button" data-uv-imp-go>Importer</button></div>`; $('#uv-imp-text', el).focus(); return; }
+      if (t.closest('[data-uv-paste]')) { io.innerHTML = `<div class="field" style="margin-top:10px"><label for="uv-imp-text">Colle le contenu d'un univers exporté (JSON)</label><textarea id="uv-imp-text" maxlength="${LIMITS.importChars}"></textarea><button class="btn sm primary" type="button" data-uv-imp-go>Importer</button><div data-uv-imp-err></div></div>`; $('#uv-imp-text', el).focus(); return; }
       if (t.closest('[data-uv-imp-go]')) { importResult($('#uv-imp-text', el).value); return; }
       if (!draft) return;
       if (t.closest('[data-uv-rank-add]')) { if (draft.ranks.length < LIMITS.ranksMax) { draft.ranks.push(''); redrawRanks(draft.ranks.length - 1); } return; }
