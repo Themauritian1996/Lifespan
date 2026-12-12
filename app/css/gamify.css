@@ -1,1 +1,39 @@
 /* Lifespan — styles gamify (v4). Utiliser uniquement les jetons de couleur de styles.css. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Habitudes du jour : pastilles à 1 clic */
+.gm-today { gap: 12px; }
+.gm-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.gm-hb { display: flex; align-items: center; gap: 10px; flex: 1 1 220px; min-width: 0; min-height: 56px; padding: 8px 14px 8px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.12s; -webkit-tap-highlight-color: transparent; }
+.gm-hb:hover { border-color: var(--line-strong, var(--muted)); }
+.gm-hb:active { transform: scale(0.98); }
+.gm-hb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gm-chk { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; background: var(--surface); color: var(--accent-ink); }
+.gm-chk svg { width: 22px; height: 22px; }
+.gm-hb.done { border-color: var(--accent); background: var(--accent-soft); }
+.gm-hb.done .gm-chk { background: var(--accent); border-color: var(--accent); }
+.gm-lab { flex: 1; min-width: 0; font-size: 14px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gm-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-family: var(--f-mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+.gm-st { color: var(--accent); }
+.gm-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.gm-foot .meter { flex: 1 1 140px; }
+.gm-hb.pop .gm-chk { animation: gm-pop 0.45s cubic-bezier(.2,.8,.3,1.4); }
+@keyframes gm-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+/* Rangs évolutifs */
+.gm-rank { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+.gm-steps { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.gm-step { width: 10px; height: 10px; border-radius: 50%; background: var(--surface-3); }
+.gm-step.past { background: var(--text); }
+.gm-step.now { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* Défis hebdomadaires */
+.gm-wk { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.gm-wk-i { display: flex; flex-direction: column; gap: 6px; }
+.gm-wk-i.ok .meter > i { background: var(--good); }
+
+@media (prefers-reduced-motion: reduce) {
+  .gm-hb, .gm-hb:active { transition: none; transform: none; }
+  .gm-hb.pop .gm-chk { animation: none; }
+}
+:root[data-motion='reduce'] .gm-hb.pop .gm-chk { animation: none; }

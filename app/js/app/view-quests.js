@@ -44,11 +44,21 @@
   /* =========================================================
      ÉCRAN : QUÊTES
      ========================================================= */
+  const W = (k, fr) => APP.word(k, fr);
+  // Échelle de rangs : paliers, rang actuel et barre de progression vers le suivant
+  function rankCard(prof) {
+    const r = APP.rankInfo(prof.xp), n = APP.TITLES.length;
+    const steps = APP.TITLES.map((_, i) => `<li class="gm-step ${i < r.index ? 'past' : ''} ${i === r.index ? 'now' : ''}" ${i === r.index ? 'aria-current="step"' : ''} title="${esc(APP.rankName(i))} · ${esc(W('level', 'Niveau'))} ${i * 2 + 1}"><span class="sr-only">${esc(APP.rankName(i))}</span></li>`).join('');
+    return `<div class="gm-rank"><span class="title-chip">${esc(W('rank', 'Rang'))} ${r.index + 1} / ${n} · ${esc(r.name)}</span>
+      <ol class="gm-steps" aria-label="${esc(W('rank', 'Rang'))}">${steps}</ol>
+      ${r.next ? `<div class="meter accent" role="progressbar" aria-label="Progression vers ${esc(r.next)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(r.pct * 100)}"><i style="width:${r.pct * 100}%"></i></div><span class="xs muted">${esc(r.next)} au ${esc(W('level', 'niveau').toLowerCase())} ${r.nextLevel} · encore ${f0(r.xpLeft)} ${esc(W('xp', 'XP'))}</span>` : `<span class="xs muted">${esc(W('rank', 'Rang'))} maximal atteint</span>`}</div>`;
+  }
   function viewQuests(view, prof) {
+    try { if (APP.checkWeekly && APP.checkWeekly(prof)) store.save(); } catch (e) { console.error('défis', e); }
     const c = ctxFor(prof), lvl = levelOf(prof.xp), st = streak(prof);
     const now = new Date(), tk = todayKey(now), ci = prof.checkins[tk] || null;
     const qs = dailyQuests(prof, c.lev);
-    const done = (ci && ci.quests) || [];
+    const leverDone = (q) => APP.leverDone(prof, q);
     const into = prof.xp - xpFor(lvl), need = xpFor(lvl + 1) - xpFor(lvl);
     const g = prof.goal && prof.goal.targets ? prof.goal : null;
     const d0 = ci || { steps: '', active: '', sleep: '', drinks: '', cigs: '', stress: '', mood: '' };
@@ -86,8 +96,8 @@
         <button class="btn primary sm" type="button" data-qnew>${icon('plus')} Nouvelle quête</button></div>
       <div class="grid">
         <div class="tile c2 w4" style="align-items:center;text-align:center">
-          <span class="title-chip">${esc(titleOf(lvl))}</span>
-          <div class="ring-wrap" style="max-width:180px">${C.ring(into / need, { color: 'var(--accent)' })}<div class="ring-center"><span class="label">Niveau</span><span class="big l">${lvl}</span><span class="xs muted">${f0(into)} / ${f0(need)} XP</span></div></div>
+          ${rankCard(prof)}
+          <div class="ring-wrap" style="max-width:180px">${C.ring(into / need, { color: 'var(--accent)' })}<div class="ring-center"><span class="label">${esc(W('level', 'Niveau'))}</span><span class="big l">${lvl}</span><span class="xs muted">${f0(into)} / ${f0(need)} ${esc(W('xp', 'XP'))}</span></div></div>
           <div class="row" style="justify-content:center"><span class="chip accent">${st} jour${st > 1 ? 's' : ''} de suite</span><span class="chip">${Object.keys(prof.badges).length} badge${Object.keys(prof.badges).length > 1 ? 's' : ''}</span></div>
           <div style="width:100%"><div class="row between"><span class="label">Cette semaine</span><span class="mono xs">${f0(wkTot)} XP</span></div>
             <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:64px;margin-top:8px">${wk.map((w) => `<div title="${w.xp} XP" style="height:${Math.max(4, (w.xp / wkMax) * 56)}px;border-radius:6px;background:${w.today ? 'var(--accent)' : w.xp ? 'var(--text)' : 'var(--surface-3)'};opacity:${w.xp || w.today ? 1 : 0.8}"></div>`).join('')}</div>
@@ -110,9 +120,10 @@
           <div class="row"><button class="btn sm" type="button" id="apply-avg">Appliquer ma moyenne 7 jours au profil</button><span class="xs muted">Met à jour pas, activité, sommeil, alcool${smoker ? ', tabac' : ''} et stress.</span></div>
         </form>
         <div class="tile span-2 c6 w5">
-          <div class="tile-head"><h2>Défis du jour</h2><span class="label">+15 XP · tirés de tes leviers</span></div>
-          <div>${qs.map((q) => `<div class="quest"><button class="chk" type="button" data-quest="${q.id}" aria-pressed="${done.includes(q.id)}" aria-label="Marquer comme fait">${done.includes(q.id) ? icon('check') : ''}</button><div><div>${esc(q.text)}</div><div class="xs muted">Levier : ${esc(q.lever === '_' ? 'bien-être général' : VAR[q.lever].short)} · <button class="btn ghost sm" style="min-height:24px;padding:0 8px" type="button" data-qadopt="${esc(q.text)}" data-dom="${q.lever === '_' ? 'mind' : VAR[q.lever].dom}">Garder chaque jour</button></div></div><span class="xp">+15</span></div>`).join('')}</div>
+          <div class="tile-head"><h2>${esc(APP.word('challenge', 'Défi') === 'Défi' ? 'Défis' : APP.word('challenge', 'Défi'))} du jour</h2><span class="label">+15 XP · tirés de tes leviers</span></div>
+          <div>${qs.map((q) => `<div class="quest"><button class="chk" type="button" data-quest="${q.id}" aria-pressed="${leverDone(q)}" aria-label="Marquer comme fait">${leverDone(q) ? icon('check') : ''}</button><div><div>${esc(q.text)}</div><div class="xs muted">Levier : ${esc(q.lever === '_' ? 'bien-être général' : VAR[q.lever].short)} · <button class="btn ghost sm" style="min-height:24px;padding:0 8px" type="button" data-qadopt="${esc(q.text)}" data-dom="${q.lever === '_' ? 'mind' : VAR[q.lever].dom}">Garder chaque jour</button></div></div><span class="xp">+15</span></div>`).join('')}</div>
         </div>
+        ${APP.weeklyHtml ? APP.weeklyHtml(prof) : ''}
         <div class="tile span-2 c6 w12">
           <div class="tile-head"><h2>Objectif santé</h2>${g ? `<span class="chip accent">${sign(goalGain)} ans à terme</span>` : ''}</div>
           ${g ? `<div class="xs muted">Échéance : ${new Date(g.deadline).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })} · ${Math.max(0, dayDiff(new Date(), g.deadline))} jours restants</div>
@@ -168,12 +179,9 @@
       saveValues(prof, v); toast('Profil mis à jour avec ta moyenne sur 7 jours'); viewQuests(view, prof);
     });
     view.querySelectorAll('[data-quest]').forEach((b) => b.addEventListener('click', () => {
-      const id = b.dataset.quest;
-      const rec = prof.checkins[tk] || (prof.checkins[tk] = { quests: [] });
-      rec.quests = rec.quests || [];
-      if (rec.quests.includes(id)) { rec.quests = rec.quests.filter((x) => x !== id); addXP(prof, -15); }
-      else { rec.quests.push(id); addXP(prof, 15, 'Défi relevé'); burst(b); APP.emit('quest-done', { prof, quest: { id, daily: true } }); }
-      checkBadges(prof); rerender();
+      const q = qs.find((x) => x.id === b.dataset.quest);
+      if (q) APP.toggleDaily(prof, q, b);
+      rerender();
     }));
     const del = $('#goal-del');
     if (del) del.addEventListener('click', () => {
