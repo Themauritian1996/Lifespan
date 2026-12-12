@@ -49,7 +49,7 @@
     if (kind === 'profiles') return sheetProfiles(ds);
     if (kind === 'edit') return sheetEdit(ds && ds.new ? null : active());
   }
-  const SET_TABS = [['profiles', 'Profils'], ['account', 'Compte'], ['prefs', 'Préférences'], ['rem', 'Rappels'], ['data', 'Données']];
+  const SET_TABS = [['profiles', 'Profils'], ['account', 'Compte'], ['prefs', 'Préférences'], ['univ', 'Univers'], ['rem', 'Rappels'], ['data', 'Données']];
   let setTab = 'profiles';
   function sheetProfiles(ds) {
     if (ds && ds.tab) setTab = ds.tab === 'sec' ? 'data' : ds.tab;
@@ -103,6 +103,8 @@
       </div>
       <hr class="hr" style="margin:18px 0">
       <div class="stack small muted"><span class="label">À propos</span><span>Lifespan 3.0 · outil d'éducation à la santé, pas un dispositif médical.</span><span>Code source ouvert : <a href="https://github.com/Themauritian1996/Lifespan" target="_blank" rel="noopener">github.com/Themauritian1996/Lifespan</a></span></div>`;
+    } else if (setTab === 'univ') {
+      body = '<div data-univ-panel></div>'; // rempli par APP.universePanel (univers.js, T6)
     } else if (setTab === 'rem') {
       const notifState = isNative() ? 'app' : !('Notification' in window) ? 'none' : Notification.permission;
       body = `<div class="set-row"><label class="row" for="r-ci"><span class="toggle"><input type="checkbox" id="r-ci" ${R.checkin.on ? 'checked' : ''}><span></span></span>Rappel du check-in quotidien</label><input type="time" id="r-ci-time" value="${R.checkin.time}" aria-label="Heure du rappel"></div>
@@ -125,6 +127,8 @@
     }
     const back = sheet('Profil et réglages', tabs + `<div class="set-body" style="margin-top:14px">${body}</div>`);
     const again = () => { const y = back.querySelector('.sheet').scrollTop; sheetProfiles(); const sh = $('#sheet .sheet'); if (sh) sh.scrollTop = y; };
+    const up = back.querySelector('[data-univ-panel]');
+    if (up && APP.universePanel) APP.universePanel(up, again);
     const codeForm = (mode) => {
       back.querySelector('[data-code-io]').innerHTML = `<div class="form-grid" style="margin-top:6px"><div class="field"><label for="code1">${mode === 'change' ? 'Nouveau code' : 'Code (au moins 4 caractères)'}</label><input type="password" id="code1" class="pin" autocomplete="new-password"></div><div class="field"><label for="code2">Confirmer le code</label><input type="password" id="code2" class="pin" autocomplete="new-password"></div></div>
         <div class="row" style="margin-top:8px"><button class="btn sm primary" type="button" data-code-save>Activer</button><button class="btn sm" type="button" data-code-cancel>Annuler</button></div><p class="small" data-code-err style="color:var(--bad)"></p>`;

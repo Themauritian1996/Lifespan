@@ -1,1 +1,169 @@
-/* Lifespan — styles univers (v4). Utiliser uniquement les jetons de couleur de styles.css. */
+/* Lifespan — styles univers (v4). Utiliser uniquement les jetons de couleur de styles.css.
+   Palettes : mêmes valeurs que PRESETS dans app/js/app/univers.js ; contraste AA calculé dans tests/univers.test.mjs.
+   Classique : aucun jeton redéfini (apparence d'origine). Univers créé : jetons validés posés en style en ligne sur :root. */
+
+/* ---------- Chevalier & la Tour ---------- */
+:root[data-universe='knight'] {
+  --bg: #0d0b14; --bg-dot: rgba(255, 255, 255, 0.045);
+  --surface: #17141f; --surface-2: #211d2b; --surface-3: #2b2637;
+  --line: #2f2a3b; --line-strong: #433b52;
+  --text: #f1ede4; --text-2: #cdc6b8; --muted: #9b94a7; --faint: #5a5368;
+  --accent: #e2b450; --accent-ink: #1a1305; --accent-soft: rgba(226, 180, 80, 0.14);
+}
+/* ---------- Cowboy & la Frontière ---------- */
+:root[data-universe='cowboy'] {
+  --bg: #120c08; --bg-dot: rgba(255, 255, 255, 0.045);
+  --surface: #1c1510; --surface-2: #261d16; --surface-3: #30251c;
+  --line: #352a20; --line-strong: #4a3b2d;
+  --text: #f5ece0; --text-2: #d8c8b4; --muted: #a8957f; --faint: #66553f;
+  --accent: #ec8a45; --accent-ink: #1a0d03; --accent-soft: rgba(236, 138, 69, 0.14);
+}
+/* ---------- Explorateur spatial ---------- */
+:root[data-universe='space'] {
+  --bg: #05070f; --bg-dot: rgba(255, 255, 255, 0.045);
+  --surface: #0c1020; --surface-2: #141a2e; --surface-3: #1c233b;
+  --line: #222a44; --line-strong: #323d5e;
+  --text: #eef2ff; --text-2: #c3cbe6; --muted: #8b95b8; --faint: #4b5475;
+  --accent: #5cc8ff; --accent-ink: #031420; --accent-soft: rgba(92, 200, 255, 0.14);
+}
+/* ---------- Jardin zen ---------- */
+:root[data-universe='garden'] {
+  --bg: #0a0f0c; --bg-dot: rgba(255, 255, 255, 0.045);
+  --surface: #121914; --surface-2: #1a231d; --surface-3: #222e26;
+  --line: #26322a; --line-strong: #364639;
+  --text: #eef3ec; --text-2: #c7d3c6; --muted: #8fa192; --faint: #4f5f52;
+  --accent: #8fd19e; --accent-ink: #0a1f10; --accent-soft: rgba(143, 209, 158, 0.14);
+}
+
+/* ---------- Mode clair (système ou choisi) ---------- */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark'])[data-universe='knight'] {
+    --bg: #e7e3ec; --bg-dot: rgba(0, 0, 0, 0.06);
+    --surface: #fbfaf7; --surface-2: #f1eef4; --surface-3: #e5e0ea;
+    --line: #d5cfdc; --line-strong: #bbb3c5;
+    --text: #16121d; --text-2: #352f40; --muted: #605a6c; --faint: #a49cae;
+    --accent: #6b46b0; --accent-ink: #ffffff; --accent-soft: rgba(107, 70, 176, 0.1);
+  }
+  :root:not([data-theme='dark'])[data-universe='cowboy'] {
+    --bg: #ede3d3; --bg-dot: rgba(0, 0, 0, 0.06);
+    --surface: #fbf7f0; --surface-2: #f3ebdf; --surface-3: #e8dccb;
+    --line: #dccdb8; --line-strong: #c4b096;
+    --text: #1e140b; --text-2: #3d2f21; --muted: #6b5945; --faint: #ad9a82;
+    --accent: #a3440e; --accent-ink: #ffffff; --accent-soft: rgba(163, 68, 14, 0.1);
+  }
+  :root:not([data-theme='dark'])[data-universe='space'] {
+    --bg: #e2e7f3; --bg-dot: rgba(0, 0, 0, 0.06);
+    --surface: #f8faff; --surface-2: #edf1fa; --surface-3: #e0e6f3;
+    --line: #cfd7e8; --line-strong: #b2bdd6;
+    --text: #0b1020; --text-2: #283152; --muted: #535d7c; --faint: #9aa4c0;
+    --accent: #1f5fd1; --accent-ink: #ffffff; --accent-soft: rgba(31, 95, 209, 0.1);
+  }
+  :root:not([data-theme='dark'])[data-universe='garden'] {
+    --bg: #e6ebe2; --bg-dot: rgba(0, 0, 0, 0.06);
+    --surface: #fafcf7; --surface-2: #eff3ea; --surface-3: #e2e9dc;
+    --line: #d1dbc9; --line-strong: #b5c4aa;
+    --text: #101a12; --text-2: #2d3a2f; --muted: #56675a; --faint: #9fae9f;
+    --accent: #2c7442; --accent-ink: #ffffff; --accent-soft: rgba(44, 116, 66, 0.1);
+  }
+}
+:root[data-theme='light'][data-universe='knight'] {
+  --bg: #e7e3ec; --bg-dot: rgba(0, 0, 0, 0.06);
+  --surface: #fbfaf7; --surface-2: #f1eef4; --surface-3: #e5e0ea;
+  --line: #d5cfdc; --line-strong: #bbb3c5;
+  --text: #16121d; --text-2: #352f40; --muted: #605a6c; --faint: #a49cae;
+  --accent: #6b46b0; --accent-ink: #ffffff; --accent-soft: rgba(107, 70, 176, 0.1);
+}
+:root[data-theme='light'][data-universe='cowboy'] {
+  --bg: #ede3d3; --bg-dot: rgba(0, 0, 0, 0.06);
+  --surface: #fbf7f0; --surface-2: #f3ebdf; --surface-3: #e8dccb;
+  --line: #dccdb8; --line-strong: #c4b096;
+  --text: #1e140b; --text-2: #3d2f21; --muted: #6b5945; --faint: #ad9a82;
+  --accent: #a3440e; --accent-ink: #ffffff; --accent-soft: rgba(163, 68, 14, 0.1);
+}
+:root[data-theme='light'][data-universe='space'] {
+  --bg: #e2e7f3; --bg-dot: rgba(0, 0, 0, 0.06);
+  --surface: #f8faff; --surface-2: #edf1fa; --surface-3: #e0e6f3;
+  --line: #cfd7e8; --line-strong: #b2bdd6;
+  --text: #0b1020; --text-2: #283152; --muted: #535d7c; --faint: #9aa4c0;
+  --accent: #1f5fd1; --accent-ink: #ffffff; --accent-soft: rgba(31, 95, 209, 0.1);
+}
+:root[data-theme='light'][data-universe='garden'] {
+  --bg: #e6ebe2; --bg-dot: rgba(0, 0, 0, 0.06);
+  --surface: #fafcf7; --surface-2: #eff3ea; --surface-3: #e2e9dc;
+  --line: #d1dbc9; --line-strong: #b5c4aa;
+  --text: #101a12; --text-2: #2d3a2f; --muted: #56675a; --faint: #9fae9f;
+  --accent: #2c7442; --accent-ink: #ffffff; --accent-soft: rgba(44, 116, 66, 0.1);
+}
+
+/* ---------- Touches de décor selon la métaphore (fond et rayons seulement, aucune animation) ---------- */
+:root[data-metaphor='tower'] { --r-tile: 14px; --r-ctl: 10px; }
+:root[data-metaphor='tower'] body {
+  background-image: linear-gradient(var(--bg-dot) 1px, transparent 1px), linear-gradient(90deg, var(--bg-dot) 1px, transparent 1px);
+  background-size: 32px 16px;
+}
+:root[data-metaphor='trail'] { --r-tile: 20px; }
+:root[data-metaphor='trail'] body {
+  background-image: repeating-linear-gradient(0deg, transparent 0 23px, var(--bg-dot) 23px 24px), radial-gradient(var(--bg-dot) 1px, transparent 1.2px);
+  background-size: auto, 22px 22px;
+}
+:root[data-metaphor='space'] body {
+  background-image: radial-gradient(var(--bg-dot) 1px, transparent 1.4px), radial-gradient(var(--bg-dot) 1.4px, transparent 1.8px);
+  background-size: 37px 41px, 89px 97px;
+  background-position: 0 0, 19px 23px;
+}
+:root[data-metaphor='garden'] { --r-tile: 34px; }
+:root[data-metaphor='garden'] body {
+  background-image: repeating-radial-gradient(circle at 0 0, transparent 0 13px, var(--bg-dot) 13px 14px);
+  background-size: 56px 56px;
+}
+
+/* ---------- Panneau « Univers » des Réglages ---------- */
+.univ { display: flex; flex-direction: column; gap: 10px; }
+.univ .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.univ .notice { flex-direction: column; gap: 2px; }
+.univ .btn.sm, .univ label.btn { min-height: 44px; }
+.univ-sub { margin-top: 10px; }
+.univ-h { font-size: 18px; font-weight: 500; margin: 6px 0 10px; }
+.univ-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 8px; }
+.univ-card {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 10px 12px; text-align: left;
+  border-radius: var(--r-ctl); border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
+}
+.univ-card:hover { border-color: var(--line-strong); }
+.univ-card[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.univ-card:focus-visible, .univ-preview:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.univ-card-txt { display: flex; flex-direction: column; min-width: 0; }
+.univ-card-txt b { font-weight: 500; font-size: 14px; }
+.univ-card-txt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.univ-sw { flex: none; display: inline-flex; gap: 3px; align-items: center; padding: 6px; border-radius: 999px; border: 1px solid var(--line); }
+.univ-sw i { width: 10px; height: 10px; border-radius: 50%; }
+.univ-mine { display: flex; flex-direction: column; gap: 6px; }
+.univ-mine-act { gap: 6px; }
+.univ-actions { gap: 8px; }
+.univ-editor { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+.univ-editor input[type='color'] { width: 100%; min-height: 44px; padding: 4px; border-radius: var(--r-ctl); border: 1px solid var(--line); background: var(--surface-2); }
+.univ-words { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; }
+.univ-ranks { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.univ-rank { display: flex; gap: 8px; align-items: center; }
+.univ-rank input { flex: 1; min-width: 0; }
+.univ-rank .icon-btn { width: 44px; height: 44px; flex: none; }
+.univ-rank .icon-btn svg { width: 16px; height: 16px; }
+
+/* Aperçu en direct : jetons validés posés en style en ligne sur ce bloc uniquement. */
+.univ-preview {
+  display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 22px;
+  background-color: var(--bg); background-image: radial-gradient(var(--bg-dot) 1px, transparent 1.2px); background-size: 12px 12px;
+  color: var(--text); border: 1px solid var(--line);
+}
+.univ-preview > * { margin: 0; }
+.univ-pv-head { display: flex; flex-direction: column; padding: 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.univ-pv-head b { font-weight: 500; }
+.univ-pv-head span, .univ-pv-muted { color: var(--muted); }
+.univ-pv-row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); font-size: 13px; }
+.univ-pv-chip { color: var(--accent); background: var(--accent-soft); padding: 0 8px; border-radius: 999px; }
+.univ-pv-accent { color: var(--accent); }
+.univ-pv-bar { height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.univ-pv-bar i { display: block; height: 100%; background: var(--accent); }
+.univ-pv-btn { align-self: flex-start; padding: 8px 16px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 13px; }
+.univ .btn svg { width: 16px; height: 16px; flex: none; }
+.univ-editor > .btn { align-self: flex-start; }
