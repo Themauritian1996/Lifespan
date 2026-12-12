@@ -246,7 +246,12 @@ l'arc = score de potentiel.
 | Série | jours consécutifs avec check-in |
 | Quêtes du jour | 3, tirées des leviers principaux de l'utilisateur |
 | Badges | 26, voir `BADGES` dans `app/js/app/gamify.js` ; paliers Bronze/Argent/Or ; barre de progression pour les badges verrouillés ; on récompense l'effort, pas une valeur de santé |
-| Titres | un titre tous les 2 niveaux (Éveil → Légende) |
+| Rangs | 9 rangs (Éveil → Légende), un palier tous les 2 niveaux (niveaux 1, 3, 5… 17) ; barre de progression vers le rang suivant ; noms via `APP.word('rank_N', …)` ; `level-up` émis à chaque niveau gagné, toast au passage de rang |
+| Habitudes du jour (1 clic) | écran Maintenant : leviers principaux (3) + quêtes perso prévues ; une bascule par habitude ; XP une seule fois par habitude et par jour (levier +15, quête perso : son XP), retirés si on annule ; événement `habit-done` |
+| Série par habitude | jours consécutifs où l'habitude est faite (aujourd'hui non fait ne casse pas la série) |
+| Combo | journée parfaite = toutes les habitudes du jour faites ; bonus d'XP = XP du jour × (multiplicateur − 1), versé une seule fois et retiré si on annule ; multiplicateur selon les journées parfaites d'affilée (aujourd'hui compris) : 1–2 → ×1,1 ; 3–6 → ×1,25 ; 7 et plus → ×1,5 (plafond) |
+| Défis hebdomadaires | 3 défis tirés chaque lundi (déterministe : semaine + profil), parmi habitudes validées, journées parfaites, jours actifs, check-ins, quêtes perso, XP gagnés ; 3 paliers de cible et de récompense : +40 / +60 / +90 XP, versée une seule fois par défi et par semaine, non retirée ensuite |
+| Titres | un titre tous les 2 niveaux (Éveil → Légende), repris par les rangs |
 | Quêtes personnelles | case à cocher ou compteur ; chaque jour, certains jours, N fois/semaine ou une fois ; difficulté 10/20/35 XP ; rappel horaire ; série par quête |
 | Journée parfaite | check-in + toutes les quêtes prévues faites |
 | Rappels | Android : notifications locales ; web : notification si l'app est ouverte + export agenda .ics |
