@@ -1,7 +1,8 @@
 # Lifespan — Audit de sécurité (comptes, chiffrement, règles Firebase)
 
 Date : 2026-12-12 · Périmètre : `app/js/cloud.js`, `app/js/cloud-config.js`, `firestore.rules`, `firebase.json`,
-coffre local de `app/js/app.js` (lu seulement, **pas modifié**). Données de santé : traitées comme sensibles.
+coffre local (aujourd'hui `app/js/app/core.js`, `auth.js`, `sheets.js`), corrigé en T10 (section 5).
+Données de santé : traitées comme sensibles.
 
 Les numéros de ligne « avant » renvoient à la version auditée (commit `80909d7`).
 
@@ -9,9 +10,9 @@ Les numéros de ligne « avant » renvoient à la version auditée (commit `8090
 
 | Gravité | Trouvées | Corrigées | Restantes |
 |---|---|---|---|
-| Élevée | 4 (dont 1 dans le coffre local) | 3 | 1 (coffre local) |
-| Moyenne | 6 (dont 2 dans le coffre local) | 4 | 2 (coffre local) |
-| Faible / info | 15 | 7 | 8 (recommandations) |
+| Élevée | 4 (dont 1 dans le coffre local) | 4 | 0 |
+| Moyenne | 9 (dont 2 dans le coffre local, 3 relevées en T10) | 9 | 0 |
+| Faible / info | 20 (dont 5 relevées en T10) | 15 | 5 (C14, C15, L5, L6, cibles tactiles) |
 
 Ce qui était déjà bien : AES-GCM 256 bits, IV aléatoire de 96 bits **nouveau à chaque chiffrement**
 (pas de réutilisation), sel aléatoire de 16 octets par enveloppe, clé de données aléatoire enveloppée par
@@ -61,22 +62,36 @@ Toujours vrai : seul l'utilisateur `request.auth.uid == uid` lit/écrit `users/{
 
 > Les règles **n'ont pas été déployées** (pas de `firebase deploy`). Le déploiement est une décision de la personne responsable, après un essai dans l'émulateur ou le « Rules Playground ».
 
-## 5. Coffre local — `app/js/app.js` (lu seulement, à corriger plus tard)
+## 5. Coffre local — `app/js/app/core.js`, `auth.js`, `sheets.js` (corrigé en T10, 2026-12-12)
 
-| # | Gravité | Où | Problème | Recommandation |
+Les numéros « où » renvoient à l'ancien `app.js` (audit) ; « corrigé dans » au code actuel.
+
+| # | Gravité | Où (avant) | Problème | État |
 |---|---|---|---|---|
-| L1 | Élevée | app.js:1558 | Code du coffre : **4 caractères minimum**. Un code à 4 chiffres = 10 000 essais ; avec 310 000 itérations, quelques minutes hors ligne sur un ordinateur à partir d'une copie du `localStorage`. | 8 caractères minimum (ou phrase de passe) et indicateur de force ; au minimum un avertissement clair. |
-| L2 | Moyenne | app.js:80, 113 ; 1608-1609 | Coffre et sauvegardes exportées à 310 000 itérations ; les sauvegardes n'ont pas de numéro de format pour le KDF. | Même format versionné que `cloud.js` (`p2.<itérations>.<sel>`) : lire l'ancien, écrire le nouveau. Le coffre a déjà `v: 1`. |
-| L3 | Moyenne | app.js:1811 (et 1789) | Se connecter à un compte existant **efface les données locales** (`KEY`, `VKEY`) sans fusion ni proposition d'export : perte de données possible. | Proposer d'exporter ou de fusionner avant d'effacer. |
-| L4 | Faible | app.js:1605-1611 | Sauvegarde exportée **non chiffrée par défaut** (mot de passe facultatif, sans minimum) : fichier de santé lisible. | Mot de passe proposé par défaut, minimum de longueur. |
-| L5 | Faible | app.js:121, 1566 | Clé du coffre gardée en mémoire tant que la page est ouverte ; pas de verrouillage automatique après inactivité. | Verrouillage après X minutes en arrière-plan. |
-| L6 | Faible | app.js:126 | Désactiver le code réécrit tout en clair (comportement voulu). | Demander le code actuel avant de désactiver. |
-| L7 | Info | app/index.html | Pas de **Content-Security-Policy** : principal rempart contre l'injection de script (qui peut lire `localStorage` et utiliser les clés en mémoire). | Ajouter une CSP (`script-src 'self'`, `connect-src` limité aux domaines Google utilisés). |
-| L8 | Info | MASTER.md §2.5 | « Aucune donnée ne quitte l'appareil » n'est plus exact depuis les comptes (données **chiffrées** envoyées). | Mettre §2.5 à jour (hors de mon périmètre). |
+| L1 | Élevée | app.js:1558 | Code du coffre : **4 caractères minimum**. Un code à 4 chiffres = 10 000 essais. | **Corrigé** : **6 caractères minimum pour tout nouveau code** (`Vault.checkNewCode`, refus aussi dans `store.setCode`) ; les anciens codes plus courts restent acceptés au déverrouillage. **Délai croissant** après des codes faux : 3 échecs → 5 s, puis le double à chaque échec (plafond 15 min), compteur gardé dans `lifespan.v1.vault.fails` (survit au rechargement), bouton désactivé avec compte à rebours. Limite : ce délai protège l'écran de l'app, pas une copie du `localStorage` attaquée hors ligne (d'où les 600 000 itérations). |
+| L2 | Moyenne | app.js:80, 113 ; 1608-1609 | Coffre et sauvegardes à 310 000 itérations, sans numéro de format du KDF. | **Corrigé** : même format versionné que `cloud.js` (`salt` = `p2.<itérations>.<sel>`, 600 000 à l'écriture, bornes 100 000 – 5 000 000 à la lecture). Ancien format (sel seul = 310 000) toujours lu ; **après un déverrouillage réussi, le coffre est réécrit au nouveau format** (sel neuf) et marqué `v: 2`. Sauvegardes exportées : nouveau sel versionné ; les anciennes restent importables. |
+| L3 | Moyenne | app.js:1811 (et 1789) | Se connecter à un compte **effaçait les données locales** sans rien demander. | **Corrigé** (`auth.js`, `afterSignIn` / `mergeScreen`) : si l'appareil contient des profils (hors exemple), un écran demande quoi faire avant tout effacement : **ajouter ces profils au compte** (fusion : rien n'est écrasé, même identifiant = copie renommée « (cet appareil) »), **télécharger d'abord une sauvegarde chiffrée**, **ne garder que le compte** (seconde confirmation), ou **annuler la connexion** (déconnexion, données locales intactes). Même chemin après un code de récupération. L'inscription transférait déjà les données. |
+| L4 | Faible | app.js:1605-1611 | Sauvegarde exportée non chiffrée par défaut. | **Corrigé** (`sheets.js`, `exportForm`) : chiffrée par défaut, mot de passe de 6 caractères minimum à saisir deux fois ; l'export en clair demande une case « Exporter sans chiffrement (déconseillé) » et affiche un avertissement explicite (aussi sur http, où le chiffrement est impossible). |
+| L5 | Faible | app.js:121, 1566 | Clé du coffre gardée en mémoire tant que la page est ouverte. | **Non corrigé** : verrouillage automatique après inactivité à prévoir. |
+| L6 | Faible | app.js:126 | Désactiver le code réécrit tout en clair (comportement voulu). | **Non corrigé** : demander le code actuel avant de désactiver. |
+| L7 | Info | app/index.html | Pas de **Content-Security-Policy**. | **Corrigé** : balise `meta` CSP dans `app/index.html` : `script-src 'self'` (aucun script en ligne), `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com` (attributs `style=` partout), `font-src https://fonts.gstatic.com`, `img-src 'self' data: blob:`, `connect-src` limité à `identitytoolkit`, `securetoken` et `firestore.googleapis.com`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`. La version `dist/` (scripts en ligne) **ne reprend pas** la CSP ; `tools/build-artifact.mjs` échoue si elle y apparaît. Android : `capacitor.js` ajouté par le workflow est local (`'self'`) ; le script que Capacitor insère juste après `<head>` précède la balise CSP et n'est donc pas bloqué. |
+| L8 | Info | MASTER.md §2.5 | « Aucune donnée ne quitte l'appareil » n'est plus exact depuis les comptes. | Hors périmètre T10 (§2.5 non modifié). |
 
-Bien fait dans le coffre : AES-GCM 256, IV aléatoire à chaque enregistrement, sel aléatoire de 16 octets, code jamais stocké.
+### 5 bis. Échappement et accessibilité (relevé T10, grille qa-guard)
+
+| # | Gravité | Où (avant T10) | Problème | État |
+|---|---|---|---|---|
+| A1 | Moyenne | sheets.js:63-64, 157 | Identifiant de profil inséré **sans échappement** dans des attributs HTML ; une sauvegarde importée piégée pouvait injecter du HTML. Import : clés `__proto__` acceptées par `Object.assign`. | **Corrigé** : `esc()` partout ; import validé (`cleanProfiles` : identifiant `[A-Za-z0-9_-]{1,64}` égal à la clé, `values` objet, date de naissance valide, nom en texte). |
+| A2 | Moyenne | sheets.js:37-47 | Feuille modale : focus non piégé, non rendu à la fermeture, reste de la page atteignable. | **Corrigé** : Tab / Maj+Tab bouclent dans la feuille, Échap ferme, `#app` rendu `inert` pendant l'ouverture, focus rendu à l'élément d'origine, titre relié par `aria-labelledby`. |
+| A3 | Moyenne | sheets.js:120 | « Importer un fichier » : `<label>` d'un champ caché, inaccessible au clavier. | **Corrigé** : vrai bouton qui ouvre le sélecteur. |
+| A4 | Faible | sheets.js:57, 303-305 | `role="tab"` sans panneau associé (onglets des réglages, étapes de l'assistant). | **Corrigé** : groupes de boutons (`aria-pressed` / `aria-current="step"`) avec `aria-label`. |
+| A5 | Faible | sheets.js:110 ; auth.js:160 | Heure de rappel non échappée ; champ du code sans libellé visible ni titre d'écran. | **Corrigé** : `esc()`, `<label for>`, titre « Données verrouillées ». |
+| A6 | Faible | auth.js, sheets.js (messages d'erreur) | Erreurs non annoncées aux lecteurs d'écran. | **Corrigé** : `aria-live="polite"` (ou `role="alert"` pour les confirmations). |
+| A7 | Faible | css/styles.css:168, 170 | Cibles tactiles sous 44 px : `.btn.sm` 34 px, `.icon-btn` 40 px. | **Non corrigé** : CSS hors du périmètre T10 (traitée par la tâche des vues et CSS). |
 
 ## 6. Compatibilité avec les données existantes
+
+- Coffre local et sauvegardes (T10) : les anciennes versions de l'app **ne lisent pas** le nouveau format `p2.…`. Un coffre réécrit, ou une sauvegarde exportée par cette version, ne s'ouvre qu'avec cette version ou une plus récente (pas de perte : mettre l'app à jour).
 
 - Les données (`iv` / `ct`, document Firestore et cache local) gardent **exactement le même format**.
 - Les enveloppes au nouveau format (`p2.…`) ne sont **pas lues par les anciennes versions** de l'app. Elles ne sont écrites qu'à l'inscription, au changement de mot de passe et à la récupération. Un appareil resté sur une ancienne version (APK Android déjà installé) demanderait alors le code de récupération sans réussir ; aucune donnée n'est perdue ni écrasée, il suffit de mettre l'app à jour. **Reconstruire l'APK** avec cette version.
@@ -88,11 +103,14 @@ Bien fait dans le coffre : AES-GCM 256, IV aléatoire à chaque enregistrement, 
 - Le même test avec un IndexedDB simulé (`fake-indexeddb`, hors du dépôt) : 12 tests OK.
 - `npm run build` et `npm test` : code 0.
 
+- T10 : `node --test tests/vault.test.mjs` (5 tests : aller-retour chiffrement, ancien format lu puis réécrit, code < 6 refusé, délai croissant, sauvegardes) ; `bash scripts/verify.sh` : code 0 ; Chrome sans écran (CDP) sur `app/index.html` et `dist/lifespan-standalone.html` : 0 erreur console ni violation CSP, FR/EN, 390 et 1280 px, clair et sombre, Classique / Jardin / Tour, ancien coffre (310 000, code de 4 caractères) ouvert puis réécrit, focus piégé et Échap, écran de choix à la connexion.
+
 ## 8. Non vérifié
 
 - Comportement dans un vrai navigateur et dans l'APK Android (IndexedDB réel, `AbortController`, `cache: 'no-store'`).
 - Règles Firestore non testées dans l'émulateur ni déployées ; la remarque R1 repose sur la documentation des règles.
-- Aucun essai contre le vrai projet Firebase.
+- Aucun essai contre le vrai projet Firebase (la fusion à la connexion a été testée sans serveur).
+- T10 : CSP non essayée dans l'APK Android (script injecté par Capacitor) ni sur GitHub Pages ; lecteur d'écran réel non essayé.
 
 ## 9. Relecture
 
