@@ -1,6 +1,6 @@
 /* Lifespan — service worker : réseau d'abord (toujours la dernière version), cache en secours hors ligne. */
-const CACHE = 'lifespan-v4';
-const ASSETS = ['./', './index.html', './css/styles.css', './js/cloud-config.js', './js/i18n-en.js', './js/i18n.js', './js/cloud.js', './js/sources.js', './js/model.js', './js/engine.js', './js/charts.js', './js/avatar.js', './js/app.js', './manifest.webmanifest', './assets/icon.svg'];
+const CACHE = 'lifespan-v5';
+const ASSETS = ['./', './index.html', './css/styles.css', './js/cloud-config.js', './js/i18n-en.js', './js/i18n.js', './js/cloud.js', './js/sources.js', './js/model.js', './js/engine.js', './js/charts.js', './js/avatar.js', './js/app/core.js', './js/app/gamify.js', './js/app/sheets.js', './js/app/auth.js', './js/app/view-now.js', './js/app/view-sim.js', './js/app/view-time.js', './js/app/view-quests.js', './js/app/view-science.js', './js/app/main.js', './manifest.webmanifest', './assets/icon.svg'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

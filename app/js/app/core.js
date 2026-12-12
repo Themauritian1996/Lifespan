@@ -1,0 +1,310 @@
+/* Lifespan — état, stockage, formats, icônes, toast, coquille, routeur, bus d'événements. Partie de LS.app (MASTER.md §8). */
+(function () {
+  const LS = window.LS, APP = LS.app = LS.app || {};
+
+  /* ---------- Bus d'événements minimal : APP.on(nom, fn) / APP.emit(nom, données) ---------- */
+  // Événements émis : 'render' {route, prof}, 'xp' {prof, n, why}, 'checkin' {prof, day}, 'quest-done' {prof, quest}
+  const handlers = {};
+  APP.on = (name, fn) => { (handlers[name] = handlers[name] || []).push(fn); return () => { handlers[name] = handlers[name].filter((h) => h !== fn); }; };
+  APP.emit = (name, data) => { (handlers[name] || []).slice().forEach((fn) => { try { fn(data); } catch (e) { console.error('LS.app ' + name, e); } }); };
+  // Registre des vues : APP.views[idDeRoute] = function (view, prof) {...} ; chaque fichier view-*.js s'y inscrit
+  APP.views = APP.views || {};
+  const award = (...a) => APP.award(...a);
+  const openSheet = (...a) => APP.openSheet(...a);
+
+  const E = LS.engine, VARS = LS.VARS, VAR = LS.VAR, C = LS.charts;
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const esc = C.esc;
+  const clamp = LS.util.clamp;
+
+  /* ---------- Formats (langue choisie) et unités d'affichage ---------- */
+  const LOC = LS.i18n.locale;
+  const nf = (d) => new Intl.NumberFormat(LOC, { minimumFractionDigits: d, maximumFractionDigits: d });
+  // Conversion d'affichage : les valeurs sont toujours stockées en kg / cm / g/L
+  function U(id) {
+    const P = LS.Prefs.get();
+    if (id === 'weight' && P.wUnit === 'lb') return { f: 2.20462, unit: 'lb', step: 1, d: 0 };
+    if (P.lab === 'mmol') {
+      if (id === 'ldl' || id === 'hdl') return { f: 2.586, unit: 'mmol/L', step: 0.05, d: 2 };
+      if (id === 'tg') return { f: 1.129, unit: 'mmol/L', step: 0.05, d: 2 };
+      if (id === 'glucose') return { f: 5.551, unit: 'mmol/L', step: 0.1, d: 1 };
+    }
+    return null;
+  }
+  const toUi = (id, x) => { const u = U(id); return u && x != null ? +(x * u.f).toFixed(u.d + 1) : x; };
+  const fromUi = (id, x) => { const u = U(id); return u ? x / u.f : x; };
+  const hIn = () => LS.Prefs.get().hUnit === 'in';
+  const F0 = nf(0), F1 = nf(1), F2 = nf(2);
+  const f1 = (x) => F1.format(x), f0 = (x) => F0.format(x);
+  const sign = (x, d = 1, unit = '') => (x > 0.049 ? '+' : x < -0.049 ? '−' : '±') + nf(d).format(Math.abs(x)) + unit;
+  const pct = (x, d = 1) => nf(d).format(x * 100) + ' %';
+  const todayKey = (d) => { const x = d ? new Date(d) : new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  const dayDiff = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const deltaClass = (x, goodIfUp = true) => (Math.abs(x) < 0.05 ? 'flat' : (x > 0) === goodIfUp ? 'up' : 'down');
+
+  function fmtVal(v, val, p) {
+    if (val == null) return 'Inconnu';
+    if (v.kind === 'select') { const o = v.options.find((o) => o[0] === val); return o ? o[1] : String(val); }
+    if (v.kind === 'bool') return val ? 'Oui' : 'Non';
+    const u = U(v.id);
+    const d = u ? u.d : v.step < 0.1 ? 2 : v.step < 1 ? 1 : 0;
+    let s = nf(d).format(u ? val * u.f : val) + (u ? ' ' + u.unit : v.unit ? ' ' + v.unit : '');
+    if (v.id === 'weight' && p && p.height) s += ' · IMC ' + f1(val / Math.pow(p.height / 100, 2));
+    return s;
+  }
+
+  /* ---------- Icônes ---------- */
+  const I = {
+    now: '<path d="M3 12h4l2-6 4 12 2-6h6"/>',
+    sim: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    time: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+    quests: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
+    science: '<path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7.5 15h9"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+    move: '<circle cx="14" cy="4.5" r="2"/><path d="M8 21l3-7 3 3v5M6 11l3-3 4 1 2 3 3 1"/>',
+    sleep: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    subst: '<path d="M3 15h13v4H3zM19 15v4M21 15v4M17 11c0-2 2-2 2-4s-2-2-2-4"/>',
+    food: '<path d="M12 21c-5 0-8-4-8-9 4 0 8 2 8 6 0-6 3-11 8-12 0 7-3 15-8 15z"/>',
+    body: '<circle cx="12" cy="4.5" r="2"/><path d="M6 8h12M12 8v6M9 21l3-7 3 7"/>',
+    clin: '<path d="M3 12h4l2-4 3 8 2-4h7"/><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 1-.2 1.9-.6 2.8"/>',
+    mind: '<path d="M12 5a3 3 0 0 0-5.8 1A3 3 0 0 0 4 11a3 3 0 0 0 2 5 3 3 0 0 0 6 1V5zM12 5a3 3 0 0 1 5.8 1A3 3 0 0 1 20 11a3 3 0 0 1-2 5 3 3 0 0 1-6 1"/>',
+    ctx: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5z"/>',
+    chev: '<path d="M6 9l6 6 6-6"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'
+  };
+  const icon = (n, cls) => `<svg class="${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n] || ''}</svg>`;
+  const LOGO = '<svg class="brand-mark" viewBox="0 0 26 26" aria-hidden="true">' + (() => { let s = ''; for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { const on = (i === 2 || j === 2 || (i + j) % 4 === 0); s += `<circle cx="${3 + j * 5}" cy="${3 + i * 5}" r="${on ? 1.9 : 1.1}" style="fill:${i === 2 && j === 2 ? 'var(--accent)' : on ? 'var(--text)' : 'var(--faint)'}"/>`; } return s; })() + '</svg>';
+
+  /* ---------- Coffre chiffré (AES-GCM 256, clé dérivée PBKDF2 du code personnel) ---------- */
+  const Vault = {
+    ok: !!(window.crypto && window.crypto.subtle && window.isSecureContext !== false),
+    b64(buf) { const a = new Uint8Array(buf); let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); },
+    ub64(s) { return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); },
+    newSalt() { return this.b64(crypto.getRandomValues(new Uint8Array(16))); },
+    async derive(pass, salt) {
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: this.ub64(salt), iterations: 310000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    },
+    async encrypt(key, text) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text)); return { iv: this.b64(iv), ct: this.b64(ct) }; },
+    async decrypt(key, iv, ct) { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: this.ub64(iv) }, key, this.ub64(ct)); return new TextDecoder().decode(pt); }
+  };
+
+  /* ---------- Stockage local (MASTER §2.5) : en clair, ou chiffré si un code est défini ---------- */
+  const KEY = 'lifespan.v1', VKEY = 'lifespan.v1.vault';
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+  const lsDel = (k) => { try { localStorage.removeItem(k); } catch (e) { /* rien */ } };
+  const store = {
+    data: null, key: null, salt: null, mode: 'local', _chain: Promise.resolve(),
+    hasVault() { return !!lsGet(VKEY); },
+    load(raw) {
+      let d = raw || null;
+      if (!d) { try { d = JSON.parse(lsGet(KEY) || 'null'); } catch (e) { d = null; } }
+      if (!d || !d.profiles) d = { v: 1, activeId: null, profiles: {}, settings: {} };
+      d.settings = Object.assign({ theme: 'system', accent: 'signal', lastBackup: null, fired: {} }, d.settings);
+      d.settings.reminders = Object.assign({ checkin: { on: false, time: '20:00' } }, d.settings.reminders);
+      Object.values(d.profiles).forEach((p) => {
+        p.values = Object.assign(LS.defaultValues(), p.values); p.history = p.history || []; p.checkins = p.checkins || {};
+        p.badges = p.badges || {}; p.xp = p.xp || 0; p.quests = p.quests || []; p.xpLog = p.xpLog || {};
+      });
+      if (!d.profiles[d.activeId]) d.activeId = Object.keys(d.profiles)[0] || null;
+      this.data = d;
+    },
+    save() {
+      if (this.mode === 'account') { LS.Cloud.persist(this.data); return; }
+      if (!this.key) { lsSet(KEY, JSON.stringify(this.data)); return; }
+      const snapshot = JSON.stringify(this.data), key = this.key, salt = this.salt;
+      this._chain = this._chain.then(async () => {
+        const e = await Vault.encrypt(key, snapshot);
+        lsSet(VKEY, JSON.stringify({ v: 1, salt, iv: e.iv, ct: e.ct }));
+        lsDel(KEY);
+      }).catch(() => toast('Enregistrement chiffré impossible sur ce navigateur'));
+    },
+    async unlock(code) {
+      const v = JSON.parse(lsGet(VKEY));
+      const key = await Vault.derive(code, v.salt);
+      const text = await Vault.decrypt(key, v.iv, v.ct); // lève une erreur si le code est faux
+      this.key = key; this.salt = v.salt;
+      this.load(JSON.parse(text));
+    },
+    flushAll() { return this.mode === 'account' ? LS.Cloud.flush() : this._chain; },
+    async setCode(code) { this.salt = Vault.newSalt(); this.key = await Vault.derive(code, this.salt); this.save(); await this._chain; },
+    removeCode() { this.key = null; this.salt = null; lsSet(KEY, JSON.stringify(this.data)); lsDel(VKEY); }
+  };
+  const active = () => store.data.profiles[store.data.activeId];
+
+  function makeExample() {
+    const now = new Date(), y = now.getFullYear();
+    const birth = new Date(now); birth.setFullYear(y - 42); birth.setMonth(birth.getMonth() - 3);
+    const v = Object.assign(LS.defaultValues(), {
+      mvpa: 70, steps: 5400, strength: 0, sitting: 9.5, sleep: 6.4, insomnia: 1, shift: false,
+      smoke: 'current', cpd: 8, quit_years: 0, alcohol: 9, cannabis: 0, stim: 0, opioids: 0,
+      fv: 2.5, wg: 1, nuts: 1, meat: 7, ssb: 4, upf: 38, fish: 1, coffee: 3,
+      weight: 86, waist: 98, sbp: 134, ldl: 1.45, hba1c: 5.7, rhr: 72,
+      stress: 6, phq: 6, lonely: 4, social: 5, ls: 6, optimism: 6, purpose: 6, meditation: 0, nature: 30,
+      edu: 15, income: 60, pm25: 11
+    });
+    const ago = (m) => { const d = new Date(now); d.setMonth(d.getMonth() - m); return d.toISOString(); };
+    const snap = (m, o) => ({ date: ago(m), values: Object.assign({}, v, o) });
+    const history = [
+      snap(6, { cpd: 15, weight: 90, mvpa: 15, steps: 4100, sleep: 6.0, alcohol: 14, fv: 1.5, ssb: 8, upf: 45, sbp: 141, stress: 7, phq: 8 }),
+      snap(4, { cpd: 12, weight: 89, mvpa: 30, steps: 4600, sleep: 6.1, alcohol: 12, fv: 2, ssb: 6, upf: 42, sbp: 139, stress: 7, phq: 7 }),
+      snap(2, { cpd: 10, weight: 87.5, mvpa: 50, steps: 5000, sleep: 6.3, alcohol: 10, fv: 2, ssb: 5, upf: 40, sbp: 136, stress: 6, phq: 6 }),
+      snap(0, {})
+    ];
+    history[3].date = new Date(now.getTime() - 3600e3).toISOString();
+    const dl = new Date(now); dl.setMonth(dl.getMonth() + 9);
+    const checkins = {};
+    for (let i = 13; i >= 0; i--) {
+      if (i === 7 || i === 10) continue;
+      const d = new Date(now); d.setDate(d.getDate() - i);
+      const k = todayKey(d);
+      if (i === 0) continue;
+      checkins[k] = { steps: 4800 + ((i * 937) % 4200), active: 20 + ((i * 13) % 30), sleep: 6 + ((i * 7) % 12) / 10, drinks: i % 3 === 0 ? 2 : 0, cigs: Math.max(3, 9 - Math.floor((14 - i) / 3)), stress: 5 + (i % 3), mood: 6 + (i % 3), quests: [], xp: 40 };
+    }
+    // Quêtes personnelles d'exemple, avec un historique sur 12 jours
+    const exQuests = [
+      { id: 'exq1', title: 'Boire 8 verres d\'eau', dom: 'food', kind: 'count', target: 8, unit: 'verres', freq: 'daily', days: [], xp: 10, reminder: null, created: ago(1), log: {} },
+      { id: 'exq2', title: 'Marcher 30 minutes', dom: 'move', kind: 'check', target: 1, freq: 'daily', days: [], xp: 20, reminder: '12:30', created: ago(1), log: {} },
+      { id: 'exq3', title: 'Séance de renforcement', dom: 'move', kind: 'check', target: 1, freq: 'days', days: [0, 2, 4], xp: 35, reminder: '18:30', created: ago(1), log: {} },
+      { id: 'exq4', title: 'Appeler ou voir un proche', dom: 'mind', kind: 'check', target: 1, freq: 'weekly', perWeek: 2, days: [], xp: 20, reminder: null, created: ago(1), log: {} }
+    ];
+    const exXp = {};
+    for (let i = 12; i >= 1; i--) {
+      const d = new Date(now); d.setDate(d.getDate() - i); const k = todayKey(d), dw = (d.getDay() + 6) % 7;
+      exQuests[0].log[k] = i % 4 === 0 ? 5 : 8;
+      if (i !== 9) exQuests[1].log[k] = 1;
+      if ([0, 2, 4].includes(dw) && i > 2) exQuests[2].log[k] = 1;
+      if (i % 4 === 1) exQuests[3].log[k] = 1;
+      exXp[k] = 40 + ((i * 17) % 50);
+    }
+    exQuests[0].log[todayKey(now)] = 3;
+    return {
+      id: 'ex-' + uid(), name: 'Alex', example: true, sex: 'M', birth: birth.toISOString(), country: 'FR', height: 178,
+      values: v, history,
+      goal: { created: ago(1), deadline: dl.toISOString(), targets: { smoke: 'former', weight: 80, mvpa: 180, steps: 8000, sleep: 7.25, alcohol: 4, fv: 5, upf: 20 }, from: history[2].values },
+      checkins, xp: 1180, xpLog: exXp, quests: exQuests, badges: { first_profile: ago(6), first_sim: ago(5), goal_set: ago(1), checkin_1: ago(0.5), progress: ago(2), custom_1: ago(0.4), quest_10: ago(0.2) }, created: ago(6)
+    };
+  }
+
+  /* ---------- Calculs mis en cache ---------- */
+  let cache = { key: null };
+  function ctxFor(prof) {
+    const key = prof.id + todayKey() + prof.country + prof.sex + prof.height + prof.birth + JSON.stringify(prof.values);
+    if (cache.key === key) return cache;
+    const p = E.flat(prof);
+    const ev = E.evaluate(p);
+    const lev = E.levers(p);
+    cache = { key, p, ev, lev, dom: null };
+    return cache;
+  }
+  const invalidate = () => { cache = { key: null }; };
+  const lastCtx = () => cache; // dernier calcul mis en cache (lu par saveValues)
+
+  /* ---------- Toast ---------- */
+  let toastTimer;
+  function toast(msg, html) {
+    let t = $('#toast');
+    if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.innerHTML = html ? msg : esc(msg);
+    if (!t._tap) { t._tap = true; t.addEventListener('click', () => { clearTimeout(toastTimer); t.classList.add('out'); setTimeout(() => (t.hidden = true), 250); }); }
+    t.classList.remove('out'); t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.classList.add('out'); toastTimer = setTimeout(() => (t.hidden = true), 250); }, 2600);
+  }
+
+  /* ---------- Coquille et routage ---------- */
+  const ROUTES = [
+    { id: 'now', label: 'Maintenant', icon: 'now' },
+    { id: 'sim', label: 'Simuler', icon: 'sim' },
+    { id: 'time', label: 'Temps', icon: 'time' },
+    { id: 'quests', label: 'Quêtes', icon: 'quests' },
+    { id: 'science', label: 'Science', icon: 'science' }
+  ];
+  function shell() {
+    const nav = ROUTES.map((r) => `<a class="tab" href="#${r.id}" data-route="${r.id}">${icon(r.icon)}<span>${r.label}</span></a>`).join('');
+    document.getElementById('app').innerHTML = `
+      <aside class="rail">
+        <a class="brand" href="#now">${LOGO}<span class="brand-word">LIFESPAN</span></a>
+        <nav aria-label="Navigation principale">${nav}</nav>
+        <div class="rail-foot">
+          <button class="profile-chip" data-open="profiles" type="button"><span class="avatar-dot" data-initial></span><span data-name></span></button>
+          <span class="label"><span class="live"></span>&nbsp; <span data-sync>Données locales</span></span>
+        </div>
+      </aside>
+      <header class="topbar">
+        <a class="brand" href="#now">${LOGO}<span class="brand-word">LIFESPAN</span></a>
+        <button class="profile-chip" data-open="profiles" type="button"><span class="avatar-dot" data-initial></span><span data-name></span></button>
+      </header>
+      <main id="view" tabindex="-1"></main>
+      <nav class="tabbar" aria-label="Navigation principale">${nav}</nav>`;
+    document.addEventListener('click', (e) => {
+      const o = e.target.closest('[data-open]');
+      if (o) { e.preventDefault(); openSheet(o.dataset.open, o.dataset); }
+    });
+  }
+  function currentRoute() { const h = (location.hash || '#now').slice(1); return h === 'profile' ? 'profile' : ROUTES.some((r) => r.id === h) ? h : 'now'; }
+  function render() {
+    const prof = active();
+    if (!prof) {
+      $$('[data-name]').forEach((el) => (el.textContent = 'Profil'));
+      $$('[data-initial]').forEach((el) => (el.textContent = '+'));
+      $$('.tab').forEach((t) => t.setAttribute('aria-current', 'false'));
+      const v = $('#view');
+      v.innerHTML = `<div class="empty-state"><h1>Bienvenue sur Lifespan</h1><p class="sub">Crée ton profil pour découvrir ton espérance de vie, tes années en bonne santé, tes leviers et tes projections. Deux minutes suffisent.</p>
+        <div class="row" style="justify-content:center"><button class="btn primary" type="button" data-open="edit" data-new="1">${icon('plus')} Créer mon profil</button><button class="btn" type="button" id="load-ex">Explorer avec un profil exemple</button></div></div>`;
+      $('#load-ex').addEventListener('click', () => { const ex = makeExample(); store.data.profiles[ex.id] = ex; store.data.activeId = ex.id; store.save(); invalidate(); render(); });
+      return;
+    }
+    $$('[data-name]').forEach((el) => (el.textContent = prof.name));
+    $$('[data-initial]').forEach((el) => (el.textContent = (prof.name || '?').trim().charAt(0).toUpperCase()));
+    let r = currentRoute();
+    if (r === 'profile') { r = 'now'; setTimeout(() => openSheet('profiles'), 0); }
+    $$('.tab').forEach((t) => t.setAttribute('aria-current', t.dataset.route === r ? 'page' : 'false'));
+    const view = $('#view');
+    APP.views[r](view, prof);
+    APP.emit('render', { route: r, prof });
+    if (r === 'science' && award(prof, 'scientist')) store.save();
+  }
+  const hostTheme = document.documentElement.getAttribute('data-theme'); // thème imposé par un hôte éventuel
+  function applySettings() {
+    const s = LS.Prefs.get(), root = document.documentElement;
+    root.style.setProperty('--zoom', s.zoom || 1);
+    if (s.motion === 'reduce') root.setAttribute('data-motion', 'reduce'); else root.removeAttribute('data-motion');
+    if (s.theme === 'system') { if (hostTheme) root.setAttribute('data-theme', hostTheme); else root.removeAttribute('data-theme'); } else root.setAttribute('data-theme', s.theme);
+    if (s.accent === 'signal') root.removeAttribute('data-accent'); else root.setAttribute('data-accent', s.accent);
+  }
+
+  /* ---------- Morceaux réutilisables ---------- */
+  function riskChip(rr) {
+    const t = LS.Avatar.organTone(rr);
+    const cls = t === 'text' ? '' : t;
+    const txt = rr < 0.9 ? 'Plus bas' : rr < 1.15 ? 'Dans la moyenne' : rr < 1.5 ? 'Plus élevé' : 'Élevé';
+    return `<span class="chip ${cls}">${txt}</span>`;
+  }
+  function organsFrom(ev, p) {
+    return { dem: ev.causes.dem.rr, cvd: ev.causes.cvd.rr, t2d: ev.causes.t2d.rr, lung: p.smoke === 'current' ? 2.4 : p.smoke === 'former' ? 1.2 : 0.95 };
+  }
+  function avatarParams(p, ev) {
+    return { sex: p.sex, bmi: p.weight / Math.pow(p.height / 100, 2), waistExcess: p.waist != null ? Math.max(0, p.waist - (p.sex === 'F' ? 80 : 94)) / 20 : 0,
+      vitality: clamp((ev.score || 80) / 100 + (ev.age - ev.riskAge) / 40, 0.2, 1), age: ev.age, riskAge: ev.riskAge, rhr: p.rhr || 66, score: ev.score || 0, organs: organsFrom(ev, p) };
+  }
+  function mountAvatar(canvas, params) {
+    if (!canvas) return null;
+    const a = new LS.Avatar(canvas, params);
+    canvas._av = a;
+    return a;
+  }
+  const legendOrgans = () => `<div class="organ-legend"><span><i style="background:var(--good)"></i>Plus bas</span><span><i style="background:var(--text)"></i>Moyenne</span><span><i style="background:var(--warn)"></i>Plus élevé</span><span><i style="background:var(--bad)"></i>Élevé</span></div>`;
+
+  /* ---------- État partagé du simulateur (lu par Maintenant, Simuler et les feuilles) ---------- */
+  const simState = { forId: null, values: null, open: { move: true, subst: true }, pendingPreset: null };
+
+  Object.assign(APP, { E, VARS, VAR, C, $, $$, esc, clamp, LOC, nf, U, toUi, fromUi, hIn, F0, F1, F2, f1, f0, sign, pct, todayKey, dayDiff, uid, deltaClass, fmtVal, I, icon, LOGO, Vault, KEY, VKEY, lsGet, lsSet, lsDel, store, active, makeExample, ctxFor, invalidate, lastCtx, toast, ROUTES, shell, currentRoute, render, hostTheme, applySettings, riskChip, organsFrom, avatarParams, mountAvatar, legendOrgans, simState });
+})();
