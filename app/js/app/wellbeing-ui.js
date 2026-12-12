@@ -167,21 +167,7 @@
   }
 
   const safe = (fn) => (el, prof) => { try { fn(el, prof); } catch (e) { el.innerHTML = ''; console.error('wellbeing-ui', e); } };
-  // Les emplacements `wellbeing` et `science-extra` sont posés (view-now.js, view-science.js) à l'intérieur d'une boucle
-  // (liste des maladies, bibliographie) : ils existent donc en plusieurs exemplaires. On remplit une seule fois, sous le
-  // bloc qui les contient, et on retire les doublons.
-  const once = (hostSel, render) => safe((el, prof) => {
-    const host = el.closest && el.closest(hostSel);
-    if (!host) { render(el, prof); return; }
-    const tile = host.closest('.tile') || host;
-    const next = tile.nextElementSibling;
-    el.remove();
-    if (next && next.classList.contains('wb-host')) return;
-    const box = document.createElement('div'); box.className = 'wb-host';
-    tile.insertAdjacentElement('afterend', box);
-    render(box, prof);
-  });
-  APP.slot('wellbeing', once('.causes', renderNow));
+  APP.slot('wellbeing', safe(renderNow));
   APP.slot('wellbeing-time', safe(renderTime));
-  APP.slot('science-extra', once('.biblio', renderScience));
+  APP.slot('science-extra', safe(renderScience));
 })();
