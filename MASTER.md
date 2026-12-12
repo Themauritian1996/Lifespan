@@ -234,9 +234,16 @@ l'arc = score de potentiel.
 ## 6 ter. Données et sécurité
 
 - Stockage local par appareil (`localStorage`), persistance demandée au navigateur.
-- Coffre optionnel : AES-GCM 256, clé PBKDF2-SHA-256 (310 000 itérations) dérivée du code ; le code
-  n'est jamais stocké ; code oublié = données irrécupérables (écran d'effacement).
-- Sauvegardes exportables, chiffrées par mot de passe si souhaité ; rappel de sauvegarde tous les 30 jours.
+- Coffre optionnel : AES-GCM 256, clé PBKDF2-SHA-256 dérivée du code ; sel versionné `p2.<itérations>.<sel>`
+  (600 000 itérations à l'écriture ; ancien format à 310 000 lu puis réécrit au premier déverrouillage) ;
+  nouveau code : 6 caractères minimum ; délai croissant après 3 codes faux (5 s, doublé, plafond 15 min) ;
+  le code n'est jamais stocké ; code oublié = données irrécupérables (écran d'effacement).
+- Sauvegardes exportables, **chiffrées par défaut** (mot de passe de 6 caractères minimum) ; export en clair
+  seulement sur choix explicite avec avertissement ; rappel de sauvegarde tous les 30 jours.
+- Connexion à un compte alors que l'appareil a des profils : choix demandé (fusion, sauvegarde chiffrée
+  d'abord, ne garder que le compte, annuler) ; rien n'est effacé sans accord.
+- CSP (`app/index.html`) : scripts locaux seulement, connexions limitées à Firebase (Auth, jetons, Firestore),
+  polices Google ; non reprise dans `dist/` (scripts en ligne).
 - Comptes (v3) : e-mail + mot de passe via Firebase Auth (API REST, offre gratuite), un document Firestore
   `users/{uid}` qui ne contient que des blocs chiffrés. Clé de données aléatoire (AES-256) enveloppée
   par une clé dérivée du mot de passe ET par une clé dérivée d'un code de récupération (affiché une

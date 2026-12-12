@@ -99,25 +99,56 @@
   const icon = (n, cls) => `<svg class="${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n] || ''}</svg>`;
   const LOGO = '<svg class="brand-mark" viewBox="0 0 26 26" aria-hidden="true">' + (() => { let s = ''; for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { const on = (i === 2 || j === 2 || (i + j) % 4 === 0); s += `<circle cx="${3 + j * 5}" cy="${3 + i * 5}" r="${on ? 1.9 : 1.1}" style="fill:${i === 2 && j === 2 ? 'var(--accent)' : on ? 'var(--text)' : 'var(--faint)'}"/>`; } return s; })() + '</svg>';
 
-  /* ---------- Coffre chiffré (AES-GCM 256, clé dérivée PBKDF2 du code personnel) ---------- */
+  /* ---------- Coffre chiffré (AES-GCM 256, clé dérivée PBKDF2-SHA-256 du code personnel) ----------
+     Sel versionné comme cloud.js : "p2.<itérations>.<sel base64>" (600 000 à l'écriture) ;
+     ancien format (sel seul) = 310 000 itérations, toujours lu puis réécrit au nouveau format. */
+  const KDF_V1_ITER = 310000, KDF_ITER = 600000, KDF_MIN = 100000, KDF_MAX = 5000000;
   const Vault = {
     ok: !!(window.crypto && window.crypto.subtle && window.isSecureContext !== false),
+    MIN_CODE: 6, KDF_ITER, KDF_V1_ITER,
     b64(buf) { const a = new Uint8Array(buf); let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); },
     ub64(s) { return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); },
-    newSalt() { return this.b64(crypto.getRandomValues(new Uint8Array(16))); },
+    newSalt() { return 'p2.' + KDF_ITER + '.' + this.b64(crypto.getRandomValues(new Uint8Array(16))); },
+    parseSalt(s) {
+      const m = /^p2\.(\d{1,8})\.([A-Za-z0-9+/]+={0,2})$/.exec(String(s || ''));
+      if (!m) return { it: KDF_V1_ITER, salt: this.ub64(String(s || '')), legacy: true };
+      const it = parseInt(m[1], 10);
+      if (it < KDF_MIN || it > KDF_MAX) throw new Error('BAD_FORMAT');
+      return { it, salt: this.ub64(m[2]), legacy: it < KDF_ITER };
+    },
+    isLegacy(salt) { try { return this.parseSalt(salt).legacy; } catch (e) { return false; } },
+    // Nouveau code : renvoie un message d'erreur, ou null s'il est accepté (les anciens codes plus courts restent valides au déverrouillage)
+    checkNewCode(code) { return String(code || '').length < this.MIN_CODE ? 'Le code doit contenir au moins ' + this.MIN_CODE + ' caractères.' : null; },
     async derive(pass, salt) {
+      const p = this.parseSalt(salt);
       const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
-      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: this.ub64(salt), iterations: 310000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: p.salt, iterations: p.it, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
     },
     async encrypt(key, text) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text)); return { iv: this.b64(iv), ct: this.b64(ct) }; },
-    async decrypt(key, iv, ct) { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: this.ub64(iv) }, key, this.ub64(ct)); return new TextDecoder().decode(pt); }
+    async decrypt(key, iv, ct) { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: this.ub64(iv) }, key, this.ub64(ct)); return new TextDecoder().decode(pt); },
+    // Sauvegarde exportée chiffrée (même format qu'avant ; le sel porte la version du KDF)
+    async seal(pass, text) { const salt = this.newSalt(), key = await this.derive(pass, salt), e = await this.encrypt(key, text); return { lifespanBackup: 1, enc: true, salt, iv: e.iv, ct: e.ct }; },
+    async open(pass, d) { const key = await this.derive(pass, d.salt); return this.decrypt(key, d.iv, d.ct); }
   };
 
   /* ---------- Stockage local (MASTER §2.5) : en clair, ou chiffré si un code est défini ---------- */
-  const KEY = 'lifespan.v1', VKEY = 'lifespan.v1.vault';
+  const KEY = 'lifespan.v1', VKEY = 'lifespan.v1.vault', FKEY = 'lifespan.v1.vault.fails';
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
   const lsDel = (k) => { try { localStorage.removeItem(k); } catch (e) { /* rien */ } };
+  // Délai croissant après des codes faux (gardé dans localStorage pour résister au rechargement) :
+  // 3 échecs → 5 s, puis le double à chaque échec, plafonné à 15 min.
+  const Throttle = {
+    FREE: 3, BASE: 5000, MAX: 15 * 60000,
+    read() { try { const f = JSON.parse(lsGet(FKEY) || 'null'); return f && typeof f.n === 'number' ? f : { n: 0, until: 0 }; } catch (e) { return { n: 0, until: 0 }; } },
+    wait(now) { const f = this.read(); return Math.max(0, (f.until || 0) - (now == null ? Date.now() : now)); },
+    fail(now) {
+      const f = this.read(); f.n += 1;
+      f.until = f.n >= this.FREE ? (now == null ? Date.now() : now) + Math.min(this.MAX, this.BASE * Math.pow(2, f.n - this.FREE)) : 0;
+      lsSet(FKEY, JSON.stringify(f)); return f;
+    },
+    reset() { lsDel(FKEY); }
+  };
   const store = {
     data: null, key: null, salt: null, mode: 'local', _chain: Promise.resolve(),
     hasVault() { return !!lsGet(VKEY); },
@@ -140,21 +171,66 @@
       const snapshot = JSON.stringify(this.data), key = this.key, salt = this.salt;
       this._chain = this._chain.then(async () => {
         const e = await Vault.encrypt(key, snapshot);
-        lsSet(VKEY, JSON.stringify({ v: 1, salt, iv: e.iv, ct: e.ct }));
+        lsSet(VKEY, JSON.stringify({ v: Vault.isLegacy(salt) ? 1 : 2, salt, iv: e.iv, ct: e.ct }));
         lsDel(KEY);
       }).catch(() => toast('Enregistrement chiffré impossible sur ce navigateur'));
     },
+    unlockWait() { return Throttle.wait(); },
     async unlock(code) {
+      const ms = Throttle.wait();
+      if (ms > 0) { const x = new Error('WAIT'); x.code = 'WAIT'; x.ms = ms; throw x; }
       const v = JSON.parse(lsGet(VKEY));
-      const key = await Vault.derive(code, v.salt);
-      const text = await Vault.decrypt(key, v.iv, v.ct); // lève une erreur si le code est faux
-      this.key = key; this.salt = v.salt;
+      let text, key;
+      try {
+        key = await Vault.derive(code, v.salt);
+        text = await Vault.decrypt(key, v.iv, v.ct); // lève une erreur si le code est faux
+      } catch (e) {
+        const f = Throttle.fail(); const x = new Error('BAD_CODE'); x.code = 'BAD_CODE'; x.fails = f.n; x.ms = Throttle.wait(); throw x;
+      }
+      Throttle.reset();
       this.load(JSON.parse(text));
+      // Ancien format (310 000 itérations) : réécrit tout de suite au nouveau (sel neuf, 600 000)
+      if (Vault.isLegacy(v.salt)) { this.salt = Vault.newSalt(); this.key = await Vault.derive(code, this.salt); this.save(); await this._chain; }
+      else { this.salt = v.salt; this.key = key; }
     },
     flushAll() { return this.mode === 'account' ? LS.Cloud.flush() : this._chain; },
-    async setCode(code) { this.salt = Vault.newSalt(); this.key = await Vault.derive(code, this.salt); this.save(); await this._chain; },
-    removeCode() { this.key = null; this.salt = null; lsSet(KEY, JSON.stringify(this.data)); lsDel(VKEY); }
+    async setCode(code) {
+      const bad = Vault.checkNewCode(code);
+      if (bad) { const x = new Error(bad); x.code = 'CODE_SHORT'; throw x; }
+      this.salt = Vault.newSalt(); this.key = await Vault.derive(code, this.salt); Throttle.reset(); this.save(); await this._chain;
+    },
+    removeCode() { this.key = null; this.salt = null; lsSet(KEY, JSON.stringify(this.data)); lsDel(VKEY); Throttle.reset(); }
   };
+  /* ---------- Textes anglais des écrans de sécurité (T10) : ajoutés au dictionnaire déjà chargé par i18n.js ---------- */
+  Object.assign((LS.I18N_EN = LS.I18N_EN || {}), {
+    'Données verrouillées': 'Data locked', 'Code (au moins 6 caractères)': 'Code (at least 6 characters)', 'Nouveau code (au moins 6 caractères)': 'New code (at least 6 characters)',
+    'Le code doit contenir au moins 6 caractères.': 'The code must be at least 6 characters long.', 'Les deux codes ne correspondent pas.': 'The two codes do not match.',
+    'Chiffrement…': 'Encrypting…', 'Le chiffrement a échoué sur ce navigateur.': 'Encryption failed in this browser.',
+    'Rubriques des réglages': 'Settings sections', 'Étapes': 'Steps', 'Fichier de sauvegarde': 'Backup file',
+    'Mot de passe de la sauvegarde (au moins 6 caractères)': 'Backup password (at least 6 characters)',
+    'Le fichier est chiffré : sans ce mot de passe, personne ne peut le lire. Il ne peut pas être récupéré, garde-le en lieu sûr.': 'The file is encrypted: without this password, nobody can read it. It cannot be recovered, keep it somewhere safe.',
+    'Exporter sans chiffrement (déconseillé)': 'Export without encryption (not recommended)',
+    "Attention : un fichier non chiffré contient tes données de santé lisibles par n'importe qui (e-mail, cloud, ordinateur partagé). Ne le partage pas.": 'Warning: an unencrypted file contains your health data, readable by anyone (e-mail, cloud, shared computer). Do not share it.',
+    'Télécharger la sauvegarde chiffrée': 'Download encrypted backup', 'Télécharger la sauvegarde non chiffrée': 'Download unencrypted backup',
+    'Le chiffrement nécessite une adresse sécurisée (https) : cette sauvegarde sera': 'Encryption requires a secure address (https): this backup will be',
+    'non chiffrée': 'unencrypted', "et tes données de santé y seront lisibles par n'importe qui. Ne la partage pas.": 'and your health data will be readable by anyone. Do not share it.',
+    'Sauvegarde non chiffrée : garde-la pour toi.': 'Unencrypted backup: keep it to yourself.',
+    'Le mot de passe doit contenir au moins 6 caractères.': 'The password must be at least 6 characters long.',
+    'Des données existent sur cet appareil': 'There is data on this device', 'Ajouter ces profils à mon compte': 'Add these profiles to my account',
+    "Télécharger d'abord une sauvegarde chiffrée": 'Download an encrypted backup first', 'Ne garder que le compte': 'Keep only the account',
+    'Annuler la connexion': 'Cancel sign-in', 'Un instant…': 'One moment…', 'Opération impossible.': 'Operation not possible.',
+    'Effacer et continuer': 'Erase and continue', 'Télécharger': 'Download',
+    'Sauvegarde chiffrée téléchargée. Tu peux maintenant choisir.': 'Encrypted backup downloaded. You can now choose.',
+    'Profils de cet appareil ajoutés à ton compte': "This device's profiles were added to your account"
+  });
+  (LS.I18N_EN_PATTERNS = LS.I18N_EN_PATTERNS || []).push(
+    [/^Code incorrect\. /, 'Wrong code. '], [/Trop d'essais\. Réessaie dans (\d+) s\./, 'Too many attempts. Try again in $1 s.'],
+    [/^Ouvrir (.+)$/, 'Open $1'],
+    [/^Cet appareil contient (\d+) profils? \($/, 'This device holds $1 profile(s) ('],
+    [/^\) ; ton compte en contient (\d+)\. Rien n'a encore été effacé\. Que veux-tu faire \?$/, ') ; your account holds $1. Nothing has been erased yet. What would you like to do?'],
+    [/^Les (\d+) profils? de cet appareil seront effacés définitivement\.$/, 'The $1 profile(s) on this device will be permanently erased.']
+  );
+
   const active = () => store.data.profiles[store.data.activeId];
 
   function makeExample() {
@@ -325,5 +401,5 @@
   /* ---------- État partagé du simulateur (lu par Maintenant, Simuler et les feuilles) ---------- */
   const simState = { forId: null, values: null, open: { move: true, subst: true }, pendingPreset: null };
 
-  Object.assign(APP, { E, VARS, VAR, C, $, $$, esc, clamp, LOC, nf, U, toUi, fromUi, hIn, F0, F1, F2, f1, f0, sign, pct, todayKey, dayDiff, uid, deltaClass, fmtVal, I, icon, LOGO, Vault, KEY, VKEY, lsGet, lsSet, lsDel, store, active, makeExample, ctxFor, invalidate, lastCtx, toast, ROUTES, shell, currentRoute, render, hostTheme, applySettings, riskChip, organsFrom, avatarParams, mountAvatar, legendOrgans, simState });
+  Object.assign(APP, { E, VARS, VAR, C, $, $$, esc, clamp, LOC, nf, U, toUi, fromUi, hIn, F0, F1, F2, f1, f0, sign, pct, todayKey, dayDiff, uid, deltaClass, fmtVal, I, icon, LOGO, Vault, Throttle, KEY, VKEY, FKEY, lsGet, lsSet, lsDel, store, active, makeExample, ctxFor, invalidate, lastCtx, toast, ROUTES, shell, currentRoute, render, hostTheme, applySettings, riskChip, organsFrom, avatarParams, mountAvatar, legendOrgans, simState });
 })();
