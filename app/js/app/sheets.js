@@ -32,17 +32,43 @@
   /* =========================================================
      FEUILLES : profils, édition, réglages, export
      ========================================================= */
-  function closeSheet() { const s = $('#sheet'); if (s) s.remove(); document.removeEventListener('keydown', escClose); }
-  function escClose(e) { if (e.key === 'Escape') closeSheet(); }
+  // Feuille modale : focus piégé dedans, Échap pour fermer, reste de la page inerte, focus rendu à l'élément d'origine.
+  let opener = null;
+  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  function removeSheet() {
+    const s = $('#sheet'); if (s) s.remove();
+    document.removeEventListener('keydown', escClose);
+    const app = document.getElementById('app'); if (app) { app.inert = false; app.removeAttribute('aria-hidden'); }
+  }
+  function closeSheet() {
+    const had = !!$('#sheet');
+    removeSheet();
+    const o = opener; opener = null;
+    if (had && o && o.isConnected && typeof o.focus === 'function') o.focus({ preventScroll: true });
+  }
+  function escClose(e) {
+    const back = $('#sheet'); if (!back) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeSheet(); return; }
+    if (e.key !== 'Tab') return;
+    const items = Array.from(back.querySelectorAll(FOCUSABLE)).filter((el) => !el.hidden && el.offsetParent !== null);
+    if (!items.length) { e.preventDefault(); return; }
+    const first = items[0], last = items[items.length - 1], cur = document.activeElement;
+    if (!back.contains(cur)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && cur === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
+  }
   function sheet(title, body) {
-    closeSheet();
+    // Une feuille redessinée garde l'élément d'origine ; sinon on retient celui qui a le focus
+    if (!$('#sheet')) opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+    removeSheet();
     const back = document.createElement('div');
     back.id = 'sheet'; back.className = 'sheet-back';
-    back.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-head"><h2>${esc(title)}</h2><button class="icon-btn" type="button" data-close aria-label="Fermer">${icon('close')}</button></div><div class="sheet-body">${body}</div></div>`;
+    back.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div class="sheet-head"><h2 id="sheet-title">${esc(title)}</h2><button class="icon-btn" type="button" data-close aria-label="Fermer">${icon('close')}</button></div><div class="sheet-body">${body}</div></div>`;
     document.body.appendChild(back);
+    const app = document.getElementById('app'); if (app) { app.inert = true; app.setAttribute('aria-hidden', 'true'); }
     back.addEventListener('click', (e) => { if (e.target === back || e.target.closest('[data-close]')) closeSheet(); });
     document.addEventListener('keydown', escClose);
-    const f = back.querySelector('input, button:not([data-close])'); if (f) f.focus({ preventScroll: true });
+    const f = back.querySelector('input:not([type="hidden"]):not([hidden]), button:not([data-close])'); if (f) f.focus({ preventScroll: true });
     return back;
   }
   function openSheet(kind, ds) {
@@ -54,14 +80,14 @@
   function sheetProfiles(ds) {
     if (ds && ds.tab) setTab = ds.tab === 'sec' ? 'data' : ds.tab;
     const d = store.data, s = d.settings, R = s.reminders, P = LS.Prefs.get(), Cl = LS.Cloud, sess = Cl.session();
-    const tabs = `<div class="seg set-tabs" role="tablist">${SET_TABS.map(([k, l]) => `<button type="button" role="tab" data-settab="${k}" aria-pressed="${setTab === k}">${l}</button>`).join('')}</div>`;
+    const tabs = `<div class="seg set-tabs" role="group" aria-label="Rubriques des réglages">${SET_TABS.map(([k, l]) => `<button type="button" data-settab="${k}" aria-pressed="${setTab === k}">${l}</button>`).join('')}</div>`;
     let body = '';
     if (setTab === 'profiles') {
       const list = Object.values(d.profiles).map((p) => {
         const age = Math.floor(E.ageAt(p.birth, new Date()));
         return `<div class="profile-item ${p.id === d.activeId ? 'active' : ''}"><span class="avatar-dot">${esc((p.name || '?').charAt(0).toUpperCase())}</span><div class="grow"><div>${esc(p.name)} ${p.example ? '<span class="chip">Exemple</span>' : ''}</div><div class="xs muted">${p.sex === 'F' ? 'Femme' : 'Homme'} · ${age} ans · niveau ${levelOf(p.xp)}</div></div>
-          ${p.id === d.activeId ? '<span class="chip accent">Actif</span>' : `<button class="btn sm" type="button" data-use="${p.id}">Ouvrir</button>`}
-          <button class="icon-btn" type="button" data-del="${p.id}" aria-label="Supprimer ${esc(p.name)}">${icon('close')}</button></div><div data-confirm="${p.id}"></div>`;
+          ${p.id === d.activeId ? '<span class="chip accent">Actif</span>' : `<button class="btn sm" type="button" data-use="${esc(p.id)}" aria-label="Ouvrir ${esc(p.name)}">Ouvrir</button>`}
+          <button class="icon-btn" type="button" data-del="${esc(p.id)}" aria-label="Supprimer ${esc(p.name)}">${icon('close')}</button></div><div data-confirm="${esc(p.id)}"></div>`;
       }).join('');
       body = `<div class="profile-list">${list || '<p class="small muted">Aucun profil pour le moment.</p>'}</div>
         <div class="row" style="margin-top:12px"><button class="btn primary sm" type="button" data-new-profile>${icon('plus')} Nouveau profil</button>${active() ? '<button class="btn sm" type="button" data-edit-active>Modifier le profil actif</button>' : ''}</div>
@@ -107,7 +133,7 @@
       body = '<div data-univ-panel></div>'; // rempli par APP.universePanel (univers.js, T6)
     } else if (setTab === 'rem') {
       const notifState = isNative() ? 'app' : !('Notification' in window) ? 'none' : Notification.permission;
-      body = `<div class="set-row"><label class="row" for="r-ci"><span class="toggle"><input type="checkbox" id="r-ci" ${R.checkin.on ? 'checked' : ''}><span></span></span>Rappel du check-in quotidien</label><input type="time" id="r-ci-time" value="${R.checkin.time}" aria-label="Heure du rappel"></div>
+      body = `<div class="set-row"><label class="row" for="r-ci"><span class="toggle"><input type="checkbox" id="r-ci" ${R.checkin.on ? 'checked' : ''}><span></span></span>Rappel du check-in quotidien</label><input type="time" id="r-ci-time" value="${esc(R.checkin.time)}" aria-label="Heure du rappel"></div>
         <p class="xs muted">Chaque quête peut aussi avoir son propre rappel (bouton réglages de la quête).</p>
         ${notifState === 'app' ? '<div class="notice">Application Android : les rappels arrivent comme des notifications du téléphone, même app fermée.</div>'
           : notifState === 'none' ? '<div class="notice warn">Ce navigateur ne gère pas les notifications. Utilise l\'ajout à l\'agenda ci-dessous.</div>'
@@ -117,7 +143,7 @@
     } else if (setTab === 'data') {
       const lastB = s.lastBackup ? new Date(s.lastBackup).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' }) : 'jamais';
       body = `<div class="set-row"><div><div>Sauvegarde</div><div class="xs muted">Dernière : ${esc(lastB)}. ${store.mode === 'account' ? 'Avec un compte, tes données sont déjà sauvegardées en ligne (chiffrées) ; un fichier reste utile comme copie de secours.' : 'Une sauvegarde permet de changer de téléphone sans rien perdre.'}</div></div></div>
-        <div class="row"><button class="btn sm primary" type="button" data-export>Exporter une sauvegarde</button><label class="btn sm" for="imp-file">Importer un fichier</label><input type="file" id="imp-file" accept="application/json,.json,.lifespan" hidden><button class="btn sm ghost" type="button" data-paste>Coller une sauvegarde</button></div>
+        <div class="row"><button class="btn sm primary" type="button" data-export>Exporter une sauvegarde</button><button class="btn sm" type="button" data-imp-file>Importer un fichier</button><input type="file" id="imp-file" accept="application/json,.json,.lifespan" hidden aria-label="Fichier de sauvegarde"><button class="btn sm ghost" type="button" data-paste>Coller une sauvegarde</button></div>
         <div data-io></div>
         <hr class="hr" style="margin:18px 0">
         <span class="label">Remise à zéro</span>
@@ -130,15 +156,15 @@
     const up = back.querySelector('[data-univ-panel]');
     if (up && APP.universePanel) APP.universePanel(up, again);
     const codeForm = (mode) => {
-      back.querySelector('[data-code-io]').innerHTML = `<div class="form-grid" style="margin-top:6px"><div class="field"><label for="code1">${mode === 'change' ? 'Nouveau code' : 'Code (au moins 4 caractères)'}</label><input type="password" id="code1" class="pin" autocomplete="new-password"></div><div class="field"><label for="code2">Confirmer le code</label><input type="password" id="code2" class="pin" autocomplete="new-password"></div></div>
-        <div class="row" style="margin-top:8px"><button class="btn sm primary" type="button" data-code-save>Activer</button><button class="btn sm" type="button" data-code-cancel>Annuler</button></div><p class="small" data-code-err style="color:var(--bad)"></p>`;
+      back.querySelector('[data-code-io]').innerHTML = `<div class="form-grid" style="margin-top:6px"><div class="field"><label for="code1">${mode === 'change' ? 'Nouveau code (au moins 6 caractères)' : 'Code (au moins 6 caractères)'}</label><input type="password" id="code1" class="pin" autocomplete="new-password"></div><div class="field"><label for="code2">Confirmer le code</label><input type="password" id="code2" class="pin" autocomplete="new-password"></div></div>
+        <div class="row" style="margin-top:8px"><button class="btn sm primary" type="button" data-code-save>Activer</button><button class="btn sm" type="button" data-code-cancel>Annuler</button></div><p class="small" data-code-err aria-live="polite" style="color:var(--bad)"></p>`;
       back.querySelector('#code1').focus();
     };
     const pwForm = (kind) => {
       const io = back.querySelector('[data-acct-io]');
       io.innerHTML = kind === 'chpw'
-        ? `<div class="form-grid" style="margin-top:12px"><div class="field"><label for="pw-cur">Mot de passe actuel</label><input type="password" id="pw-cur" autocomplete="current-password"></div><div class="field"><label for="pw-new">Nouveau mot de passe (8 caractères min.)</label><input type="password" id="pw-new" autocomplete="new-password"></div></div><div class="row" style="margin-top:8px"><button class="btn sm primary" type="button" data-chpw-go>Changer</button></div><p class="small" data-acct-err style="color:var(--bad)"></p>`
-        : `<div class="confirm" style="margin-top:12px;flex-direction:column;align-items:stretch">Supprimer définitivement ton compte et toutes tes données en ligne ? Cette action est irréversible.<div class="field"><label for="pw-del">Mot de passe pour confirmer</label><input type="password" id="pw-del" autocomplete="current-password"></div><div class="row"><button class="btn sm danger" type="button" data-delacct-go>Supprimer mon compte</button></div><p class="small" data-acct-err style="color:var(--bad)"></p></div>`;
+        ? `<div class="form-grid" style="margin-top:12px"><div class="field"><label for="pw-cur">Mot de passe actuel</label><input type="password" id="pw-cur" autocomplete="current-password"></div><div class="field"><label for="pw-new">Nouveau mot de passe (8 caractères min.)</label><input type="password" id="pw-new" autocomplete="new-password"></div></div><div class="row" style="margin-top:8px"><button class="btn sm primary" type="button" data-chpw-go>Changer</button></div><p class="small" data-acct-err aria-live="polite" style="color:var(--bad)"></p>`
+        : `<div class="confirm" style="margin-top:12px;flex-direction:column;align-items:stretch">Supprimer définitivement ton compte et toutes tes données en ligne ? Cette action est irréversible.<div class="field"><label for="pw-del">Mot de passe pour confirmer</label><input type="password" id="pw-del" autocomplete="current-password"></div><div class="row"><button class="btn sm danger" type="button" data-delacct-go>Supprimer mon compte</button></div><p class="small" data-acct-err aria-live="polite" style="color:var(--bad)"></p></div>`;
       io.querySelector('input').focus();
     };
     back.addEventListener('change', (e) => {
@@ -153,8 +179,9 @@
       const use = t.closest('[data-use]'), del = t.closest('[data-del]');
       if (use) { d.activeId = use.dataset.use; simState.forId = null; invalidate(); store.save(); syncReminders(false); closeSheet(); render(); }
       if (del) {
-        const id = del.dataset.del, box = back.querySelector(`[data-confirm="${id}"]`);
-        box.innerHTML = `<div class="confirm">Supprimer définitivement « ${esc(d.profiles[id].name)} » et son historique ? <button class="btn sm danger" type="button" data-del-yes="${id}">Supprimer</button><button class="btn sm" type="button" data-del-no>Annuler</button></div>`;
+        const id = del.dataset.del, box = Array.from(back.querySelectorAll('[data-confirm]')).find((el) => el.dataset.confirm === id);
+        if (!box || !d.profiles[id]) return;
+        box.innerHTML = `<div class="confirm" role="alert">Supprimer définitivement « ${esc(d.profiles[id].name)} » et son historique ? <button class="btn sm danger" type="button" data-del-yes="${esc(id)}">Supprimer</button><button class="btn sm" type="button" data-del-no>Annuler</button></div>`;
       }
       const yes = t.closest('[data-del-yes]');
       if (yes) {
@@ -205,16 +232,18 @@
       if (t.closest('[data-code-cancel]')) back.querySelector('[data-code-io]').innerHTML = '';
       if (t.closest('[data-code-save]')) {
         const a = back.querySelector('#code1').value, b = back.querySelector('#code2').value, err = back.querySelector('[data-code-err]');
-        if (a.length < 4) { err.textContent = 'Le code doit contenir au moins 4 caractères.'; return; }
+        const weak = Vault.checkNewCode(a);
+        if (weak) { err.textContent = weak; back.querySelector('#code1').focus(); return; }
         if (a !== b) { err.textContent = 'Les deux codes ne correspondent pas.'; return; }
         err.textContent = 'Chiffrement…';
         try { await store.setCode(a); if (active()) award(active(), 'secure'); store.save(); toast('Coffre activé : tes données sont chiffrées'); again(); }
-        catch (x) { err.textContent = 'Le chiffrement a échoué sur ce navigateur.'; }
+        catch (x) { err.textContent = x.code === 'CODE_SHORT' ? x.message : 'Le chiffrement a échoué sur ce navigateur.'; }
       }
       if (t.closest('[data-code-off]')) back.querySelector('[data-code-io]').innerHTML = `<div class="confirm">Désactiver le code ? Tes données seront de nouveau stockées sans chiffrement. <button class="btn sm danger" type="button" data-code-off-yes>Désactiver</button><button class="btn sm" type="button" data-code-cancel>Annuler</button></div>`;
       if (t.closest('[data-code-off-yes]')) { store.removeCode(); toast('Code désactivé'); again(); }
       if (t.closest('[data-lock-now]')) { await store._chain; location.reload(); }
       // Données
+      if (t.closest('[data-imp-file]')) { const fi = back.querySelector('#imp-file'); if (fi) fi.click(); }
       if (t.closest('[data-export]')) exportForm(back);
       if (t.closest('[data-do-export]')) doExport(back);
       if (t.closest('[data-paste]')) back.querySelector('[data-io]').innerHTML = `<div class="field" style="margin-top:10px"><label for="imp-text">Colle le contenu d'une sauvegarde Lifespan</label><textarea id="imp-text"></textarea><button class="btn sm primary" type="button" data-imp-text>Importer</button></div>`;
@@ -246,30 +275,63 @@
     const opts = { body, icon: 'assets/icon.svg', tag: 'lifespan-test' };
     try { const reg = navigator.serviceWorker && (await navigator.serviceWorker.getRegistration()); if (reg) await reg.showNotification(title, opts); else new Notification(title, opts); } catch (e) { toast(body); }
   }
+  // Export chiffré par défaut ; l'export en clair demande une case à cocher et affiche un avertissement.
   function exportForm(back) {
-    back.querySelector('[data-io]').innerHTML = `<div class="stack" style="margin-top:10px">
-      ${Vault.ok ? `<div class="field"><label for="exp-pass">Mot de passe de la sauvegarde (recommandé)</label><input type="password" id="exp-pass" autocomplete="new-password" placeholder="Laisser vide pour une sauvegarde non chiffrée"></div><p class="xs muted">Avec un mot de passe, le fichier est chiffré : utile si tu l'envoies par e-mail ou le ranges dans le cloud.</p>` : ''}
-      <button class="btn sm primary" type="button" data-do-export style="align-self:flex-start">Télécharger la sauvegarde</button></div>`;
+    const io = back.querySelector('[data-io]');
+    io.innerHTML = Vault.ok ? `<div class="stack" style="margin-top:10px">
+      <div class="field"><label for="exp-pass">Mot de passe de la sauvegarde (au moins ${Vault.MIN_CODE} caractères)</label><input type="password" id="exp-pass" autocomplete="new-password" aria-describedby="exp-help"></div>
+      <div class="field"><label for="exp-pass2">Confirmer le mot de passe</label><input type="password" id="exp-pass2" autocomplete="new-password"></div>
+      <p class="xs muted" id="exp-help">Le fichier est chiffré : sans ce mot de passe, personne ne peut le lire. Il ne peut pas être récupéré, garde-le en lieu sûr.</p>
+      <label class="row small" for="exp-plain"><input type="checkbox" id="exp-plain"> Exporter sans chiffrement (déconseillé)</label>
+      <div class="notice warn" data-plain-warn hidden>Attention : un fichier non chiffré contient tes données de santé lisibles par n'importe qui (e-mail, cloud, ordinateur partagé). Ne le partage pas.</div>
+      <button class="btn sm primary" type="button" data-do-export style="align-self:flex-start">Télécharger la sauvegarde chiffrée</button>
+      <p class="small" data-exp-err aria-live="polite" style="color:var(--bad)"></p></div>`
+      : `<div class="stack" style="margin-top:10px"><div class="notice warn">Le chiffrement nécessite une adresse sécurisée (https) : cette sauvegarde sera <b style="font-weight:500">non chiffrée</b> et tes données de santé y seront lisibles par n'importe qui. Ne la partage pas.</div>
+      <button class="btn sm primary" type="button" data-do-export style="align-self:flex-start">Télécharger la sauvegarde non chiffrée</button></div>`;
+    const plain = io.querySelector('#exp-plain');
+    if (plain) plain.addEventListener('change', () => {
+      io.querySelector('[data-plain-warn]').hidden = !plain.checked;
+      io.querySelector('[data-exp-err]').textContent = '';
+      ['#exp-pass', '#exp-pass2'].forEach((q) => { io.querySelector(q).disabled = plain.checked; });
+      io.querySelector('[data-do-export]').textContent = plain.checked ? 'Télécharger la sauvegarde non chiffrée' : 'Télécharger la sauvegarde chiffrée';
+    });
+    const first = io.querySelector('input'); if (first) first.focus();
   }
   async function doExport(back) {
-    const pass = back.querySelector('#exp-pass') ? back.querySelector('#exp-pass').value : '';
+    const io = back.querySelector('[data-io]'), err = io.querySelector('[data-exp-err]');
+    const plain = !Vault.ok || (io.querySelector('#exp-plain') && io.querySelector('#exp-plain').checked);
     let payload = JSON.stringify(store.data), name = 'lifespan-sauvegarde-' + todayKey() + '.json';
-    if (pass) {
-      const salt = Vault.newSalt(), key = await Vault.derive(pass, salt), e = await Vault.encrypt(key, payload);
-      payload = JSON.stringify({ lifespanBackup: 1, enc: true, salt, iv: e.iv, ct: e.ct });
+    if (!plain) {
+      const pass = io.querySelector('#exp-pass').value, weak = Vault.checkNewCode(pass);
+      if (weak) { err.textContent = 'Le mot de passe doit contenir au moins ' + Vault.MIN_CODE + ' caractères.'; io.querySelector('#exp-pass').focus(); return; }
+      if (pass !== io.querySelector('#exp-pass2').value) { err.textContent = 'Les deux mots de passe ne correspondent pas.'; io.querySelector('#exp-pass2').focus(); return; }
+      err.textContent = 'Chiffrement…';
+      try { payload = JSON.stringify(await Vault.seal(pass, payload)); } catch (e) { err.textContent = 'Le chiffrement a échoué sur ce navigateur.'; return; }
       name = 'lifespan-sauvegarde-chiffree-' + todayKey() + '.json';
     }
     downloadFile(name, payload, 'application/json');
-    store.data.settings.lastBackup = new Date().toISOString(); award(active(), 'backup'); store.save();
-    back.querySelector('[data-io]').innerHTML = `<div class="field" style="margin-top:10px"><label for="exp-text">Fichier « ${esc(name)} » téléchargé. S'il n'apparaît pas, copie ce texte et garde-le précieusement :</label><textarea id="exp-text" readonly>${esc(payload)}</textarea><button class="btn sm" type="button" id="exp-copy">Copier</button></div>`;
-    back.querySelector('#exp-copy').addEventListener('click', () => {
-      const ta = back.querySelector('#exp-text');
+    store.data.settings.lastBackup = new Date().toISOString(); if (active()) award(active(), 'backup'); store.save();
+    io.innerHTML = `<div class="field" style="margin-top:10px">${plain ? '<div class="notice warn">Sauvegarde non chiffrée : garde-la pour toi.</div>' : ''}<label for="exp-text">Fichier « ${esc(name)} » téléchargé. S'il n'apparaît pas, copie ce texte et garde-le précieusement :</label><textarea id="exp-text" readonly>${esc(payload)}</textarea><button class="btn sm" type="button" id="exp-copy">Copier</button></div>`;
+    io.querySelector('#exp-copy').addEventListener('click', () => {
+      const ta = io.querySelector('#exp-text');
       (navigator.clipboard ? navigator.clipboard.writeText(payload) : Promise.reject()).then(() => toast('Sauvegarde copiée')).catch(() => { ta.focus(); ta.select(); toast('Texte sélectionné : copie-le avec Ctrl+C'); });
     });
   }
+  // Profils importés : identifiant sûr (sert de clé et d'attribut HTML), champs minimaux présents
+  const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+  function cleanProfiles(profiles) {
+    const out = {};
+    Object.keys(profiles).forEach((k) => {
+      const p = profiles[k];
+      if (!p || typeof p !== 'object' || !SAFE_ID.test(k) || p.id !== k || !p.values || typeof p.values !== 'object' || !p.birth || isNaN(new Date(p.birth))) throw new Error('profil');
+      if (typeof p.name !== 'string') p.name = String(p.name == null ? '' : p.name);
+      out[k] = p;
+    });
+    return out;
+  }
   async function doImport(text, back, pass) {
     const io = back.querySelector('[data-io]');
-    const fail = (msg) => io.insertAdjacentHTML('beforeend', `<p class="small" style="color:var(--bad)">${esc(msg)}</p>`);
+    const fail = (msg) => io.insertAdjacentHTML('beforeend', `<p class="small" role="alert" style="color:var(--bad)">${esc(msg)}</p>`);
     let d;
     try { d = JSON.parse(text); } catch (e) { fail('Ce fichier n\'est pas une sauvegarde Lifespan valide.'); return; }
     if (d && d.enc) {
@@ -279,13 +341,13 @@
         back.querySelector('#imp-pass').focus();
         return;
       }
-      try { const key = await Vault.derive(pass, d.salt); d = JSON.parse(await Vault.decrypt(key, d.iv, d.ct)); } catch (e) { fail('Mot de passe incorrect.'); return; }
+      try { d = JSON.parse(await Vault.open(pass, d)); } catch (e) { fail('Mot de passe incorrect.'); return; }
     }
     try {
       if (!d || !d.profiles || typeof d.profiles !== 'object') throw new Error('format');
-      Object.values(d.profiles).forEach((p) => { if (!p.id || !p.values || !p.birth) throw new Error('profil'); });
+      const incoming = cleanProfiles(d.profiles);
       Object.values(store.data.profiles).forEach((p) => { if (p.example) delete store.data.profiles[p.id]; });
-      Object.assign(store.data.profiles, d.profiles);
+      Object.keys(incoming).forEach((k) => { store.data.profiles[k] = incoming[k]; });
       if (d.activeId && store.data.profiles[d.activeId]) store.data.activeId = d.activeId;
       store.load(store.data); store.save(); invalidate(); simState.forId = null; syncReminders(false); closeSheet(); render(); toast('Sauvegarde importée');
     } catch (e) { fail('Ce fichier n\'est pas une sauvegarde Lifespan valide. Vérifie qu\'il vient bien de « Exporter une sauvegarde ».'); }
@@ -300,9 +362,9 @@
     if (isNew) draft.values.weight = 65;
     const steps = [{ id: 'id', label: 'Identité' }].concat(LS.DOMAINS.map((d) => ({ id: d.id, label: d.label })));
     let step = 0;
-    const back = sheet(isNew ? 'Nouveau profil' : 'Modifier le profil', '<div class="steps" role="tablist"></div><div data-step-body></div><div class="sheet-foot"><button class="btn" type="button" data-prev>Précédent</button><div class="row"><button class="btn" type="button" data-next>Suivant</button><button class="btn primary" type="button" data-save>Enregistrer</button></div></div><p class="small" data-err style="color:var(--bad)"></p>');
+    const back = sheet(isNew ? 'Nouveau profil' : 'Modifier le profil', '<div class="steps" role="group" aria-label="Étapes"></div><div data-step-body></div><div class="sheet-foot"><button class="btn" type="button" data-prev>Précédent</button><div class="row"><button class="btn" type="button" data-next>Suivant</button><button class="btn primary" type="button" data-save>Enregistrer</button></div></div><p class="small" data-err aria-live="polite" style="color:var(--bad)"></p>');
     const body = back.querySelector('[data-step-body]');
-    const drawSteps = () => { back.querySelector('.steps').innerHTML = steps.map((s, i) => `<button type="button" role="tab" data-step="${i}" aria-current="${i === step ? 'step' : 'false'}">${i + 1}. ${esc(s.label)}</button>`).join(''); };
+    const drawSteps = () => { back.querySelector('.steps').innerHTML = steps.map((s, i) => `<button type="button" data-step="${i}" aria-current="${i === step ? 'step' : 'false'}">${i + 1}. ${esc(s.label)}</button>`).join(''); };
     const pFlat = () => Object.assign({}, draft.values, { height: draft.height, sex: draft.sex });
     const draw = () => {
       drawSteps();
@@ -311,8 +373,8 @@
         body.innerHTML = `<div class="form-grid">
           <div class="field"><label for="e-name">Prénom ou pseudo</label><input type="text" id="e-name" maxlength="30" value="${esc(draft.name)}" placeholder="Ex. Camille"></div>
           <div class="field"><span class="lab">Sexe (biologique, pour les tables de mortalité)</span><div class="seg" role="group" data-sex>${[['F', 'Femme'], ['M', 'Homme']].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${draft.sex === k}">${l}</button>`).join('')}</div></div>
-          <div class="field"><label for="e-age">Âge</label><input type="number" id="e-age" min="18" max="100" step="1" value="${draft.age}"></div>
-          <div class="field"><label for="e-height">Taille (${hIn() ? 'pouces' : 'cm'})</label><input type="number" id="e-height" min="${hIn() ? 47 : 120}" max="${hIn() ? 87 : 220}" step="${hIn() ? 0.5 : 1}" value="${hIn() ? Math.round((draft.height / 2.54) * 2) / 2 : draft.height}"></div>
+          <div class="field"><label for="e-age">Âge</label><input type="number" id="e-age" min="18" max="100" step="1" value="${esc(draft.age)}"></div>
+          <div class="field"><label for="e-height">Taille (${hIn() ? 'pouces' : 'cm'})</label><input type="number" id="e-height" min="${hIn() ? 47 : 120}" max="${hIn() ? 87 : 220}" step="${hIn() ? 0.5 : 1}" value="${esc(hIn() ? Math.round((draft.height / 2.54) * 2) / 2 : draft.height)}"></div>
           <div class="field"><label for="e-country">Pays de référence</label><select id="e-country">${Object.entries(LS.COUNTRIES).map(([k, c]) => `<option value="${k}" ${draft.country === k ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}</select></div>
         </div><p class="xs muted" style="margin-top:12px">Les champs suivants ont des valeurs moyennes par défaut. Ajuste ce que tu connais ; pour les analyses de sang, coche « Je ne connais pas » si tu n'as pas de résultat récent.</p>`;
         body.querySelector('[data-sex]').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { draft.sex = b.dataset.v; draw(); } });
@@ -377,5 +439,5 @@
     store.save();
   }
 
-  Object.assign(APP, { closeSheet, escClose, sheet, openSheet, SET_TABS, sheetProfiles, askNotif, testNotif, exportForm, doExport, doImport, refreshColors, sheetEdit, saveValues });
+  Object.assign(APP, { closeSheet, escClose, sheet, openSheet, SET_TABS, sheetProfiles, askNotif, testNotif, exportForm, doExport, doImport, cleanProfiles, refreshColors, sheetEdit, saveValues });
 })();
