@@ -54,7 +54,7 @@
       <div data-slot="habits-today"></div>
       <div class="grid">
         <div class="tile avatar-tile span-2 c3 w4 r2">
-          <canvas id="av-now" aria-label="Avatar : silhouette selon l'IMC, organes colorés selon les risques"></canvas>
+          <canvas id="av-now" role="img" aria-label="Avatar : silhouette selon l'IMC, organes colorés selon les risques"></canvas>
           <div class="avatar-hud"><span class="chip">${prof.sex === 'F' ? 'F' : 'H'} · ${f0(Math.floor(ev.age))} ans</span><span class="chip ${gapRisk > 1 ? 'warn' : gapRisk < -1 ? 'good' : ''}">Âge de risque ${f0(ev.riskAge)}</span></div>
           <div class="avatar-foot">${legendOrgans()}<span class="label">Potentiel ${ev.score} %</span></div>
         </div>

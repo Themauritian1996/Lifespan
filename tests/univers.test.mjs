@@ -56,17 +56,32 @@ test('contraste AA : texte et accent sur les surfaces, chaque univers, chaque mo
   const rows = [];
   for (const p of U.PRESETS) for (const mode of ['dark', 'light']) {
     const t = p.palette[mode];
-    // Classique : palette d'origine de styles.css (hors périmètre T6) ; l'accent n'y est garanti que sur la surface des widgets.
-    const backs = p.id === 'classic' ? ['surface'] : ['bg', 'surface', 'surface-2'];
+    // T9 : le Classique est contrôlé comme les autres univers (fond, surface, surface 2).
+    const backs = ['bg', 'surface', 'surface-2'];
     for (const fg of ['text', 'text-2', 'muted', 'accent']) for (const bg of backs) {
       const c = U.contrast(t[fg], t[bg]);
       rows.push(`${p.id}/${mode} ${fg} sur ${bg} = ${c.toFixed(2)}`);
       assert.ok(c >= 4.5, `${p.id} ${mode} : ${fg} sur ${bg} = ${c.toFixed(2)} < 4,5`);
     }
-    // Texte des boutons principaux (accent-ink sur accent) ; le rouge signal sombre d'origine reste une exception connue.
-    if (!(p.id === 'classic' && mode === 'dark')) assert.ok(U.contrast(t['accent-ink'], t.accent) >= 4.5, `${p.id} ${mode} : texte sur accent`);
+    // Texte des boutons principaux (accent-ink sur accent) : plus d'exception (T9 : encre sombre sur le rouge signal sombre).
+    assert.ok(U.contrast(t['accent-ink'], t.accent) >= 4.5, `${p.id} ${mode} : texte sur accent`);
   }
   assert.ok(rows.length >= 5 * 2 * 4);
+});
+
+test('contraste T9 : jetons réels de styles.css (accents de réglage et couleurs d\'état) ≥ 4,5, clair et sombre', () => {
+  const root = block(BASE_CSS, ':root');
+  for (const mode of ['dark', 'light']) {
+    const t = mode === 'dark' ? root : Object.assign({}, root, block(BASE_CSS, ":root[data-theme='light']"));
+    const backs = ['bg', 'surface', 'surface-2'];
+    for (const fg of ['text', 'text-2', 'muted', 'accent', 'good', 'warn', 'bad']) for (const bg of backs) assert.ok(U.contrast(t[fg], t[bg]) >= 4.5, `${mode} ${fg}/${bg}`);
+    assert.ok(U.contrast(t['accent-ink'], t.accent) >= 4.5, mode + ' : texte sur accent');
+    for (const a of ['amber', 'mint', 'ice', 'mono']) {
+      const ac = Object.assign({}, t, block(BASE_CSS, mode === 'dark' ? `:root[data-accent='${a}']` : `:root[data-theme='light'][data-accent='${a}']`));
+      for (const bg of backs) assert.ok(U.contrast(ac.accent, ac[bg]) >= 4.5, `${mode} accent ${a}/${bg}`);
+      assert.ok(U.contrast(ac['accent-ink'], ac.accent) >= 4.5, `${mode} accent ${a} : texte sur accent`);
+    }
+  }
 });
 
 test('contraste : couleurs d\'état (bon / attention / élevé) restent ≥ 3 sur la surface de chaque univers', () => {

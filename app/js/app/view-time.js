@@ -52,7 +52,7 @@
           <div id="cal"></div>
           <div class="legend"><span><i style="border:0;width:10px;height:10px;border-radius:3px;background:color-mix(in srgb,var(--text) 34%,var(--surface-2))"></i>Check-in (plus foncé = plus d'habitudes tenues)</span><span><i style="border:0;width:7px;height:7px;border-radius:50%;background:var(--accent)"></i>Jalon</span></div></div>
         <div class="tile span-2 c3 w6 lifegrid"><div class="tile-head"><h2>Ta vie en mois</h2><span class="label">1 point = 1 mois</span></div>
-          <canvas id="life" aria-label="Grille de vie en mois"></canvas>
+          <canvas id="life" role="img" aria-label="Grille de vie en mois"></canvas>
           <div class="legend"><span style="color:var(--text)"><i></i>Vécu</span><span style="color:var(--muted)"><i></i>Attendu (${f1(c.ev.leTotal)} ans)</span><span style="color:var(--accent)"><i></i>Gagné avec l'objectif</span></div></div>
       </div>
       <div class="section-title"><h2>Journal</h2><span class="label">instantanés du profil</span></div>
@@ -107,7 +107,7 @@
       const k = todayKey(d), ci = prof.checkins[k];
       const lvl = ci ? Math.min(3, Math.max(1, Math.ceil(habitsMet(ci) / 1.7))) : 0;
       const isGoal = prof.goal && k === todayKey(prof.goal.deadline);
-      s += `<div class="day ${d.getMonth() !== month.getMonth() ? 'out' : ''} ${k === tk ? 'today' : ''} ${lvl ? 'lvl' + lvl : ''}" title="${ci ? habitsMet(ci) + ' habitude(s) tenue(s)' : ''}${isGoal ? ' · Échéance de l\'objectif' : ''}"><span>${d.getDate()}</span>${milestones.has(k) ? '<span class="ms"></span>' : ''}</div>`;
+      s += `<div class="day ${d.getMonth() !== month.getMonth() ? 'out' : ''} ${k === tk ? 'today' : ''} ${lvl ? 'lvl' + lvl : ''}" title="${ci ? habitsMet(ci) + ' habitude(s) tenue(s)' : ''}${isGoal ? ' · Échéance de l\'objectif' : ''}"><span>${d.getDate()}</span>${ci ? `<span class="sr-only">, ${habitsMet(ci)} habitude(s) tenue(s)</span>` : ''}${milestones.has(k) ? '<span class="ms"></span>' : ''}</div>`;
       if (i >= 34 && d.getMonth() !== month.getMonth() && i % 7 === 6) break;
     }
     box.innerHTML = `<div class="cal">${s}</div>`;

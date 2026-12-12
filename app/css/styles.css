@@ -13,7 +13,7 @@
   --muted: #8c8c92;
   --faint: #55555b;
   --accent: #ff3b30;
-  --accent-ink: #ffffff;
+  --accent-ink: #0a0a0b;
   --accent-soft: rgba(255, 59, 48, 0.14);
   --good: #54e39c;
   --warn: #ffc247;
@@ -36,7 +36,7 @@
   --sat: env(safe-area-inset-top, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
 }
-:root[data-accent='amber'] { --accent: #ffb020; --accent-ink: #111; --accent-soft: rgba(255, 176, 32, 0.15); }
+:root[data-accent='amber'] { --accent: #ffb020; --accent-ink: #111111; --accent-soft: rgba(255, 176, 32, 0.15); }
 :root[data-accent='mint'] { --accent: #3ddc97; --accent-ink: #062414; --accent-soft: rgba(61, 220, 151, 0.14); }
 :root[data-accent='ice'] { --accent: #6cc5ff; --accent-ink: #04192a; --accent-soft: rgba(108, 197, 255, 0.15); }
 :root[data-accent='mono'] { --accent: #f3f3f0; --accent-ink: #0a0a0b; --accent-soft: rgba(243, 243, 240, 0.12); }
@@ -48,14 +48,14 @@
     --surface: #fafaf8; --surface-2: #f0f0ec; --surface-3: #e4e4df;
     --line: #d6d6d1; --line-strong: #bdbdb7;
     --text: #0c0c0d; --text-2: #2e2e31; --muted: #66666b; --faint: #a3a3a0;
-    --accent: #e0241b; --accent-soft: rgba(224, 36, 27, 0.1);
-    --good: #0b8f58; --warn: #a86a00; --bad: #c9311f;
-    --good-soft: rgba(11, 143, 88, 0.1); --warn-soft: rgba(168, 106, 0, 0.1); --bad-soft: rgba(201, 49, 31, 0.1);
+    --accent: #c72018; --accent-ink: #ffffff; --accent-soft: rgba(199, 32, 24, 0.1);
+    --good: #086e44; --warn: #865500; --bad: #b22c1b;
+    --good-soft: rgba(8, 110, 68, 0.1); --warn-soft: rgba(134, 85, 0, 0.1); --bad-soft: rgba(178, 44, 27, 0.1);
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   }
-  :root:not([data-theme='dark'])[data-accent='amber'] { --accent: #b86f00; --accent-ink: #fff; }
-  :root:not([data-theme='dark'])[data-accent='mint'] { --accent: #0a8a55; --accent-ink: #fff; }
-  :root:not([data-theme='dark'])[data-accent='ice'] { --accent: #0a6fb8; --accent-ink: #fff; }
+  :root:not([data-theme='dark'])[data-accent='amber'] { --accent: #915800; --accent-ink: #ffffff; }
+  :root:not([data-theme='dark'])[data-accent='mint'] { --accent: #087548; --accent-ink: #ffffff; }
+  :root:not([data-theme='dark'])[data-accent='ice'] { --accent: #0a69af; --accent-ink: #ffffff; }
   :root:not([data-theme='dark'])[data-accent='mono'] { --accent: #0c0c0d; --accent-ink: #fafaf8; }
 }
 :root[data-theme='light'] {
@@ -64,14 +64,14 @@
   --surface: #fafaf8; --surface-2: #f0f0ec; --surface-3: #e4e4df;
   --line: #d6d6d1; --line-strong: #bdbdb7;
   --text: #0c0c0d; --text-2: #2e2e31; --muted: #66666b; --faint: #a3a3a0;
-  --accent: #e0241b; --accent-soft: rgba(224, 36, 27, 0.1);
-  --good: #0b8f58; --warn: #a86a00; --bad: #c9311f;
-  --good-soft: rgba(11, 143, 88, 0.1); --warn-soft: rgba(168, 106, 0, 0.1); --bad-soft: rgba(201, 49, 31, 0.1);
+  --accent: #c72018; --accent-ink: #ffffff; --accent-soft: rgba(199, 32, 24, 0.1);
+  --good: #086e44; --warn: #865500; --bad: #b22c1b;
+  --good-soft: rgba(8, 110, 68, 0.1); --warn-soft: rgba(134, 85, 0, 0.1); --bad-soft: rgba(178, 44, 27, 0.1);
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
-:root[data-theme='light'][data-accent='amber'] { --accent: #b86f00; --accent-ink: #fff; }
-:root[data-theme='light'][data-accent='mint'] { --accent: #0a8a55; --accent-ink: #fff; }
-:root[data-theme='light'][data-accent='ice'] { --accent: #0a6fb8; --accent-ink: #fff; }
+:root[data-theme='light'][data-accent='amber'] { --accent: #915800; --accent-ink: #ffffff; }
+:root[data-theme='light'][data-accent='mint'] { --accent: #087548; --accent-ink: #ffffff; }
+:root[data-theme='light'][data-accent='ice'] { --accent: #0a69af; --accent-ink: #ffffff; }
 :root[data-theme='light'][data-accent='mono'] { --accent: #0c0c0d; --accent-ink: #fafaf8; }
 :root[data-theme='dark'] { color-scheme: dark; }
 
@@ -177,7 +177,7 @@ main#view { padding-inline: 16px; padding-block: 16px calc(var(--tabbar) + 28px 
 .chip.good { color: var(--good); background: var(--good-soft); border-color: transparent; }
 .chip.warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
 .chip.bad { color: var(--bad); background: var(--bad-soft); border-color: transparent; }
-.chip.accent { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+.chip.accent { color: var(--accent-text, var(--accent)); background: var(--accent-soft); border-color: transparent; }
 .chip.grade-A { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, transparent); background: transparent; }
 .chip.grade-B { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); background: transparent; }
 .chip.grade-C { color: var(--muted); border-color: var(--line-strong); background: transparent; }
@@ -204,6 +204,7 @@ main#view { padding-inline: 16px; padding-block: 16px calc(var(--tabbar) + 28px 
 .avatar-hud { flex-wrap: wrap; }
 .tile h2 { font-size: 17px; }
 .tile h3 { font-size: 15px; }
+.tile-head h2 { font-size: 17px; }
 .span-2 { grid-column: span 2; }
 .big { font-family: var(--f-num); font-weight: 300; line-height: 0.95; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1, 'ss01' 1; }
 .big.xl { font-size: clamp(64px, 14vw, 112px); font-weight: 200; letter-spacing: -0.05em; }
@@ -519,3 +520,37 @@ input[type='checkbox'] { accent-color: var(--accent); width: 18px; height: 18px;
 
 /* v4 : un emplacement vide ne prend pas de place */
 [data-slot]:empty { display: none; }
+
+/* ---------- T9 : accessibilité (WCAG 2.2 AA) ---------- */
+/* Cibles tactiles >= 44 px : taille réelle pour les boutons, zone de clic élargie (sans changer le rendu) pour les petits contrôles. */
+.btn { min-height: 44px; }
+.btn.sm, .seg button, .chk, .myq .ctr button, .swatches button { position: relative; }
+.btn.sm { min-height: 34px; }
+.btn.sm::before, .seg button::before, .chk::before, .myq .ctr button::before, .swatches button::before { content: ''; position: absolute; left: -4px; right: -4px; top: 50%; height: max(100%, 44px); transform: translateY(-50%); }
+.seg button::before { left: 0; right: 0; }
+.chk::before, .myq .ctr button::before, .swatches button::before { left: 50%; right: auto; width: 44px; margin-left: -22px; }
+.icon-btn, .days button { width: 44px; height: 44px; }
+.tab { min-height: 48px; }
+input[type='checkbox'], input[type='radio'] { min-width: 18px; }
+.toggle { min-height: 28px; }
+/* Focus toujours visible, y compris sur fond d'accent et dans les feuilles */
+.btn:focus-visible, .seg button:focus-visible, .chk:focus-visible, .icon-btn:focus-visible, .tab:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.primary:focus-visible { outline-color: var(--text); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (forced-colors: active) { .btn, .seg button, .chk, .icon-btn { border: 1px solid ButtonText; } .btn:focus-visible, :focus-visible { outline: 3px solid Highlight; } }
+/* Texte d'accent sur fond teinté (puces) : on rapproche l'accent du texte pour garder 4,5:1 */
+:root { --accent-text: color-mix(in srgb, var(--accent) 72%, var(--text)); }
+/* Noms longs ou saisis par la personne : jamais de défilement horizontal (320 px) */
+.topbar > *, .page-head > * { min-width: 0; }
+.profile-chip { max-width: 100%; min-width: 0; }
+.profile-chip [data-name] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(46vw, 220px); }
+.page-head h1, .tile h2, .myq .t { overflow-wrap: anywhere; }
+/* Cibles >= 44 px : champs, curseurs, boutons d'options, résumés dépliables */
+input[type='number'], input[type='text'], input[type='email'], input[type='time'], input[type='date'], input[type='password'], select { min-height: 44px; }
+input[type='range'] { height: 44px; }
+.opt-btns button { position: relative; }
+.opt-btns button::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, 44px); transform: translateY(-50%); }
+details > summary { padding-block: 10px; }
+.profile-chip { min-height: 44px; }
+details > summary { padding-block: 12px; }
+.seg button { min-width: 44px; }

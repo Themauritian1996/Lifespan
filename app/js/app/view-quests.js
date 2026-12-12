@@ -78,11 +78,11 @@
     const qRow = (q) => {
       const cnt = qCount(q, now), tg = qTarget(q), dn = cnt >= tg, sk = qStreak(q);
       const ctl = q.kind === 'count'
-        ? `<div class="ctr"><button type="button" data-qminus="${q.id}" aria-label="Retirer 1">−</button><span class="n">${cnt}/${tg}</span><button type="button" data-qplus="${q.id}" aria-label="Ajouter 1">+</button></div>`
-        : `<button class="chk" type="button" data-qtoggle="${q.id}" aria-pressed="${dn}" aria-label="${dn ? 'Annuler' : 'Marquer comme faite'}">${dn ? icon('check') : ''}</button>`;
+        ? `<div class="ctr"><button type="button" data-qminus="${esc(q.id)}" aria-label="Retirer 1">−</button><span class="n">${cnt}/${tg}</span><button type="button" data-qplus="${esc(q.id)}" aria-label="Ajouter 1">+</button></div>`
+        : `<button class="chk" type="button" data-qtoggle="${esc(q.id)}" aria-pressed="${dn}" aria-label="${dn ? 'Annuler' : 'Marquer comme faite'}">${dn ? icon('check') : ''}</button>`;
       return `<div class="myq ${dn ? 'done' : ''}">${q.kind === 'count' ? `<span class="chk" aria-hidden="true" style="${dn ? 'background:var(--accent);border-color:var(--accent);color:var(--accent-ink)' : ''}">${dn ? icon('check') : ''}</span>` : ctl}
         <div><div class="t">${esc(q.title)}</div><div class="meta"><span class="chip">${esc(freqText(q))}</span>${q.freq === 'weekly' ? `<span class="chip">${qWeekDone(q, now)}/${q.perWeek} cette semaine</span>` : ''}${sk ? `<span class="chip accent">Série ${sk}${q.freq === 'weekly' ? ' sem.' : ' j'}</span>` : ''}${q.reminder ? `<span class="chip">Rappel ${esc(q.reminder)}</span>` : ''}${weekStrip(q)}</div></div>
-        <div class="row" style="gap:6px">${q.kind === 'count' ? ctl : ''}<span class="xp mono xs muted">+${q.xp || 15}</span><button class="icon-btn" type="button" data-qedit="${q.id}" aria-label="Modifier ${esc(q.title)}" style="width:34px;height:34px">${icon('gear')}</button></div></div>`;
+        <div class="row" style="gap:6px">${q.kind === 'count' ? ctl : ''}<span class="xp mono xs muted">+${q.xp || 15}</span><button class="icon-btn" type="button" data-qedit="${esc(q.id)}" aria-label="Modifier ${esc(q.title)}" >${icon('gear')}</button></div></div>`;
     };
     const badgeCard = (b) => {
       const got = !!prof.badges[b.id];
@@ -100,8 +100,8 @@
           <div class="ring-wrap" style="max-width:180px">${C.ring(into / need, { color: 'var(--accent)' })}<div class="ring-center"><span class="label">${esc(W('level', 'Niveau'))}</span><span class="big l">${lvl}</span><span class="xs muted">${f0(into)} / ${f0(need)} ${esc(W('xp', 'XP'))}</span></div></div>
           <div class="row" style="justify-content:center"><span class="chip accent">${st} jour${st > 1 ? 's' : ''} de suite</span><span class="chip">${Object.keys(prof.badges).length} badge${Object.keys(prof.badges).length > 1 ? 's' : ''}</span></div>
           <div style="width:100%"><div class="row between"><span class="label">Cette semaine</span><span class="mono xs">${f0(wkTot)} XP</span></div>
-            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:64px;margin-top:8px">${wk.map((w) => `<div title="${w.xp} XP" style="height:${Math.max(4, (w.xp / wkMax) * 56)}px;border-radius:6px;background:${w.today ? 'var(--accent)' : w.xp ? 'var(--text)' : 'var(--surface-3)'};opacity:${w.xp || w.today ? 1 : 0.8}"></div>`).join('')}</div>
-            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:4px">${DOW.map((d) => `<span class="xs muted" style="text-align:center">${d}</span>`).join('')}</div></div>
+            <div role="img" aria-label="${esc('XP par jour : ' + wk.map((w, i) => DOW_LONG[i] + ' ' + w.xp).join(', '))}" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:64px;margin-top:8px">${wk.map((w) => `<div title="${w.xp} XP" style="height:${Math.max(4, (w.xp / wkMax) * 56)}px;border-radius:6px;background:${w.today ? 'var(--accent)' : w.xp ? 'var(--text)' : 'var(--surface-3)'};opacity:${w.xp || w.today ? 1 : 0.8}"></div>`).join('')}</div>
+            <div aria-hidden="true" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:4px">${DOW.map((d) => `<span class="xs muted" style="text-align:center">${d}</span>`).join('')}</div></div>
         </div>
         <div class="tile c4 w8">
           <div class="tile-head"><h2>Mes quêtes du jour</h2><span class="label">${nDone} / ${dueNow.length} faites</span></div>
@@ -121,7 +121,7 @@
         </form>
         <div class="tile span-2 c6 w5">
           <div class="tile-head"><h2>${esc(APP.word('challenge', 'Défi') === 'Défi' ? 'Défis' : APP.word('challenge', 'Défi'))} du jour</h2><span class="label">+15 XP · tirés de tes leviers</span></div>
-          <div>${qs.map((q) => `<div class="quest"><button class="chk" type="button" data-quest="${q.id}" aria-pressed="${leverDone(q)}" aria-label="Marquer comme fait">${leverDone(q) ? icon('check') : ''}</button><div><div>${esc(q.text)}</div><div class="xs muted">Levier : ${esc(q.lever === '_' ? 'bien-être général' : VAR[q.lever].short)} · <button class="btn ghost sm" style="min-height:24px;padding:0 8px" type="button" data-qadopt="${esc(q.text)}" data-dom="${q.lever === '_' ? 'mind' : VAR[q.lever].dom}">Garder chaque jour</button></div></div><span class="xp">+15</span></div>`).join('')}</div>
+          <div>${qs.map((q) => `<div class="quest"><button class="chk" type="button" data-quest="${esc(q.id)}" aria-pressed="${leverDone(q)}" aria-label="Marquer comme fait">${leverDone(q) ? icon('check') : ''}</button><div><div>${esc(q.text)}</div><div class="xs muted">Levier : ${esc(q.lever === '_' ? 'bien-être général' : VAR[q.lever].short)} · <button class="btn ghost sm" type="button" data-qadopt="${esc(q.text)}" data-dom="${q.lever === '_' ? 'mind' : VAR[q.lever].dom}">Garder chaque jour</button></div></div><span class="xp">+15</span></div>`).join('')}</div>
         </div>
         ${APP.weeklyHtml ? APP.weeklyHtml(prof) : ''}
         <div class="tile span-2 c6 w12">
@@ -202,16 +202,16 @@
         ${isNew ? `<span class="label">Modèles</span><div class="tpl-grid" style="margin:8px 0 16px">${QTPL.map((t, i) => `<button class="tpl" type="button" data-tpl="${i}"><b style="font-weight:500">${esc(t.title)}</b><span class="xs muted">${esc(freqText(t))} · +${t.xp} XP</span></button>`).join('')}</div><hr class="hr" style="margin-bottom:14px">` : ''}
         <div class="form-grid">
           <div class="field" style="grid-column:1/-1"><label for="q-title">Nom de la quête</label><input type="text" id="q-title" maxlength="60" value="${esc(d.title)}" placeholder="Ex. Marcher après le déjeuner"></div>
-          <div class="field"><label for="q-dom">Catégorie</label><select id="q-dom">${LS.DOMAINS.map((x) => `<option value="${x.id}" ${d.dom === x.id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></div>
+          <div class="field"><label for="q-dom">Catégorie</label><select id="q-dom">${LS.DOMAINS.map((x) => `<option value="${esc(x.id)}" ${d.dom === x.id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></div>
           <div class="field"><span class="lab">Type</span><div class="seg" data-kind>${[['check', 'Case à cocher'], ['count', 'Compteur']].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${d.kind === k}">${l}</button>`).join('')}</div></div>
-          ${d.kind === 'count' ? `<div class="field"><label for="q-target">Objectif par jour</label><input type="number" id="q-target" min="1" max="100" step="1" value="${d.target}"></div><div class="field"><label for="q-unit">Unité</label><input type="text" id="q-unit" maxlength="16" value="${esc(d.unit || '')}" placeholder="verres, portions, pages…"></div>` : ''}
+          ${d.kind === 'count' ? `<div class="field"><label for="q-target">Objectif par jour</label><input type="number" id="q-target" min="1" max="100" step="1" value="${esc(d.target)}"></div><div class="field"><label for="q-unit">Unité</label><input type="text" id="q-unit" maxlength="16" value="${esc(d.unit || '')}" placeholder="verres, portions, pages…"></div>` : ''}
         </div>
         <div class="field" style="margin-top:14px"><span class="lab">Fréquence</span><div class="seg" data-freq>${[['daily', 'Chaque jour'], ['days', 'Certains jours'], ['weekly', 'X fois / semaine'], ['once', 'Une seule fois']].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${d.freq === k}">${l}</button>`).join('')}</div></div>
         ${d.freq === 'days' ? `<div class="days" style="margin-top:10px" role="group" aria-label="Jours">${DOW.map((x, i) => `<button type="button" data-day="${i}" aria-pressed="${d.days.includes(i)}" aria-label="${DOW_LONG[i]}">${x}</button>`).join('')}</div>` : ''}
-        ${d.freq === 'weekly' ? `<div class="field" style="margin-top:10px;max-width:220px"><label for="q-pw">Nombre de fois par semaine</label><input type="number" id="q-pw" min="1" max="7" step="1" value="${d.perWeek}"></div>` : ''}
-        ${d.freq === 'once' ? `<div class="field" style="margin-top:10px;max-width:220px"><label for="q-date">Date</label><input type="date" id="q-date" value="${d.date}"></div>` : ''}
+        ${d.freq === 'weekly' ? `<div class="field" style="margin-top:10px;max-width:220px"><label for="q-pw">Nombre de fois par semaine</label><input type="number" id="q-pw" min="1" max="7" step="1" value="${esc(d.perWeek)}"></div>` : ''}
+        ${d.freq === 'once' ? `<div class="field" style="margin-top:10px;max-width:220px"><label for="q-date">Date</label><input type="date" id="q-date" value="${esc(d.date)}"></div>` : ''}
         <div class="field" style="margin-top:14px"><span class="lab">Difficulté (XP gagnée)</span><div class="seg" data-xp>${[[10, 'Facile · 10'], [20, 'Moyen · 20'], [35, 'Difficile · 35']].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${d.xp === k}">${l}</button>`).join('')}</div></div>
-        <div class="set-row" style="margin-top:14px"><label class="row" for="q-rem-on"><span class="toggle"><input type="checkbox" id="q-rem-on" ${d.reminder ? 'checked' : ''}><span></span></span>Rappel</label>${d.reminder ? `<input type="time" id="q-rem" value="${d.reminder}">` : '<span class="xs muted">Une notification à l\'heure choisie les jours prévus</span>'}</div>
+        <div class="set-row" style="margin-top:14px"><label class="row" for="q-rem-on"><span class="toggle"><input type="checkbox" id="q-rem-on" ${d.reminder ? 'checked' : ''}><span></span></span>Rappel</label>${d.reminder ? `<input type="time" id="q-rem" value="${esc(d.reminder)}">` : '<span class="xs muted">Une notification à l\'heure choisie les jours prévus</span>'}</div>
         <p class="small" data-err style="color:var(--bad)"></p>
         <div class="sheet-foot">${isNew ? '<span></span>' : '<button class="btn danger" type="button" data-qdel>Supprimer</button>'}<div class="row"><button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="button" data-qsave>${isNew ? 'Créer la quête' : 'Enregistrer'}</button></div></div>
         <div data-qconfirm></div>`;
