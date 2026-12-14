@@ -131,18 +131,9 @@
 
   APP.openHeroEditor = openHeroEditor;
 
-  /* Lien dans l'onglet Quêtes, ajouté après le rendu de la vue (sans modifier view-quests.js). */
-  APP.on('render', (d) => {
-    if (!d || d.route !== 'quests') return;
-    const head = document.querySelector('#view .page-head'); if (!head || head.querySelector('[data-hero-open]')) return;
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'btn sm hero-open'; b.setAttribute('data-hero-open', '');
-    b.innerHTML = APP.icon('user') + '<span>Mon héros</span>';
-    b.addEventListener('click', openHeroEditor);
-    const qnew = head.querySelector('[data-qnew]');
-    if (qnew && qnew.parentNode === head) {
-      const wrap = document.createElement('div'); wrap.className = 'hero-head-actions';
-      head.insertBefore(wrap, qnew); wrap.appendChild(b); wrap.appendChild(qnew);
-    } else head.appendChild(b);
+  /* Bouton « Mon héros » dans l'onglet Quêtes (emplacement quests-actions de view-quests.js). */
+  if (APP.slot) APP.slot('quests-actions', (el) => {
+    el.innerHTML = '<button type="button" class="btn sm hero-open" data-hero-open>' + APP.icon('user') + '<span>' + (LS.i18n && LS.i18n.t ? LS.i18n.t('Mon héros') : 'Mon héros') + '</span></button>';
+    el.firstChild.addEventListener('click', openHeroEditor);
   });
 })();
