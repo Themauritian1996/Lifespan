@@ -14,13 +14,32 @@
   /* =========================================================
      ÉCRAN : TEMPS
      ========================================================= */
+  // Variables retirées = moyenne de population (APP.flatFor), comme sur Maintenant. engine.js recalcule le profil à partir de profile.values :
+  // on lui passe donc un profil dont les valeurs retirées sont déjà remplacées (sans toucher au profil enregistré).
+  function effValues(prof, values) {
+    const ex = APP.excludedOf(prof);
+    const vals = Object.assign({}, values || prof.values);
+    if (!ex.length) return vals;
+    const fl = APP.flatFor(prof, values);
+    ex.forEach((id) => { if (id !== 'height' && fl[id] !== undefined) vals[id] = fl[id]; });
+    return vals;
+  }
+  function effProfile(prof) {
+    const ex = APP.excludedOf(prof);
+    if (!ex.length) return prof;
+    const q = Object.assign({}, prof, { values: effValues(prof) });
+    if (ex.includes('height')) q.height = APP.flatFor(prof).height;
+    q.history = (prof.history || []).map((h) => Object.assign({}, h, { values: effValues(prof, h.values) }));
+    return q;
+  }
   const timeState = { metric: 'leTotal', years: 5, month: null };
   function viewTime(view, prof) {
     const c = ctxFor(prof);
     const METRICS = { leTotal: { label: 'Âge attendu', up: true }, haleTotal: { label: 'En bonne santé', up: true }, riskAge: { label: 'Âge de risque', up: false } };
     const M = METRICS[timeState.metric];
-    const traj = E.trajectory(prof, { years: timeState.years });
-    const hist = E.historyPoints(prof);
+    const eff = effProfile(prof);
+    const traj = E.trajectory(eff, { years: timeState.years });
+    const hist = E.historyPoints(eff);
     const now = new Date();
     const first = hist[0], lastM = traj.maintain[traj.maintain.length - 1], lastG = traj.goal ? traj.goal[traj.goal.length - 1] : null;
     const cur = c.ev[timeState.metric];
