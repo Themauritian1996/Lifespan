@@ -223,3 +223,49 @@ test('chaque gabarit donne un titre court, une XP valide et des jours valides', 
     assert.ok(M.validate(Object.assign({ varId: id, from: 'app', id: 'g:' + id }, s)), 'valide : ' + id);
   }
 });
+
+test('variable retirée du profil : mission acceptée absente du jour, rien proposé', () => {
+  const p = withGoal({ mvpa: 60, fv: 2 }, { mvpa: 300, fv: 5 });
+  M.add(p, Object.assign({}, byId(M.propose(p, { list: [] }, NOW), 'g:mvpa'), { auto: true }));
+  M.add(p, { id: 'g:fv', title: 'Fruits', varId: null, from: 'app' });
+  M.add(p, { title: 'Perso liée', varId: 'mvpa' });
+  M.add(p, { title: 'Libre' });
+  assert.equal(M.today(p, { list: [] }, NOW).length, 4);
+  p.excluded = ['mvpa', 'fv', 42, null];
+  deq(M.today(p, { list: [] }, NOW).map((m) => m.title), ['Libre']);
+  assert.equal(M.propose(p, { list: [{ id: 'mvpa', from: 60, to: 300 }] }, NOW, { all: true }).filter((x) => x.varId === 'mvpa' || x.varId === 'fv').length, 0);
+});
+
+test('XP des missions : on retire exactement ce qui a été versé, plafond de 200 par jour', async () => {
+  const { readFileSync } = await import('node:fs');
+  const vm = await import('node:vm');
+  const win = { console }; win.window = win; win.globalThis = win; win.LS = {};
+  vm.createContext(win);
+  vm.runInContext(readFileSync(new URL('../app/js/app/habits.js', import.meta.url), 'utf8'), win, { filename: 'habits.js' });
+  const { missionXp, MISSION_XP_CAP } = win.LS.habitsLogic;
+  assert.equal(MISSION_XP_CAP, 200);
+  const g = {}, day = '2026-06-10';
+  // Cocher à 50, modifier à 5, décocher : −50 (et pas −5)
+  assert.equal(missionXp(g, day, 'm:m:a', 50, true), 50);
+  assert.equal(missionXp(g, day, 'm:m:a', 5, false), -50);
+  // Boucle cocher / décocher : solde nul
+  let total = 0;
+  for (let i = 0; i < 20; i++) { total += missionXp(g, day, 'm:m:a', 50, true); total += missionXp(g, day, 'm:m:a', 5, false); }
+  assert.equal(total, 0);
+  // Cocher, supprimer, recréer (nouvelle clé), recocher… : plafonné à 200 pour la journée
+  let gained = 0;
+  for (let i = 0; i < 10; i++) gained += missionXp(g, day, 'm:m:x' + i, 50, true);
+  assert.equal(gained, 200);
+  assert.equal(missionXp(g, day, 'm:m:x0', 50, true), 0, 'déjà payée');
+  // Décocher une mission payée libère sa part du plafond
+  assert.equal(missionXp(g, day, 'm:m:x0', 0, false), -50);
+  assert.equal(missionXp(g, day, 'm:m:y', 50, true), 50);
+  // Un autre jour : nouveau plafond ; ancienne coche sans trace : rien retiré ; valeurs bizarres
+  assert.equal(missionXp(g, '2026-06-11', 'm:m:a', 30, true), 30);
+  assert.equal(missionXp(g, '2026-06-11', 'm:m:inconnue', 30, false), -0);
+  const odd = { mxp: 'x' };
+  assert.equal(missionXp(odd, day, 'm:m:a', NaN, true), 0);
+  assert.equal(missionXp({ mxp: { [day]: { 'm:m:a': 'beaucoup' } } }, day, 'm:m:a', 0, false), -0);
+  for (let i = 0; i < 20; i++) missionXp(g, '2026-07-' + String(i + 1).padStart(2, '0'), 'm:m:a', 10, true);
+  assert.ok(Object.keys(g.mxp).length <= 14, 'anciens jours élagués');
+});
