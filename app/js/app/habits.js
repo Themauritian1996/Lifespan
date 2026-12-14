@@ -95,6 +95,13 @@
     (prof.quests || []).filter((q) => APP.qDue(q, now)).forEach((q) => {
       items.push({ type: 'quest', key: 'q:' + q.id, q, label: q.title, xp: q.xp || 15, done: APP.qDone(q, now), streak: APP.qStreak(q) });
     });
+    // Missions du jour (missions.js) : clé 'm:' + id, cochées dans game.days comme les leviers
+    let ms = [];
+    try { ms = APP.missions && APP.missions.today ? APP.missions.today(prof, now) : []; } catch (e) { ms = []; console.error('habits missions', e); }
+    const doneToday = g.days[APP.todayKey()] || [];
+    ms.forEach((m) => {
+      items.push({ type: 'mission', key: m.key, m, label: m.label, xp: m.xp, done: doneToday.includes(m.key), streak: keyStreak(g.days, m.key, now) });
+    });
     return items;
   }
   const comboInfo = (prof, items) => {
@@ -128,6 +135,19 @@
       APP.burst(el);
       APP.emit('habit-done', { prof, id: key, day: k });
       APP.emit('quest-done', { prof, quest: { id: q.id, daily: true } });
+    }
+    settleCombo(prof); checkWeekly(prof); APP.checkBadges(prof);
+  }
+  // Bascule d'une mission du jour (objectif issu des leviers ou mission perso)
+  function toggleMission(prof, m, el) {
+    const g = G(prof), k = APP.todayKey(), list = g.days[k] || (g.days[k] = []);
+    if (list.includes(m.key)) { g.days[k] = list.filter((x) => x !== m.key); APP.addXP(prof, -m.xp); }
+    else {
+      list.push(m.key);
+      APP.addXP(prof, m.xp, w('quest', 'Mission') + ' · ' + m.title);
+      APP.burst(el);
+      APP.emit('habit-done', { prof, id: m.key, day: k });
+      APP.emit('quest-done', { prof, quest: { id: m.key, mission: true } });
     }
     settleCombo(prof); checkWeekly(prof); APP.checkBadges(prof);
   }
@@ -187,12 +207,14 @@
         <span class="gm-chk" aria-hidden="true">${i.done ? APP.icon('check') : ''}</span><span class="gm-lab">${esc(i.label)}</span>
         <span class="gm-meta">${i.streak ? `<span class="gm-st" title="${esc(w('streak', 'Série'))}">${esc(w('streak', 'Série'))} ${i.streak} j</span>` : ''}<span class="gm-xp">+${i.xp}</span></span></button>`).join('')}</div>
       <div class="gm-foot"><div class="meter accent" role="progressbar" aria-label="Progression du jour" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
-        <span class="chip ${cb.allDone ? 'accent' : ''} gm-combo">Combo ×${fmtMult(cb.mult)}${cb.run ? ' · ' + cb.run + ' ' + (cb.run > 1 ? wp('perfect_day', 'journée parfaite', 'journées parfaites') : w('perfect_day', 'journée parfaite')) : ''}</span></div>
+        <span class="chip ${cb.allDone ? 'accent' : ''} gm-combo">Combo ×${fmtMult(cb.mult)}${cb.run ? ' · ' + cb.run + ' ' + (cb.run > 1 ? wp('perfect_day', 'journée parfaite', 'journées parfaites') : w('perfect_day', 'journée parfaite')) : ''}</span>
+        ${APP.missions ? '<button type="button" class="btn sm ghost ms-link" data-ms-link>Mes missions</button>' : ''}</div>
     </section>`;
+    const ml = el.querySelector('[data-ms-link]'); if (ml) ml.addEventListener('click', () => APP.missions.open(prof));
     if (focusKey) { const b = el.querySelector('[data-k="' + focusKey.replace(/"/g, '') + '"]'); if (b) { b.focus({ preventScroll: true }); if (focusKey === lastPop) b.classList.add('pop'); } focusKey = null; }
     el.querySelectorAll('[data-hb]').forEach((b) => b.addEventListener('click', () => {
       const it = items[+b.dataset.hb]; if (!it) return;
-      if (it.type === 'lever') toggleDaily(prof, it.q, b); else toggleQuest(prof, it.q, b);
+      if (it.type === 'lever') toggleDaily(prof, it.q, b); else if (it.type === 'mission') toggleMission(prof, it.m, b); else toggleQuest(prof, it.q, b);
       lastPop = it.done ? null : it.key; focusKey = it.key;
       store.save(); drawToday(el, prof);
     }));
@@ -212,5 +234,5 @@
   });
   APP.on('checkin', ({ prof }) => { try { checkWeekly(prof); } catch (e) { console.error('habits', e); } });
 
-  Object.assign(APP, { leverDone, toggleDaily, checkWeekly, weeklyHtml, challengeState, todayItems });
+  Object.assign(APP, { leverDone, toggleDaily, toggleMission, checkWeekly, weeklyHtml, challengeState, todayItems });
 })();
