@@ -123,6 +123,7 @@
         <div class="swatches" role="group" aria-label="Couleur d'accent">${[['signal', '#ff3b30', 'Rouge signal'], ['amber', '#ffb020', 'Ambre'], ['mint', '#3ddc97', 'Menthe'], ['ice', '#6cc5ff', 'Glace'], ['mono', '#f3f3f0', 'Blanc']].map(([k, c, l]) => `<button type="button" data-acc="${k}" aria-pressed="${P.accent === k}" style="background:${c}" aria-label="${l}" title="${l}"></button>`).join('')}</div>
         <span class="label" style="margin-top:8px">Taille du texte</span>${seg('zoom', P.zoom, [[0.92, 'Compacte'], [1, 'Normale'], [1.1, 'Grande'], [1.22, 'Très grande']])}
         <span class="label" style="margin-top:8px">Animations</span>${seg('motion', P.motion, [['auto', 'Activées'], ['reduce', 'Réduites']])}
+        <span class="label" style="margin-top:8px">Sons et vibrations</span>${seg('sound', P.sound || 'off', [['off', 'Désactivés'], ['on', 'Activés']])}
         <span class="label" style="margin-top:8px">Poids</span>${seg('wUnit', P.wUnit, [['kg', 'Kilogrammes (kg)'], ['lb', 'Livres (lb)']])}
         <span class="label" style="margin-top:8px">Taille</span>${seg('hUnit', P.hUnit, [['cm', 'Centimètres'], ['in', 'Pouces']])}
         <span class="label" style="margin-top:8px">Analyses sanguines</span>${seg('lab', P.lab, [['gl', 'g/L (France)'], ['mmol', 'mmol/L (Canada, international)']])}

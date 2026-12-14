@@ -27,6 +27,23 @@
   // Univers actif : { id, metaphor: 'classic'|'tower'|'trail'|'space'|'garden'|'custom', name }
   APP.universe = () => (universeProvider ? universeProvider() : null) || { id: 'classic', metaphor: 'classic', name: 'Classique' };
   APP.setUniverseProvider = (fn) => { universeProvider = fn; };
+  /* Contrats « univers vivants » (docs/CONTRATS-UNIVERS-VIVANTS.md) */
+  // Animations réduites : réglage système, préférence de l'app ou attribut data-motion.
+  APP.reducedMotion = () => {
+    let p = {}; try { p = (LS.Prefs && LS.Prefs.get()) || {}; } catch (e) { p = {}; }
+    let sys = false; try { sys = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { sys = false; }
+    return !!(sys || p.motion === 'reduce' || document.documentElement.getAttribute('data-motion') === 'reduce');
+  };
+  // Ambiance d'un univers : particules et intensité (0 calme, 1 normal, 2 vif). Valeurs par défaut selon la métaphore.
+  APP.FX_PARTICLES = ['bubbles', 'sparks', 'dust', 'stars', 'petals', 'none'];
+  const FX_DEFAULT = { classic: 'bubbles', tower: 'sparks', trail: 'dust', space: 'stars', garden: 'petals' };
+  APP.fxOf = (u) => {
+    const x = u || APP.universe(), f = (x && x.fx) || {};
+    const base = FX_DEFAULT[x && x.metaphor] || FX_DEFAULT[x && x.base] || 'bubbles';
+    const particles = APP.FX_PARTICLES.includes(f.particles) ? f.particles : base;
+    const intensity = [0, 1, 2].includes(f.intensity) ? f.intensity : 1;
+    return { particles, intensity: APP.reducedMotion() ? 0 : intensity };
+  };
   const award = (...a) => APP.award(...a);
   const openSheet = (...a) => APP.openSheet(...a);
 

@@ -203,3 +203,101 @@ test('traduction anglaise : tous les textes des univers prêts à l\'emploi, san
   for (const k of [...Object.values(U.KEY_LABELS), ...Object.values(U.METAPHOR_LABELS), ...Object.values(U.NOTE_TEXT)]) assert.ok(EN[k], 'traduction manquante : ' + k);
   for (const k of Object.keys(EN)) if (k in MAIN) assert.equal(EN[k], MAIN[k], 'conflit avec i18n-en.js : ' + k);
 });
+
+/* ---------- Ambiances : fx (particules, intensité) ---------- */
+test('fx : chaque préréglage a des valeurs adaptées et valides', () => {
+  const want = { classic: 'bubbles', knight: 'sparks', cowboy: 'dust', space: 'stars', garden: 'petals' };
+  for (const p of U.PRESETS) {
+    assert.equal(p.fx.particles, want[p.id], p.id);
+    assert.ok(U.FX_PARTICLES.includes(p.fx.particles));
+    assert.ok([0, 1, 2].includes(p.fx.intensity));
+    const r = U.resolve(U.stateOf(null), p.id);
+    same(r.fx, p.fx, p.id + ' résolu');
+  }
+  same(U.FX_PARTICLES, ['bubbles', 'sparks', 'dust', 'stars', 'petals', 'none']);
+  assert.equal(U.FX_PARTICLES.length, U.FX_PARTICLE_LABELS ? Object.keys(U.FX_PARTICLE_LABELS).length : -1);
+  assert.equal(U.FX_INTENSITY_LABELS.length, 3);
+});
+
+test('fx : validation stricte, valeurs piégées refusées', () => {
+  const bad = (fx, why) => assert.equal(U.validateUniverse(Object.assign(good(), { fx })).ok, false, why);
+  bad({ particles: 'fire', intensity: 1 }, 'particule inconnue');
+  bad({ particles: '<img>', intensity: 1 }, 'particule html');
+  bad({ particles: ['bubbles'], intensity: 1 }, 'particule en liste');
+  bad({ particles: 'bubbles', intensity: 3 }, 'intensité 3');
+  bad({ particles: 'bubbles', intensity: -1 }, 'intensité négative');
+  bad({ particles: 'bubbles', intensity: '1' }, 'intensité texte');
+  bad({ particles: 'bubbles', intensity: 1.5 }, 'intensité décimale');
+  bad({ particles: 'bubbles', intensity: NaN }, 'NaN');
+  bad({ particles: 'bubbles', intensity: 1, extra: 1 }, 'champ en trop');
+  bad('stars', 'fx en texte');
+  bad([1], 'fx en liste');
+  bad(JSON.parse('{"__proto__":{"x":1}}'), 'fx __proto__');
+  const ok = U.validateUniverse(Object.assign(good(), { fx: { particles: 'stars', intensity: 2 } }));
+  assert.ok(ok.ok);
+  same(ok.value.fx, { particles: 'stars', intensity: 2 });
+  same(U.validateUniverse(Object.assign(good(), { fx: { intensity: 0 } })).value.fx, { particles: 'dust', intensity: 0 }, 'particules par défaut (piste)');
+});
+
+test('fx : absent → défauts de la métaphore ; ancien univers et ancienne exportation lisibles', () => {
+  const r = U.validateUniverse(good());
+  same(r.value.fx, { particles: 'dust', intensity: 1 });
+  for (const m of U.METAPHORS) same(U.validateUniverse(Object.assign(good(), { metaphor: m })).value.fx, U.fxDefault(m));
+  // Ancien fichier exporté (sans fx)
+  const old = JSON.stringify({ kind: 'lifespan-universe', v: 1, universe: good() });
+  const imp = U.parseImport(old);
+  assert.ok(imp.ok, imp.errors.join());
+  same(imp.value.fx, { particles: 'dust', intensity: 1 });
+  // Aller-retour avec fx
+  const u = Object.assign({ id: 'u-abcd1234' }, U.validateUniverse(Object.assign(good(), { fx: { particles: 'petals', intensity: 0 } })).value);
+  same(U.parseImport(U.exportText(u)).value.fx, { particles: 'petals', intensity: 0 });
+  // Fichier piégé
+  assert.equal(U.parseImport(JSON.stringify({ kind: 'lifespan-universe', v: 1, universe: Object.assign(good(), { fx: { particles: 'x', intensity: 1 } }) })).ok, false);
+  // Ancien profil : univers créé sans fx → résolu avec défauts, jamais d'erreur
+  const legacy = Object.assign({ id: 'u-zzzz9999' }, good());
+  const s = U.stateOf({ universe: { active: 'u-zzzz9999', custom: [legacy] } });
+  assert.equal(s.custom.length, 1);
+  same(U.resolve(s).fx, { particles: 'dust', intensity: 1 });
+  // fxClean tolérant
+  same(U.fxClean({ particles: 'zzz', intensity: 9 }, 'space'), { particles: 'stars', intensity: 1 });
+  same(U.fxClean(null, 'garden'), { particles: 'petals', intensity: 1 });
+});
+
+test('ambiances : contrastes des préréglages inchangés et lisibles sur le fond animé', () => {
+  // Valeurs du catalogue figées (contrat : couleurs inchangées par T4)
+  const base = { knight: ['#e2b450', '#0d0b14'], cowboy: ['#ec8a45', '#120c08'], space: ['#5cc8ff', '#05070f'], garden: ['#8fd19e', '#0a0f0c'] };
+  for (const [id, [ac, bg]] of Object.entries(base)) { assert.equal(U.PRESET[id].palette.dark.accent, ac); assert.equal(U.PRESET[id].palette.dark.bg, bg); }
+  // Fond animé : jusqu'à 16 % d'accent en sombre, 5 % en clair mélangés au fond ; le texte garde 4,5
+  const amb2 = { knight: '#7a4cff', cowboy: '#d6453a', space: '#9b6bff', garden: '#3fb8a8' };
+  for (const p of U.PRESETS) for (const mode of ['dark', 'light']) {
+    const t = p.palette[mode], al = mode === 'dark' ? 0.16 : 0.05; // --amb-a1 de univers.css
+    const tints = p.id === 'classic' ? [] : [U.mix(t.bg, t.accent, al)]; // Classique : pas de fond animé
+    if (amb2[p.id]) tints.push(U.mix(t.bg, amb2[p.id], al * 0.75));
+    for (const tint of tints) for (const fg of ['text', 'text-2', 'muted']) assert.ok(U.contrast(t[fg], tint) >= 4.5, `${p.id} ${mode} ${fg} sur fond animé = ${U.contrast(t[fg], tint).toFixed(2)}`);
+    // Reflet « verre » sur les tuiles (≤ 5 % de blanc sombre) : texte secondaire lisible
+    if (mode === 'dark') for (const fg of ['text', 'text-2', 'muted', 'accent']) assert.ok(U.contrast(t[fg], U.mix(t.surface, '#ffffff', 0.05)) >= 4.5, `${p.id} verre ${fg}`);
+  }
+  // Univers créés : la palette dérivée reste lisible sur la teinte du fond animé
+  let seed = 11;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed; };
+  const hx = () => '#' + (rnd() % 0x1000000).toString(16).padStart(6, '0');
+  for (let i = 0; i < 200; i++) for (const mode of ['dark', 'light']) {
+    const t = U.derivePalette(hx(), hx(), mode).tokens, tint = U.mix(t.bg, t.accent, mode === 'dark' ? 0.16 : 0.05);
+    for (const fg of ['text', 'text-2', 'muted', 'accent']) assert.ok(U.contrast(t[fg], tint) >= 4.5, `dérivé ${mode} ${fg}`);
+  }
+});
+
+test('ambiances CSS : mouvement coupé sous prefers-reduced-motion ET data-motion, fonds ≥ 20 s', () => {
+  assert.match(CSS, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(CSS, /:root\[data-motion='reduce'\]::before/);
+  for (const m of CSS.matchAll(/animation:[^;]*calc\((\d+)s \*/g)) assert.ok(+m[1] * 0.6 >= 20, 'fond trop rapide : ' + m[0]);
+  assert.ok(!/<script|javascript:|expression\(|url\(/i.test(CSS.slice(CSS.indexOf('AMBIANCES'))), 'aucun contenu actif dans les ambiances');
+});
+
+test('lecture tolérante : un univers stocké au fx inconnu est gardé avec un fx par défaut', () => {
+  const u = { id: 'u-abc12345', name: 'Test', metaphor: 'tower', accent: '#3366ff', bg: '#101018', words: {}, ranks: ['A'], fx: { particles: 'zz', intensity: 9 } };
+  const st = U.stateOf({ universe: { active: u.id, custom: [u] } });
+  assert.equal(st.custom.length, 1);
+  same(st.custom[0].fx, { particles: 'sparks', intensity: 1 });
+  assert.equal(U.validateUniverse(u).ok, false, 'l\'import reste strict');
+});

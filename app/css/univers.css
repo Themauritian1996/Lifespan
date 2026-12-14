@@ -167,3 +167,137 @@
 .univ-pv-btn { align-self: flex-start; padding: 8px 16px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 13px; }
 .univ .btn svg { width: 16px; height: 16px; flex: none; }
 .univ-editor > .btn { align-self: flex-start; }
+
+/* =========================================================
+   AMBIANCES (v4 « univers vivants ») : fond animé, verre, halo, particules CSS.
+   Décor seulement : aucun texte n'est posé dessus sans surface opaque. Part d'accent du fond : 16 % en sombre, 5 % en clair (TINT de univers.js, contraste AA testé).
+   Tout mouvement est coupé sous prefers-reduced-motion ET :root[data-motion='reduce'] (bloc en fin de section).
+   ========================================================= */
+:root { --amb-2: color-mix(in srgb, var(--accent) 60%, var(--faint)); --spd: 1; --amb-a1: 16%; --amb-a2: 12%; --amb-a3: 7%; }
+:root[data-theme='light'] { --amb-a1: 5%; --amb-a2: 3.75%; --amb-a3: 2%; }
+@media (prefers-color-scheme: light) { :root:not([data-theme='dark']) { --amb-a1: 5%; --amb-a2: 3.75%; --amb-a3: 2%; } }
+:root[data-fx-int='0'] { --spd: 1.8; }
+:root[data-fx-int='2'] { --spd: 0.6; }
+:root[data-universe='knight'] { --amb-2: #7a4cff; }
+:root[data-universe='cowboy'] { --amb-2: #d6453a; }
+:root[data-universe='space'] { --amb-2: #9b6bff; }
+:root[data-universe='garden'] { --amb-2: #3fb8a8; }
+
+/* Fond : deux halos de couleur qui dérivent très lentement (≥ 20 s), calque fixe derrière l'application. */
+:root[data-universe]:not([data-universe='classic'])::before {
+  content: ''; position: fixed; inset: -14%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(48% 42% at 18% 14%, color-mix(in srgb, var(--accent) var(--amb-a1), transparent), transparent 70%),
+    radial-gradient(44% 40% at 84% 78%, color-mix(in srgb, var(--amb-2) var(--amb-a2), transparent), transparent 70%),
+    radial-gradient(36% 30% at 60% 40%, color-mix(in srgb, var(--accent) var(--amb-a3), transparent), transparent 70%);
+  animation: univ-drift calc(44s * var(--spd)) ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes univ-drift {
+  0% { transform: translate3d(-3%, -2%, 0) scale(1.04) rotate(0deg); }
+  50% { transform: translate3d(2%, 3%, 0) scale(1.1) rotate(2deg); }
+  100% { transform: translate3d(4%, -2%, 0) scale(1.06) rotate(-1deg); }
+}
+/* Chaque métaphore garde sa touche : trame de points déjà posée sur body ; l'ambiance ajoute seulement la couleur. */
+:root[data-universe='classic']::before { content: none; }
+
+/* Transitions douces quand on change d'univers (jetons de couleur). */
+:root[data-universe] body, :root[data-universe] .tile, .univ-card, .univ-preview, .univ-mini {
+  transition: background-color 0.7s ease, color 0.7s ease, border-color 0.7s ease, box-shadow 0.7s ease;
+}
+
+/* Verre sur les tuiles : reflet doux en haut à gauche, liseré clair, halo aux couleurs de l'univers. */
+:root[data-universe]:not([data-universe='classic']) .tile:not(.flat) {
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 38%);
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 26px -10px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+:root[data-theme='light'][data-universe]:not([data-universe='classic']) .tile:not(.flat) {
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 42%);
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 26px -12px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark'])[data-universe]:not([data-universe='classic']) .tile:not(.flat) {
+    background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 42%);
+    box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 26px -12px color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+}
+/* Classique : sobre, un simple liseré de lumière en plus. */
+:root[data-universe='classic'] .tile:not(.flat) { box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.03); }
+:root[data-theme='light'][data-universe='classic'] .tile:not(.flat) { box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
+
+/* ---------- Particules CSS (aperçu du créateur et cartes d'univers) ---------- */
+.univ-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
+.univ-fx i {
+  position: absolute; display: block; width: 6px; height: 6px; opacity: 0; left: 12%; bottom: -8%;
+  animation: univ-rise calc(var(--d, 6s) * var(--spd, 1)) linear infinite; animation-delay: var(--t, 0s);
+}
+.univ-fx i:nth-child(2) { left: 46%; --d: 7.5s; --t: -2.2s; width: 4px; height: 4px; }
+.univ-fx i:nth-child(3) { left: 78%; --d: 5.5s; --t: -4s; width: 5px; height: 5px; }
+.univ-fx i:nth-child(4) { left: 30%; --d: 8s; --t: -5s; width: 3px; height: 3px; }
+.univ-fx i:nth-child(5) { left: 62%; --d: 6.5s; --t: -1s; width: 4px; height: 4px; }
+.univ-fx[data-int='0'] { --spd: 1.8; }
+.univ-fx[data-int='2'] { --spd: 0.6; }
+.univ-fx[data-fx='none'] { display: none; }
+.univ-fx[data-fx='bubbles'] i { border-radius: 50%; border: 1px solid var(--m-ac, var(--accent)); background: transparent; }
+.univ-fx[data-fx='sparks'] i { background: var(--m-ac, var(--accent)); border-radius: 1px; box-shadow: 0 0 6px var(--m-ac, var(--accent)); animation-name: univ-spark; }
+.univ-fx[data-fx='dust'] i { background: var(--m-tx, var(--muted)); border-radius: 50%; opacity: 0; animation-name: univ-drift-x; --d: 9s; }
+.univ-fx[data-fx='stars'] i { background: var(--m-tx, var(--text)); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); bottom: auto; top: 20%; animation-name: univ-twinkle; }
+.univ-fx[data-fx='stars'] i:nth-child(2) { top: 62%; } .univ-fx[data-fx='stars'] i:nth-child(3) { top: 36%; }
+.univ-fx[data-fx='stars'] i:nth-child(4) { top: 78%; } .univ-fx[data-fx='stars'] i:nth-child(5) { top: 12%; }
+.univ-fx[data-fx='petals'] i { background: var(--m-ac, var(--accent)); border-radius: 0 100% 0 100%; bottom: auto; top: -8%; animation-name: univ-fall; }
+@keyframes univ-rise { 0% { transform: translateY(0) scale(0.8); opacity: 0; } 15% { opacity: 0.8; } 100% { transform: translateY(-120px) scale(1.1); opacity: 0; } }
+@keyframes univ-spark { 0% { transform: translateY(0) rotate(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-90px) translateX(8px) rotate(120deg); opacity: 0; } }
+@keyframes univ-drift-x { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 0.55; } 100% { transform: translate(70px, -14px); opacity: 0; } }
+@keyframes univ-twinkle { 0%, 100% { transform: scale(0.5); opacity: 0.15; } 50% { transform: scale(1.3); opacity: 0.95; } }
+@keyframes univ-fall { 0% { transform: translate(0, 0) rotate(0); opacity: 0; } 15% { opacity: 0.85; } 100% { transform: translate(24px, 130px) rotate(200deg); opacity: 0; } }
+
+/* Aperçu du créateur : fond animé et particules aux couleurs de l'univers en cours de création. */
+.univ-preview { position: relative; isolation: isolate; overflow: hidden; --m-ac: var(--accent); --m-tx: var(--text); }
+.univ-preview::before {
+  content: ''; position: absolute; inset: -20%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(50% 45% at 20% 15%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    radial-gradient(45% 40% at 85% 85%, color-mix(in srgb, var(--accent) 12%, var(--surface-3)), transparent 70%);
+  animation: univ-drift calc(36s * var(--spd, 1)) ease-in-out infinite alternate;
+}
+.univ-preview[data-metaphor] .univ-fx { z-index: 0; }
+.univ-preview > :not(.univ-fx) { position: relative; z-index: 1; }
+
+/* Cartes de choix : mini-aperçu animé (dégradé de l'univers et 3 particules). */
+.univ-card { position: relative; }
+.univ-mini {
+  position: relative; flex: none; width: 56px; height: 44px; border-radius: 12px; overflow: hidden; isolation: isolate;
+  border: 1px solid var(--line); background: var(--m-bg);
+}
+.univ-mini::before {
+  content: ''; position: absolute; inset: -30%; z-index: -1;
+  background: radial-gradient(60% 55% at 25% 20%, var(--m-ac), transparent 72%), radial-gradient(50% 45% at 85% 90%, var(--m-sf), transparent 70%);
+  opacity: 0.55; animation: univ-drift 24s ease-in-out infinite alternate;
+}
+.univ-mini > b { position: absolute; left: 6px; bottom: 6px; width: 18px; height: 6px; border-radius: 99px; background: var(--m-ac); }
+.univ-mini .univ-fx i { width: 4px; height: 4px; }
+.univ-mini .univ-fx[data-fx='bubbles'] i { animation-name: univ-rise-s; }
+@keyframes univ-rise-s { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 0.9; } 100% { transform: translateY(-46px); opacity: 0; } }
+
+/* Choix « Particules » et « Intensité » du créateur : boutons radio en pastilles de 44 px. */
+.univ-choice { border: 0; margin: 0; padding: 0; min-width: 0; }
+.univ-choice legend { padding: 0; margin-bottom: 6px; }
+.univ-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.univ-chip { position: relative; display: inline-flex; }
+.univ-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.univ-chip span {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 16px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font-size: 14px;
+}
+.univ-chip input:checked + span { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: var(--accent-soft); }
+.univ-chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Animations réduites : plus rien ne bouge (réglage système OU réglage de l'application) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root::before, .univ-preview::before, .univ-mini::before, .univ-fx i { animation: none !important; }
+  :root[data-universe] body, :root[data-universe] .tile, .univ-card, .univ-preview, .univ-mini { transition: none !important; }
+  .univ-fx i { opacity: 0.5; }
+}
+:root[data-motion='reduce']::before, :root[data-motion='reduce'] .univ-preview::before, :root[data-motion='reduce'] .univ-mini::before, :root[data-motion='reduce'] .univ-fx i { animation: none !important; }
+:root[data-motion='reduce'][data-universe] body, :root[data-motion='reduce'][data-universe] .tile, :root[data-motion='reduce'] .univ-card, :root[data-motion='reduce'] .univ-preview, :root[data-motion='reduce'] .univ-mini { transition: none !important; }
+:root[data-motion='reduce'] .univ-fx i { opacity: 0.5; }

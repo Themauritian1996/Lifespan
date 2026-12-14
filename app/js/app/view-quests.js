@@ -93,7 +93,7 @@
     };
     view.innerHTML = `
       <div class="page-head"><div><h1>Quêtes</h1><p class="sub">Crée tes propres quêtes, note ta journée, gagne de l'XP et débloque des badges. Chaque petite action compte.</p></div>
-        <button class="btn primary sm" type="button" data-qnew>${icon('plus')} Nouvelle quête</button></div>
+        <div class="hero-head-actions"><span data-slot="quests-actions"></span><button class="btn primary sm" type="button" data-qnew>${icon('plus')} Nouvelle quête</button></div></div>
       <div class="grid">
         <div class="tile c2 w4" style="align-items:center;text-align:center">
           ${rankCard(prof)}
