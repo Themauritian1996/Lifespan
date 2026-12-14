@@ -147,8 +147,11 @@
   }
   // Région d'annonce vocale (toujours créée à la demande)
   let live = null, liveTimer = 0;
+  // Créée vide dès le chargement : les lecteurs d'écran ignorent souvent une région ajoutée puis remplie aussitôt.
+  const makeLive = () => { live = document.createElement('div'); live.className = 'sr-only'; live.setAttribute('aria-live', 'polite'); live.setAttribute('role', 'status'); document.body.appendChild(live); };
+  if (document.body) makeLive(); else document.addEventListener('DOMContentLoaded', makeLive);
   function announce(text) {
-    if (!live) { live = document.createElement('div'); live.className = 'sr-only'; live.setAttribute('aria-live', 'polite'); live.setAttribute('role', 'status'); document.body.appendChild(live); }
+    if (!live) makeLive();
     live.textContent = ''; clearTimeout(liveTimer); liveTimer = setTimeout(() => { live.textContent = text; }, 60);
   }
 
@@ -190,7 +193,7 @@
     clearTimeout(overlayTimer); document.removeEventListener('keydown', onKey, true);
     if (overlay) { const o = overlay; overlay = null; o.classList.add('out'); setTimeout(() => { if (o.parentNode) o.parentNode.removeChild(o); }, 250); }
   }
-  function onKey(e) { if (e.key === 'Escape') closeLevel(); }
+  function onKey(e) { if (e.key === 'Escape' && overlay) { e.preventDefault(); e.stopPropagation(); closeLevel(); } }
   function levelUp(level) {
     let rank = ''; try { rank = APP.titleOf ? APP.titleOf(level) : ''; } catch (e) { rank = ''; }
     const lvlWord = APP.word('level', tr('Niveau')), msg = lvlWord + ' ' + level + (rank ? ' · ' + rank : '');

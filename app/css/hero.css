@@ -27,5 +27,5 @@
 .hero-opt:focus-visible, .hero-sw:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hero-note { color: var(--muted); margin: 0; }
 .hero-head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.hero-open { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.btn.sm.hero-open { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
 .hero-open svg { width: 16px; height: 16px; }

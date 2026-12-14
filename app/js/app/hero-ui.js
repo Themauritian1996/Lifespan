@@ -23,12 +23,13 @@
     try { return APP.rankIdx && APP.levelOf ? APP.rankIdx(APP.levelOf(prof.xp || 0)) : 0; } catch (e) { return 0; }
   }
   function describe(h, meta, gear) {
+    const sep = LS.i18n && LS.i18n.lang === 'en' ? ': ' : ' : ';
     const parts = [
-      tr('Mon héros') + ' : ' + tr('silhouette') + ' ' + tr(BODY_NAMES[h.body]).toLowerCase(),
-      tr('peau, teinte') + ' ' + (h.skin + 1),
+      tr('Mon héros') + sep + tr('silhouette') + ' ' + tr(BODY_NAMES[h.body]).toLowerCase(),
+      tr('teinte de peau') + ' ' + (h.skin + 1),
       h.hair === 'none' ? tr('sans cheveux') : tr('coiffure') + ' ' + tr(HAIR_NAMES[h.hair]).toLowerCase() + ', ' + tr(colorName(HAIR_COLORS, h.hairColor)).toLowerCase(),
-      tr('tenue') + ' : ' + tr(OUTFIT_NAMES[meta]) + ', ' + tr('couleur') + ' ' + tr(colorName(MAIN_COLORS, h.main)).toLowerCase(),
-      tr('accessoire') + ' : ' + (gear ? tr(gear.name) : tr('aucun'))
+      tr('tenue') + sep + tr(OUTFIT_NAMES[meta]) + ', ' + tr('couleur') + ' ' + tr(colorName(MAIN_COLORS, h.main)).toLowerCase(),
+      tr('accessoire') + sep + (gear ? tr(gear.name) : tr('aucun'))
     ];
     return parts.join(', ') + '.';
   }
@@ -53,10 +54,10 @@
       if (!APP.reducedMotion() && visible && !document.hidden) raf = requestAnimationFrame(loop);
     };
     const start = () => { if (!raf && canvas.isConnected) raf = requestAnimationFrame(loop); };
-    const onVis = () => { if (!document.hidden) start(); };
+    const onVis = () => { if (!canvas.isConnected) return stop(); if (!document.hidden) start(); };
     function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; document.removeEventListener('visibilitychange', onVis); if (io) io.disconnect(); }
     document.addEventListener('visibilitychange', onVis);
-    if ('IntersectionObserver' in window) { io = new IntersectionObserver((es) => { visible = es.some((e) => e.isIntersecting); if (visible) start(); }); io.observe(canvas); }
+    if ('IntersectionObserver' in window) { io = new IntersectionObserver((es) => { if (!canvas.isConnected) return stop(); visible = es.some((e) => e.isIntersecting); if (visible) start(); }); io.observe(canvas); }
     start();
     return { redraw: () => { if (!canvas.isConnected) return stop(); if (APP.reducedMotion() || !raf) paint(performance.now()); start(); }, stop };
   }

@@ -232,7 +232,8 @@
   // État d'un profil (ancien profil sans champ = Classique), sans le modifier.
   function stateOf(prof) {
     const s = prof && isPlain(prof.universe) ? prof.universe : {};
-    const custom = Array.isArray(s.custom) ? s.custom.filter((u) => validateUniverse(u).ok && u.id) : [];
+    // Lecture tolérante : un fx inconnu (ex. future version) est remis aux valeurs par défaut au lieu de perdre l'univers.
+    const custom = Array.isArray(s.custom) ? s.custom.map((u) => (isPlain(u) ? Object.assign({}, u, { fx: fxClean(u.fx, u.metaphor) }) : u)).filter((u) => validateUniverse(u).ok && u.id) : [];
     const activeId = typeof s.active === 'string' ? s.active : 'classic';
     return { active: activeId, custom };
   }

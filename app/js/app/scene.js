@@ -466,7 +466,8 @@
       let st; try { st = sceneState(inst.prof, deps(), APP.universe()); } catch (e) { st = sceneState(null, null, null); console.error('scene', e); }
       let rn = ''; try { rn = APP.titleOf ? APP.titleOf(st.level) : ''; } catch (e) { rn = ''; }
       inst.st = st; inst.text = sceneText(st, words(), isEn() ? 'en' : 'fr', T(rn));
-      inst.decor = decorOf(st.metaphor, st.rank); inst.wx = weatherOf(st.done, st.total);
+      inst.decor = decorOf(st.metaphor, st.rank);
+      try { const gh = inst.prof && inst.prof.game && inst.prof.game.hero; inst.hero = LS.Hero && LS.Hero.clean ? LS.Hero.clean(gh) : gh; } catch (e) { inst.hero = null; } inst.wx = weatherOf(st.done, st.total);
       if (stage) { stage.setAttribute('aria-label', inst.text); if (tip) tip.textContent = inst.text; stage.dataset.metaphor = st.metaphor; }
     }
     function size() {
@@ -545,7 +546,7 @@
       const h = Math.round(H * 0.21), y = L.gy + 12;
       if (LS.Hero && typeof LS.Hero.draw === 'function') {
         try {
-          const p = inst.prof || {}, hero = LS.Hero.clean ? LS.Hero.clean(p.game && p.game.hero) : (p.game && p.game.hero);
+          const hero = inst.hero;
           g.save(); LS.Hero.draw(g, { x, y, h, hero, metaphor: inst.st.metaphor, rank: inst.st.rank, pose, t: ms, colors }); g.restore();
           return;
         } catch (e) { g.restore(); }

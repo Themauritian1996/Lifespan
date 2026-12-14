@@ -293,3 +293,11 @@ test('ambiances CSS : mouvement coupé sous prefers-reduced-motion ET data-motio
   for (const m of CSS.matchAll(/animation:[^;]*calc\((\d+)s \*/g)) assert.ok(+m[1] * 0.6 >= 20, 'fond trop rapide : ' + m[0]);
   assert.ok(!/<script|javascript:|expression\(|url\(/i.test(CSS.slice(CSS.indexOf('AMBIANCES'))), 'aucun contenu actif dans les ambiances');
 });
+
+test('lecture tolérante : un univers stocké au fx inconnu est gardé avec un fx par défaut', () => {
+  const u = { id: 'u-abc12345', name: 'Test', metaphor: 'tower', accent: '#3366ff', bg: '#101018', words: {}, ranks: ['A'], fx: { particles: 'zz', intensity: 9 } };
+  const st = U.stateOf({ universe: { active: u.id, custom: [u] } });
+  assert.equal(st.custom.length, 1);
+  same(st.custom[0].fx, { particles: 'sparks', intensity: 1 });
+  assert.equal(U.validateUniverse(u).ok, false, 'l\'import reste strict');
+});
