@@ -157,7 +157,7 @@ main#view { padding-inline: 16px; padding-block: 16px calc(var(--tabbar) + 28px 
 /* ---------- Boutons, puces ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 44px; padding: 8px 18px; border-radius: var(--r-btn); border: 1px solid color-mix(in srgb, var(--text) 38%, transparent);
+  min-height: 44px; padding: 8px 18px; border-radius: var(--r-btn); border: 1px solid color-mix(in srgb, var(--text) 50%, transparent);
   background: transparent; color: var(--text); font-size: 14px; font-weight: 500; line-height: 1.2; text-decoration: none; text-align: center;
   max-width: 100%; min-width: 0; text-wrap: balance;
   transition: background 0.15s, border-color 0.15s, transform 0.1s;
