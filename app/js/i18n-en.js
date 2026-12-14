@@ -138,12 +138,26 @@
     'Ce que Lifespan calcule': 'What Lifespan computes', "Ce que Lifespan n'est pas": 'What Lifespan is not', 'Méthode': 'Method', 'de tes valeurs à tes résultats': 'from your values to your results', 'Tests de calibration': 'Calibration tests', 'modèle vs études publiées, calculé en direct': 'model vs published studies, computed live',
     'Cas': 'Case', 'Publié': 'Published', 'Source': 'Source', 'Variables': 'Variables', 'Domaine': 'Domain', 'Toutes': 'All', 'Grade de preuve': 'Evidence grade', 'Bibliographie': 'Bibliography', '⚠ = attribution à vérifier': '⚠ = attribution to verify', 'lien': 'link', '⚠ à vérifier': '⚠ to verify', 'Limites': 'Limitations',
     'Seuil': 'Threshold', 'Outcome': 'Outcome', 'Effet': 'Effect', 'Risque relatif de mortalité (échelle log) selon la valeur ; point rouge = toi.': 'Relative mortality risk (log scale) by value; red dot = you.',
-    'Mortalité de base du pays.': 'Baseline mortality of the country.', 'Effet de chaque variable.': 'Effect of each variable.', 'Combinaison sans double comptage.': 'Combination without double counting.', 'Comparaison à la population.': 'Comparison with the population.', "Effet de l'âge.": 'Effect of age.', 'Table de survie.': 'Life table.', 'Années en bonne santé.': 'Healthy years.', 'Projections.': 'Projections.'
+    'Mortalité de base du pays.': 'Baseline mortality of the country.', 'Effet de chaque variable.': 'Effect of each variable.', 'Combinaison sans double comptage.': 'Combination without double counting.', 'Comparaison à la population.': 'Comparison with the population.', "Effet de l'âge.": 'Effect of age.', 'Table de survie.': 'Life table.', 'Années en bonne santé.': 'Healthy years.', 'Projections.': 'Projections.',
+    // D : finition (états rares, bandeau d'accueil, tests de calibration)
+    'Avatar : scénario simulé': 'Avatar: simulated scenario',
+    "Avec un compte gratuit, tes données te suivent sur tous tes appareils. Elles sont chiffrées sur ton appareil avant d'être sauvegardées : personne d'autre ne peut les lire. Lifespan est un outil d'éducation à la santé, pas un dispositif médical.": 'With a free account, your data follows you on all your devices. It is encrypted on your device before being saved: nobody else can read it. Lifespan is a health education tool, not a medical device.',
+    '5 facteurs sains vs 0, homme de 50 ans': '5 healthy factors vs 0, 50-year-old man', '5 facteurs sains vs 0, femme de 50 ans': '5 healthy factors vs 0, 50-year-old woman',
+    'Ne jamais fumer vs 20 cig/j à vie, homme de 25 ans': 'Never smoking vs 20 cig/day for life, 25-year-old man', 'Arrêter à 35 ans vs continuer (20 cig/j)': 'Quitting at 35 vs continuing (20 cig/day)',
+    'Activité 225 min/sem (+ pas) vs inactif, 40 ans': 'Activity 225 min/wk (+ steps) vs inactive, age 40', '45 verres/sem vs 5, homme de 40 ans': '45 drinks/wk vs 5, 40-year-old man', 'IMC 35 vs 23, homme de 40 ans': 'BMI 35 vs 23, 40-year-old man',
+    '+12,2 ans': '+12.2 yrs', '+14,0 ans': '+14.0 yrs', '≥ +10 ans': '≥ +10 yrs', '~ +9 à 10 ans': '~ +9 to 10 yrs', '+3,4 ans': '+3.4 yrs', '−4 à −5 ans': '−4 to −5 yrs', '−3 à −7 ans': '−3 to −7 yrs'
   };
   const tr = (s) => (D[s] != null ? D[s] : s);
+  const full = (s) => (LS.i18n && LS.i18n.t ? LS.i18n.t(s) : tr(s)); // traduction complète (motifs compris) au moment de l'appel
   const units = [[/\bmin\/sem\b/g, 'min/wk'], [/\bpas\/j\b/g, 'steps/day'], [/\bh\/nuit\b/g, 'h/night'], [/\bcig\/j\b/g, 'cig/day'], [/\bverres\/sem\b/g, 'drinks/wk'], [/\bportions\/j\b/g, 'servings/day'], [/\bportions\/sem\b/g, 'servings/wk'], [/\bpoignées\/sem\b/g, 'handfuls/wk'], [/\btasses\/j\b/g, 'cups/day'], [/\bh\/j\b/g, 'h/day'], [/% calories/g, '% of calories'], [/\bcentile\b/g, 'percentile'], [/\bIMC\b/g, 'BMI']];
   LS.I18N_EN = D;
   LS.I18N_EN_PATTERNS = [
+    // D : finition
+    [/^Courbe dose-réponse : (.+)$/, (m, a) => 'Dose-response curve: ' + full(a)],
+    [/^(.+) · (Niveau|Palier|Relais|Palier de vol|Saison|Étage|Borne|Orbite|Rang|Étape) (\d+)$/, (m, a, b, n) => full(a) + ' · ' + full(b) + ' ' + n],
+    [/^(Accept|Edit|Hide|Delete): (.+)$/, (m, a, b) => a + ': ' + full(b)],
+    [/^Unlocked at (.+?) (\d+) · (.+)$/, (m, a, n, b) => 'Unlocked at ' + full(a) + ' ' + n + ' · ' + full(b)],
+
     [/^Autres quêtes \((\d+)\) : pas prévues aujourd'hui ou quota atteint$/, 'Other quests ($1): not scheduled today or weekly quota reached'],
     [/^d'espérance de vie, (.+) en bonne santé\.$/, 'of life expectancy, $1 healthy.'],
     [/^(\d+) documentées$/, '$1 documented'],
@@ -195,6 +209,8 @@
       (m, a) => ({ 'Notifications autorisées.': 'Notifications allowed.', 'Autorise les notifications pour recevoir les rappels.': 'Allow notifications to receive reminders.' }[a] || 'Notifications blocked: allow them again in your browser settings.') + ' On the web, a reminder appears when Lifespan is open or installed on your home screen. For a guaranteed reminder even with the phone locked, add them to your calendar or use the Android app.'],
     [/^« Réinitialiser » remet à zéro XP, badges, quêtes et check-ins du profil actif, sans toucher à tes valeurs de santé\. « Effacer » supprime tous les profils (de ton compte|de cet appareil)\.$/,
       (m, a) => '“Reset” zeroes the XP, badges, quests and check-ins of the active profile, without touching your health values. “Erase” deletes all profiles ' + (a === 'de ton compte' ? 'from your account' : 'from this device') + '.'],
-    ...units
+    ...units,
+    [/\b(de |d')l'BMI/g, '$1BMI'],
+    [/^Personal (.+): (.+) tab$/, (m, a, b) => 'Personal ' + full(a) + ': ' + full(b) + ' tab']
   ];
 })(window);
