@@ -96,6 +96,8 @@
   }
   function goalApplied(prof, p) {
     const t = Object.assign({}, (prof.goal && prof.goal.targets) || {});
+    // Une variable retirée par l'utilisateur ne compte plus dans l'objectif
+    (APP.excludedOf ? APP.excludedOf(prof) : []).forEach((id) => { delete t[id]; if (id === 'smoke') delete t.quit_years; });
     if (t.smoke === 'former' && p.smoke === 'current') t.quit_years = 0;
     return t;
   }

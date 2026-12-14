@@ -181,6 +181,7 @@
     const isNew = !prof.goal || !prof.goal.targets || !Object.keys(prof.goal.targets).length;
     const dl = new Date(); dl.setMonth(dl.getMonth() + months);
     if (isNew) prof.goal = { created: new Date().toISOString(), deadline: dl.toISOString(), targets: {}, from: Object.assign({}, prof.values) };
+    Object.keys(targets).forEach((id) => { if (APP.isExcluded && APP.isExcluded(prof, id)) delete targets[id]; });
     Object.assign(prof.goal.targets, targets);
     if (targets.smoke === 'former') delete prof.goal.targets.quit_years;
     if (isNew) { addXP(prof, 50, 'Objectif fixé'); award(prof, 'goal_set'); } else toast('Ajouté à ton objectif');

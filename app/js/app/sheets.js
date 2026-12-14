@@ -515,7 +515,7 @@
         const birth = new Date(); birth.setFullYear(birth.getFullYear() - draft.age); birth.setMonth(birth.getMonth() - 6);
         const excluded = draft.excluded.slice();
         if (isNew || (prof && prof.example)) {
-          const np = { id: uid(), name, sex: draft.sex, birth: birth.toISOString(), country: draft.country, height: draft.height, values: draft.values, history: [], checkins: {}, xp: 0, badges: {}, goal: null, created: new Date().toISOString() };
+          const np = { id: uid(), name, sex: draft.sex, birth: birth.toISOString(), country: draft.country, height: draft.height, values: draft.values, history: [], checkins: {}, xpLog: {}, quests: [], xp: 0, badges: {}, goal: null, created: new Date().toISOString() };
           if (excluded.length) np.excluded = excluded;
           np.history.push({ date: new Date().toISOString(), values: Object.assign({}, draft.values) });
           store.data.profiles[np.id] = np; store.data.activeId = np.id;
