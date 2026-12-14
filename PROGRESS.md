@@ -15,3 +15,9 @@
 | 2026-12-12 | T9 Accessibilité, échappement HTML, traductions | claude | sonnet | — | ✅ vérifié | Themauritian1996/t9-accessibilite |
 | 2026-12-12 | T10 Coffre local, CSP, noyau + corrections de revue | claude | opus | — | ✅ vérifié | Themauritian1996/t10-noyau-securite |
 | 2026-12-12 | T11 Revue croisée qa-guard | claude (session neuve) | opus | Antigravity indisponible (quota) | ✅ 0 bloquant, 1 important corrigé | — |
+| 2026-12-13 | Contrats univers vivants (héros, effets, ambiances, réglage sons) | coordinateur | claude-opus-5-5 | — | ✅ vérifié | feat/univers-vivants |
+| 2026-12-13 | UV-T1 Scène v2 (parallaxe, jour/nuit, météo, décor par rang, particules) | claude | opus | Antigravity hors quota | ✅ vérifié | Themauritian1996/uv-t1-scene |
+| 2026-12-13 | UV-T2 Héros personnalisable (tenues, accessoires, éditeur) | claude | opus | Antigravity hors quota | ✅ vérifié | Themauritian1996/uv-t2-heros |
+| 2026-12-13 | UV-T3 Effets (explosions, combo, montée de niveau, sons/vibrations optionnels) | claude | sonnet | — | ✅ vérifié | Themauritian1996/uv-t3-effets |
+| 2026-12-13 | UV-T4 Ambiances de couleur + créateur d'univers enrichi | claude | sonnet | Antigravity hors quota | ✅ vérifié | Themauritian1996/uv-t4-ambiances |
+| 2026-12-13 | UV-T5 Revue croisée qa-guard | claude (session neuve) | opus | Antigravity hors quota | ✅ PASS, 2 importants + 5 mineurs corrigés | — |
