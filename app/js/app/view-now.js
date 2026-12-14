@@ -52,6 +52,7 @@
       </div>
       <div data-slot="scene"></div>
       <div data-slot="habits-today"></div>
+      <div data-slot="ai-coach"></div>
       <div class="grid">
         <div class="tile avatar-tile span-2 c3 w4 r2">
           <canvas id="av-now" role="img" aria-label="Avatar : silhouette selon l'IMC, organes colorés selon les risques"></canvas>
