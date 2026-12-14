@@ -129,6 +129,7 @@
 
     insee2025: { t: 'INSEE. Bilan démographique 2025 (espérance de vie à la naissance : F 85,9 ans, H 80,3 ans).', j: 'Insee Première n° 2087, janvier 2026', url: 'https://www.insee.fr/fr/statistiques/8719824' },
     who_hale: { t: 'OMS. Global Health Estimates — healthy life expectancy (HALE). France 2021 : H 71,3, F 74,4.', j: 'WHO GHO', url: 'https://www.who.int/data/gho/data/themes/mortality-and-global-health-estimates/ghe-life-expectancy-and-healthy-life-expectancy' },
+    who_ghe2021: { t: 'OMS. Global Health Observatory : espérance de vie à la naissance (WHOSIS_000001) et espérance de vie en bonne santé, HALE (WHOSIS_000002), estimations 2021 par sexe.', j: 'WHO GHO, Global Health Estimates 2021', url: 'https://www.who.int/data/gho/data/themes/mortality-and-global-health-estimates/ghe-life-expectancy-and-healthy-life-expectancy', verify: true },
     matrice: { t: 'Matrice de paramétrage — Simulateur d\'outcomes selon habitudes de vie et paramètres cliniques (document de travail source du projet).', j: 'Document interne', url: '' }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
