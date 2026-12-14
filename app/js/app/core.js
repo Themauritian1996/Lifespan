@@ -58,20 +58,60 @@
   /* ---------- Formats (langue choisie) et unités d'affichage ---------- */
   const LOC = LS.i18n.locale;
   const nf = (d) => new Intl.NumberFormat(LOC, { minimumFractionDigits: d, maximumFractionDigits: d });
-  // Conversion d'affichage : les valeurs sont toujours stockées en kg / cm / g/L
-  function U(id) {
-    const P = LS.Prefs.get();
-    if (id === 'weight' && P.wUnit === 'lb') return { f: 2.20462, unit: 'lb', step: 1, d: 0 };
-    if (P.lab === 'mmol') {
-      if (id === 'ldl' || id === 'hdl') return { f: 2.586, unit: 'mmol/L', step: 0.05, d: 2 };
-      if (id === 'tg') return { f: 1.129, unit: 'mmol/L', step: 0.05, d: 2 };
-      if (id === 'glucose') return { f: 5.551, unit: 'mmol/L', step: 0.1, d: 1 };
-    }
-    return null;
+  // Conversion d'affichage : les valeurs sont toujours stockées dans l'unité du modèle (kg, cm, g/L, min/sem…).
+  // Une unité par variable : LS.Prefs.units = { idVariable: cléUnité } ; anciens réglages wUnit / hUnit / lab lus par défaut.
+  const LAB_GL = (step) => ({ key: 'gl', unit: 'g/L', f: 1, step, d: 2 });
+  const LAB_MG = (step) => ({ key: 'mgdl', unit: 'mg/dL', f: 100, step, d: 0 });
+  const LAB_MMOL = (f, step, d) => ({ key: 'mmol', unit: 'mmol/L', f, step, d });
+  const MINW = (step) => [{ key: 'min', unit: 'min/sem', f: 1, step, d: 0 }, { key: 'h', unit: 'h/sem', f: 1 / 60, step: 0.25, d: 2 }];
+  const UNITS = {
+    weight: [{ key: 'kg', unit: 'kg', f: 1, step: 0.5, d: 1 }, { key: 'lb', unit: 'lb', f: 2.20462, step: 1, d: 0 }],
+    grip: [{ key: 'kg', unit: 'kg', f: 1, step: 1, d: 0 }, { key: 'lb', unit: 'lb', f: 2.20462, step: 1, d: 0 }],
+    height: [{ key: 'cm', unit: 'cm', f: 1, step: 1, d: 0 }, { key: 'm', unit: 'm', f: 0.01, step: 0.01, d: 2 }, { key: 'ftin', unit: 'pi-po', f: 1 / 2.54, step: 1, d: 0, ftin: true }],
+    waist: [{ key: 'cm', unit: 'cm', f: 1, step: 1, d: 0 }, { key: 'in', unit: 'po', f: 1 / 2.54, step: 0.5, d: 1 }],
+    ldl: [LAB_GL(0.05), LAB_MG(5), LAB_MMOL(2.586, 0.05, 2)],
+    hdl: [LAB_GL(0.01), LAB_MG(1), LAB_MMOL(2.586, 0.05, 2)],
+    tg: [LAB_GL(0.05), LAB_MG(5), LAB_MMOL(1.129, 0.05, 2)],
+    glucose: [LAB_GL(0.01), LAB_MG(1), LAB_MMOL(5.551, 0.1, 1)],
+    mvpa: MINW(10), strength: MINW(5), meditation: MINW(10), nature: MINW(10)
+  };
+  // Autre unité « principale » montrée entre parenthèses quand la double unité est active
+  const MAIN = { weight: ['kg', 'lb'], grip: ['kg', 'lb'], height: ['cm', 'ftin'], waist: ['cm', 'in'], ldl: ['mmol', 'mgdl'], hdl: ['mmol', 'mgdl'], tg: ['mmol', 'mgdl'], glucose: ['mmol', 'mgdl'], mvpa: ['min', 'h'], strength: ['min', 'h'], meditation: ['min', 'h'], nature: ['min', 'h'] };
+  const LAB_IDS = ['ldl', 'hdl', 'tg', 'glucose'];
+  const unitsOf = (id) => (own(UNITS, id) ? UNITS[id].map((u) => Object.assign({}, u)) : []);
+  function unitKey(id, P) {
+    const list = own(UNITS, id) ? UNITS[id] : null;
+    if (!list) return null;
+    P = P || LS.Prefs.get() || {};
+    const pick = P.units && own(P.units, id) ? P.units[id] : null;
+    if (pick && list.some((u) => u.key === pick)) return pick;
+    // Anciens réglages (aucune perte)
+    if ((id === 'weight' || id === 'grip') && P.wUnit === 'lb') return 'lb';
+    if (id === 'height' && P.hUnit === 'in') return 'ftin';
+    if (id === 'waist' && P.hUnit === 'in') return 'in';
+    if (LAB_IDS.includes(id) && P.lab === 'mmol') return 'mmol';
+    return list[0].key;
   }
-  const toUi = (id, x) => { const u = U(id); return u && x != null ? +(x * u.f).toFixed(u.d + 1) : x; };
-  const fromUi = (id, x) => { const u = U(id); return u ? x / u.f : x; };
-  const hIn = () => LS.Prefs.get().hUnit === 'in';
+  const unitBy = (id, key) => (own(UNITS, id) ? UNITS[id].find((u) => u.key === key) || null : null);
+  // Unité affichée : { f, unit, step, d, key } ou null quand c'est l'unité du modèle
+  function U(id) {
+    const k = unitKey(id);
+    if (!k || k === UNITS[id][0].key) return null;
+    return Object.assign({}, unitBy(id, k));
+  }
+  function setUnit(id, key) {
+    if (!unitBy(id, key)) return false;
+    const P = LS.Prefs.get();
+    const units = Object.assign({}, P.units && typeof P.units === 'object' ? P.units : {});
+    units[id] = key;
+    LS.Prefs.set({ units });
+    return true;
+  }
+  const dualOn = () => !!(LS.Prefs.get() || {}).dualUnits;
+  const toUiU = (u, x) => (u && x != null ? +(x * u.f).toFixed(u.d + 2) : x);
+  const toUi = (id, x) => toUiU(U(id), x);
+  const fromUi = (id, x) => { const u = U(id); return u && x != null ? +(x / u.f).toFixed(8) : x; };
+  const hIn = () => unitKey('height') === 'ftin';
   const F0 = nf(0), F1 = nf(1), F2 = nf(2);
   const f1 = (x) => F1.format(x), f0 = (x) => F0.format(x);
   const sign = (x, d = 1, unit = '') => (x > 0.049 ? '+' : x < -0.049 ? '−' : '±') + nf(d).format(Math.abs(x)) + unit;
@@ -81,13 +121,34 @@
   const uid = () => Math.random().toString(36).slice(2, 10);
   const deltaClass = (x, goodIfUp = true) => (Math.abs(x) < 0.05 ? 'flat' : (x > 0) === goodIfUp ? 'up' : 'down');
 
+  // Texte d'une valeur dans une unité donnée (clé), ou dans l'unité du modèle si la variable n'a pas de catalogue
+  function fmtIn(id, key, val, v) {
+    const u = key ? unitBy(id, key) : null;
+    if (u && u.ftin) {
+      const tin = Math.round(val * u.f), ft = Math.floor(tin / 12);
+      return ft + '′ ' + (tin - ft * 12) + '″';
+    }
+    if (u) return nf(u.d).format(val * u.f) + ' ' + u.unit;
+    const step = v && v.step != null ? v.step : 1;
+    const d = step < 0.1 ? 2 : step < 1 ? 1 : 0;
+    return nf(d).format(val) + (v && v.unit ? ' ' + v.unit : '');
+  }
+  // Valeur avec l'unité choisie ; double unité : « 70 kg (154 lb) »
+  function fmtUnit(id, val, v) {
+    if (val == null) return 'Inconnu';
+    const k = unitKey(id);
+    let s = fmtIn(id, k, val, v);
+    if (k && dualOn() && own(MAIN, id)) {
+      const alt = MAIN[id].find((x) => x !== k);
+      if (alt) s += ' (' + fmtIn(id, alt, val, v) + ')';
+    }
+    return s;
+  }
   function fmtVal(v, val, p) {
     if (val == null) return 'Inconnu';
     if (v.kind === 'select') { const o = v.options.find((o) => o[0] === val); return o ? o[1] : String(val); }
     if (v.kind === 'bool') return val ? 'Oui' : 'Non';
-    const u = U(v.id);
-    const d = u ? u.d : v.step < 0.1 ? 2 : v.step < 1 ? 1 : 0;
-    let s = nf(d).format(u ? val * u.f : val) + (u ? ' ' + u.unit : v.unit ? ' ' + v.unit : '');
+    let s = fmtUnit(v.id, val, v);
     if (v.id === 'weight' && p && p.height) s += ' · IMC ' + f1(val / Math.pow(p.height / 100, 2));
     return s;
   }
@@ -312,12 +373,37 @@
 
   /* ---------- Calculs mis en cache ---------- */
   let cache = { key: null };
+  // Variables retirées par l'utilisateur : prof.excluded = [idVariable, …] (absent = aucune)
+  const excludedOf = (prof) => (prof && Array.isArray(prof.excluded) ? prof.excluded.filter((id) => typeof id === 'string') : []);
+  const isExcluded = (prof, id) => excludedOf(prof).includes(id);
+  const POP_HEIGHT = { M: 177, F: 164 }; // taille moyenne de population (cm)
+  // Profil aplati pour le calcul : une variable retirée prend la moyenne de population, prof.values n'est pas touché.
+  function flatFor(prof, values) {
+    const p = E.flat(prof, values);
+    const ex = excludedOf(prof);
+    if (!ex.length) return p;
+    const def = LS.defaultValues();
+    if (ex.includes('height')) p.height = POP_HEIGHT[prof.sex] || 170;
+    ex.forEach((id) => {
+      if (id === 'height' || !own(VAR, id)) return;
+      // Poids retiré : IMC moyen de population, pour ne pas fausser l'IMC selon la taille
+      p[id] = id === 'weight' ? +(LS.BASE_PROFILE.bmi * Math.pow(p.height / 100, 2)).toFixed(2) : def[id];
+    });
+    return p;
+  }
   function ctxFor(prof) {
-    const key = prof.id + todayKey() + prof.country + prof.sex + prof.height + prof.birth + JSON.stringify(prof.values);
+    const ex = excludedOf(prof);
+    const key = prof.id + todayKey() + prof.country + prof.sex + prof.height + prof.birth + JSON.stringify(prof.values) + '|' + JSON.stringify(ex);
     if (cache.key === key) return cache;
-    const p = E.flat(prof);
+    const p = flatFor(prof);
     const ev = E.evaluate(p);
-    const lev = E.levers(p);
+    let lev = E.levers(p);
+    if (ex.length) {
+      // Aucun levier sur une variable retirée
+      const ids = VARS.map((v) => v.id).filter((id) => !ex.includes(id));
+      const b = E.core(p), all = E.core(E.applyLevers(p, ids));
+      lev = { list: lev.list.filter((l) => !ex.includes(l.id)), all: { dLE: all.leTotal - b.leTotal, dHALE: all.haleTotal - b.haleTotal } };
+    }
     cache = { key, p, ev, lev, dom: null };
     return cache;
   }
@@ -424,5 +510,5 @@
   /* ---------- État partagé du simulateur (lu par Maintenant, Simuler et les feuilles) ---------- */
   const simState = { forId: null, values: null, open: { move: true, subst: true }, pendingPreset: null };
 
-  Object.assign(APP, { own, E, VARS, VAR, C, $, $$, esc, clamp, LOC, nf, U, toUi, fromUi, hIn, F0, F1, F2, f1, f0, sign, pct, todayKey, dayDiff, uid, deltaClass, fmtVal, I, icon, LOGO, Vault, Throttle, KEY, VKEY, FKEY, lsGet, lsSet, lsDel, store, active, makeExample, ctxFor, invalidate, lastCtx, toast, ROUTES, shell, currentRoute, render, hostTheme, applySettings, riskChip, organsFrom, avatarParams, mountAvatar, legendOrgans, simState });
+  Object.assign(APP, { own, E, VARS, VAR, C, $, $$, esc, clamp, LOC, nf, U, toUi, fromUi, hIn, F0, F1, F2, f1, f0, sign, pct, todayKey, dayDiff, uid, deltaClass, fmtVal, fmtUnit, fmtIn, unitsOf, unitKey, setUnit, dualOn, UNITS, excludedOf, isExcluded, flatFor, POP_HEIGHT, I, icon, LOGO, Vault, Throttle, KEY, VKEY, FKEY, lsGet, lsSet, lsDel, store, active, makeExample, ctxFor, invalidate, lastCtx, toast, ROUTES, shell, currentRoute, render, hostTheme, applySettings, riskChip, organsFrom, avatarParams, mountAvatar, legendOrgans, simState });
 })();

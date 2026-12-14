@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; manifest-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.anthropic.com https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Lifespan</title>
 <meta name="description" content="Simule ta vie : espérance de vie, années en bonne santé, risques et bonheur selon tes habitudes. Sources scientifiques et formules ouvertes.">
 <meta name="theme-color" content="#0a0a0b">
@@ -23,6 +23,10 @@
 <link rel="stylesheet" href="css/scene.css">
 <link rel="stylesheet" href="css/hero.css">
 <link rel="stylesheet" href="css/fx.css">
+<link rel="stylesheet" href="css/missions.css">
+<link rel="stylesheet" href="css/ai.css">
+<link rel="stylesheet" href="css/onboarding.css">
+<link rel="stylesheet" href="css/units.css">
 </head>
 <body>
 <div id="app" class="app"></div>
@@ -35,6 +39,11 @@
 <script src="js/i18n/en-scene.js"></script>
 <script src="js/i18n/en-hero.js"></script>
 <script src="js/i18n/en-fx.js"></script>
+<script src="js/i18n/en-countries.js"></script>
+<script src="js/i18n/en-units.js"></script>
+<script src="js/i18n/en-missions.js"></script>
+<script src="js/i18n/en-ai.js"></script>
+<script src="js/i18n/en-onboarding.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/sources.js"></script>
@@ -44,6 +53,7 @@
 <script src="js/charts.js"></script>
 <script src="js/avatar.js"></script>
 <script src="js/hero.js"></script>
+<script src="js/ai.js"></script>
 <script src="js/app/core.js"></script>
 <script src="js/app/gamify.js"></script>
 <script src="js/app/sheets.js"></script>
@@ -59,6 +69,9 @@
 <script src="js/app/scene.js"></script>
 <script src="js/app/hero-ui.js"></script>
 <script src="js/app/fx.js"></script>
+<script src="js/app/missions.js"></script>
+<script src="js/app/ai-ui.js"></script>
+<script src="js/app/onboarding.js"></script>
 <script src="js/app/main.js"></script>
 </body>
 </html>

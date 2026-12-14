@@ -45,10 +45,10 @@
     const level = w.level || (en ? 'Level' : 'Niveau'), rank = lcFirst(w.rank || (en ? 'rank' : 'rang'));
     const streak = lcFirst(w.streak || (en ? 'streak' : 'série')), habit = lcFirst(w.habit || (en ? 'habit' : 'habitude'));
     const days = en ? (st.streak === 1 ? 'day' : 'days') : (st.streak === 1 ? 'jour' : 'jours');
-    const habits = st.total > 1 ? habit + 's' : habit;
+    const habits = st.total > 1 ? (w.habits ? lcFirst(w.habits) : habit + 's') : habit;
     const hab = st.total
       ? st.done + '/' + st.total + ' ' + habits + (en ? ' today' : " aujourd'hui")
-      : (en ? 'no ' + habit + 's today' : 'aucune ' + habit + " aujourd'hui");
+      : (en ? 'no ' + (w.habits ? lcFirst(w.habits) : habit + 's') + ' today' : 'aucune ' + habit + " aujourd'hui");
     return level + ' ' + st.level + ' · ' + rank + ' ' + (rankName || '') + ' · ' + streak + ' ' + st.streak + ' ' + days + ' · ' + hab;
   }
 
@@ -450,7 +450,14 @@
   const deps = () => ({ levelOf: APP.levelOf, rankIdx: APP.rankIdx, streak: APP.streak, todayItems: APP.todayItems });
   const words = () => {
     const en = isEn();
-    return { level: APP.word('level', en ? 'Level' : 'Niveau'), rank: APP.word('rank', en ? 'rank' : 'rang'), streak: APP.word('streak', en ? 'streak' : 'série'), habit: APP.word('habit', en ? 'habit' : 'habitude') };
+    const raw = (k, fr, enW) => APP.word(k, en ? enW : fr);
+    const w = { level: raw('level', 'Niveau', 'Level'), rank: raw('rank', 'rang', 'rank'), streak: raw('streak', 'série', 'streak'), habit: raw('habit', 'habitude', 'habit') };
+    if (!en) return w;
+    // En anglais, les mots de l'univers passent par la traduction ; un mot propre à la personne (sans traduction) reste tel quel, sans « s » ajouté.
+    const hRaw = w.habit;
+    Object.keys(w).forEach((k) => { w[k] = T(w[k]); });
+    if (hRaw !== 'habit' && w.habit === hRaw) w.habits = hRaw;
+    return w;
   };
   const SPEED = { far: 4, mid: 11, ground: 24 }; // px/s, parallaxe douce
   const CHEER_MS = 1500, VICTORY_MS = 2500;

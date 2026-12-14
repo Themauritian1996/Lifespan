@@ -93,7 +93,7 @@
     };
     view.innerHTML = `
       <div class="page-head"><div><h1>Quêtes</h1><p class="sub">Crée tes propres quêtes, note ta journée, gagne de l'XP et débloque des badges. Chaque petite action compte.</p></div>
-        <div class="hero-head-actions"><span data-slot="quests-actions"></span><button class="btn primary sm" type="button" data-qnew>${icon('plus')} Nouvelle quête</button></div></div>
+        <div class="hero-head-actions"><span data-slot="quests-actions"></span><span data-slot="missions-actions"></span><button class="btn primary sm" type="button" data-qnew>${icon('plus')} Nouvelle quête</button></div></div>
       <div class="grid">
         <div class="tile c2 w4" style="align-items:center;text-align:center">
           ${rankCard(prof)}
@@ -127,7 +127,7 @@
         <div class="tile span-2 c6 w12">
           <div class="tile-head"><h2>Objectif santé</h2>${g ? `<span class="chip accent">${sign(goalGain)} ans à terme</span>` : ''}</div>
           ${g ? `<div class="xs muted">Échéance : ${new Date(g.deadline).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })} · ${Math.max(0, dayDiff(new Date(), g.deadline))} jours restants</div>
-            <div class="grid" style="margin-top:4px">${Object.entries(g.targets).map(([id, t]) => `<div class="span-2 c3 w6">${goalRow(prof, id, t)}</div>`).join('')}</div>
+            <div class="grid" style="margin-top:4px">${Object.entries(g.targets).filter(([id]) => !(APP.isExcluded && APP.isExcluded(prof, id))).map(([id, t]) => `<div class="span-2 c3 w6">${goalRow(prof, id, t)}</div>`).join('')}</div>
             <div class="row"><a class="btn sm" href="#sim">Ajuster dans le simulateur</a><button class="btn sm danger" type="button" id="goal-del">Supprimer l'objectif</button></div><div id="goal-confirm"></div>`
             : `<p class="small muted">Pas encore d'objectif. Ouvre le simulateur, change une ou plusieurs habitudes, puis « Définir comme objectif ».</p><a class="btn primary sm" href="#sim">Ouvrir le simulateur</a>`}
         </div>

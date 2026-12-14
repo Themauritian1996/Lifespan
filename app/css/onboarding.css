@@ -1,0 +1,12 @@
+/* Lifespan — styles onboarding. Jetons de couleur uniquement. */
+.onb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
+.onb-card { flex-direction: column; align-items: stretch; min-height: 44px; text-align: left; }
+.onb-mini { width: 100%; height: 76px; }
+.onb-mini .univ-fx i { width: 5px; height: 5px; }
+.onb-mini .univ-fx[data-fx='bubbles'] i { animation-name: univ-rise-s; }
+.onb-theme button, .onb-link, .onb-actions .btn { min-height: 44px; min-width: 44px; }
+.onb-link { text-decoration: underline; color: var(--text); }
+.onb-actions { gap: 10px; justify-content: flex-end; margin-top: 14px; }
+.onb-card:focus-visible, .onb-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .onb-mini::before, .onb-mini .univ-fx i { animation: none !important; } }
+:root[data-motion='reduce'] .onb-mini::before, :root[data-motion='reduce'] .onb-mini .univ-fx i { animation: none !important; }

@@ -52,6 +52,7 @@
       </div>
       <div data-slot="scene"></div>
       <div data-slot="habits-today"></div>
+      <div data-slot="ai-coach"></div>
       <div class="grid">
         <div class="tile avatar-tile span-2 c3 w4 r2">
           <canvas id="av-now" role="img" aria-label="Avatar : silhouette selon l'IMC, organes colorés selon les risques"></canvas>
@@ -180,6 +181,7 @@
     const isNew = !prof.goal || !prof.goal.targets || !Object.keys(prof.goal.targets).length;
     const dl = new Date(); dl.setMonth(dl.getMonth() + months);
     if (isNew) prof.goal = { created: new Date().toISOString(), deadline: dl.toISOString(), targets: {}, from: Object.assign({}, prof.values) };
+    Object.keys(targets).forEach((id) => { if (APP.isExcluded && APP.isExcluded(prof, id)) delete targets[id]; });
     Object.assign(prof.goal.targets, targets);
     if (targets.smoke === 'former') delete prof.goal.targets.quit_years;
     if (isNew) { addXP(prof, 50, 'Objectif fixé'); award(prof, 'goal_set'); } else toast('Ajouté à ton objectif');

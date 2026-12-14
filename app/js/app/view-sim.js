@@ -41,41 +41,109 @@
     { id: 'all', label: 'Tout optimiser', apply: (v, p) => { const q = E.applyLevers(p); LS.VARS.forEach((x) => { if (q[x.id] !== p[x.id]) v[x.id] = q[x.id]; }); if (v.smoke === 'former' && p.smoke === 'current') v.quit_years = 0; } }
   ];
 
+  // Arrondi sur la grille d'un pas (sans dérive des décimales)
+  const decOf = (st) => { const s = String(st); return s.includes('.') ? s.split('.')[1].length : 0; };
+  const snap = (x, st, how) => +((Math[how || 'round'](x / st + 1e-9 * (how === 'floor' ? 1 : how === 'ceil' ? -1 : 0)) * st).toFixed(decOf(st)));
+  // Interrupteur « Inclure » (44 px) : une variable retirée est calculée avec la moyenne de population
+  function includeHTML(id, label, on, pre, disabled) {
+    return `<label class="incl small" for="i-${pre}${id}"><span class="toggle"><input type="checkbox" id="i-${pre}${id}" data-include="${id}" ${on ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span></span></span>Inclure<span class="sr-only"> ${esc(label)}</span></label>`;
+  }
+  // Petit sélecteur d'unité à côté de la valeur
+  function unitSelHTML(id, label) {
+    const list = APP.unitsOf(id);
+    if (list.length < 2) return '';
+    const k = APP.unitKey(id);
+    return `<select class="unit-sel" data-unit-for="${id}" aria-label="Unité : ${esc(label)}">${list.map((u) => `<option value="${u.key}" ${u.key === k ? 'selected' : ''}>${esc(u.unit)}</option>`).join('')}</select>`;
+  }
+
   function ctlHTML(v, val, base, opts) {
     opts = opts || {};
     const p = opts.p || {};
     if (v.showIf && !v.showIf(Object.assign({}, p, opts.values || {}))) return '';
-    const changed = base !== undefined && val !== base;
+    const pre = opts.pre || '';
     const help = v.help ? `<div class="ctl-help">${esc(v.help)}</div>` : '';
+    const excluded = (opts.excluded || []).includes(v.id);
+    const included = !excluded && !(v.opt && val == null);
+    const incl = includeHTML(v.id, v.label, included, pre);
+    if (!included) {
+      return `<div class="ctl off" data-ctl="${v.id}"><div class="ctl-top"><span class="ctl-name">${esc(v.label)}</span><span class="ctl-val"><b data-out="${v.id}">non renseignée</b></span></div>
+        ${incl}<p class="xs muted">Retirée : le calcul utilise la moyenne de la population, sans levier ni objectif.</p>${help}</div>`;
+    }
+    const changed = base !== undefined && val !== base;
     if (v.kind === 'select') {
       return `<div class="ctl" data-ctl="${v.id}"><div class="ctl-top"><span class="ctl-name">${esc(v.label)}</span></div>
-        <div class="opt-btns" role="group" aria-label="${esc(v.label)}">${v.options.map((o) => `<button type="button" data-set="${v.id}" data-val='${JSON.stringify(o[0])}' aria-pressed="${o[0] === val}" class="${base !== undefined && o[0] === base ? 'base' : ''}">${esc(o[1])}</button>`).join('')}</div>${help}</div>`;
+        <div class="opt-btns" role="group" aria-label="${esc(v.label)}">${v.options.map((o) => `<button type="button" data-set="${v.id}" data-val='${JSON.stringify(o[0])}' aria-pressed="${o[0] === val}" class="${base !== undefined && o[0] === base ? 'base' : ''}">${esc(o[1])}</button>`).join('')}</div>${incl}${help}</div>`;
     }
     if (v.kind === 'bool') {
-      return `<div class="ctl" data-ctl="${v.id}"><div class="ctl-top"><label class="ctl-name" for="c-${opts.pre || ''}${v.id}">${esc(v.label)}</label><span class="toggle"><input type="checkbox" id="c-${opts.pre || ''}${v.id}" data-bool="${v.id}" ${val ? 'checked' : ''}><span></span></span></div>${help}</div>`;
+      return `<div class="ctl" data-ctl="${v.id}"><div class="ctl-top"><label class="ctl-name" for="c-${pre}${v.id}">${esc(v.label)}</label><span class="toggle"><input type="checkbox" id="c-${pre}${v.id}" data-bool="${v.id}" ${val ? 'checked' : ''}><span></span></span></div>${incl}${help}</div>`;
     }
-    const unknown = val == null;
-    const shown = unknown ? (v.def != null ? v.def : (v.min + v.max) / 2) : val;
-    const P = ((shown - v.min) / (v.max - v.min)) * 100;
+    const u = U(v.id), st = u ? u.step : v.step;
+    const P = ((val - v.min) / (v.max - v.min)) * 100;
     const bt = base != null && base !== undefined ? `<span class="base-tick" style="left:calc(11px + (100% - 22px) * ${(clamp(base, v.min, v.max) - v.min) / (v.max - v.min)})"></span>` : '';
     const tg = opts.target != null ? `<span class="target-tick" style="left:calc(11px + (100% - 22px) * ${(clamp(opts.target, v.min, v.max) - v.min) / (v.max - v.min)})" title="Cible"></span>` : '';
-    const dv = base != null && val != null && changed ? `<span class="delta ${deltaClass(val - base)}" style="color:var(--accent)">${val > base ? '+' : '−'}${nf(U(v.id) ? U(v.id).d : v.step < 0.1 ? 2 : v.step < 1 ? 1 : 0).format(Math.abs(toUi(v.id, val) - toUi(v.id, base)))}</span> ` : '';
-    return `<div class="ctl" data-ctl="${v.id}"><div class="ctl-top"><label class="ctl-name" for="c-${opts.pre || ''}${v.id}">${esc(v.label)}</label><span class="ctl-val">${dv}<b data-out="${v.id}">${esc(fmtVal(v, val, Object.assign({}, p, opts.values || {})))}</b></span></div>
-      <div class="range-wrap">${bt}${tg}<input type="range" id="c-${opts.pre || ''}${v.id}" data-range="${v.id}" min="${toUi(v.id, v.min)}" max="${toUi(v.id, v.max)}" step="${U(v.id) ? U(v.id).step : v.step}" value="${toUi(v.id, shown)}" style="--p:${P}%" class="${changed ? 'changed' : ''}" ${unknown ? 'disabled' : ''} aria-valuetext="${esc(fmtVal(v, val, p))}"></div>
-      ${v.opt ? `<label class="unknown small muted"><span class="toggle"><input type="checkbox" data-unknown="${v.id}" ${unknown ? 'checked' : ''}><span></span></span>Je ne connais pas cette valeur</label>` : ''}${help}</div>`;
+    const dv = base != null && val != null && changed ? `<span class="delta ${deltaClass(val - base)}" style="color:var(--accent)">${val > base ? '+' : '−'}${nf(u ? u.d : v.step < 0.1 ? 2 : v.step < 1 ? 1 : 0).format(Math.abs(toUi(v.id, val) - toUi(v.id, base)))}</span> ` : '';
+    const txt = fmtVal(v, val, Object.assign({}, p, opts.values || {}));
+    const rid = `c-${pre}${v.id}`;
+    return `<div class="ctl" data-ctl="${v.id}"><div class="ctl-top"><label class="ctl-name" for="${rid}">${esc(v.label)}</label><span class="ctl-val">${dv}<b data-out="${v.id}">${esc(txt)}</b>${unitSelHTML(v.id, v.label)}</span></div>
+      <div class="range-row"><button type="button" class="nudge" data-nudge="-1" data-for="${rid}"><span aria-hidden="true">−</span><span class="sr-only">Diminuer : ${esc(v.label)}</span></button>
+      <div class="range-wrap">${bt}${tg}<input type="range" id="${rid}" data-range="${v.id}" min="${snap(toUi(v.id, v.min), st, 'floor')}" max="${snap(toUi(v.id, v.max), st, 'ceil')}" step="${st}" value="${toUi(v.id, val)}" style="--p:${P}%" class="${changed ? 'changed' : ''}" aria-valuetext="${esc(txt)}"></div>
+      <button type="button" class="nudge" data-nudge="1" data-for="${rid}"><span aria-hidden="true">+</span><span class="sr-only">Augmenter : ${esc(v.label)}</span></button></div>
+      ${incl}${help}</div>`;
   }
+
+  // Boutons − et + : un pas de l'unité affichée, appui long = répétition ; déclenche 'input' puis 'change' sur la jauge.
+  function bindNudge(root) {
+    if (!root || root._nudge) return;
+    root._nudge = true;
+    let timer = null, fromPointer = false, target = null;
+    const stepOnce = (btn) => {
+      const r = root.querySelector('#' + btn.dataset.for);
+      if (!r || r.disabled) return null;
+      const st = parseFloat(r.step) || 1, min = parseFloat(r.min), max = parseFloat(r.max);
+      const nv = Math.min(max, Math.max(min, snap(parseFloat(r.value) + parseFloat(btn.dataset.nudge) * st, st)));
+      if (nv === parseFloat(r.value)) return r;
+      r.value = String(nv);
+      r.dispatchEvent(new Event('input', { bubbles: true }));
+      return r;
+    };
+    const stop = () => {
+      clearTimeout(timer); timer = null;
+      if (target) { const r = root.querySelector('#' + target.dataset.for); target = null; if (r) r.dispatchEvent(new Event('change', { bubbles: true })); }
+    };
+    root.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('[data-nudge]'); if (!b || e.button > 0) return;
+      e.preventDefault(); fromPointer = true; target = b;
+      stepOnce(b);
+      let delay = 420;
+      const rep = () => { if (!target) return; stepOnce(target); delay = Math.max(60, delay * 0.8); timer = setTimeout(rep, delay); };
+      timer = setTimeout(rep, delay);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => root.addEventListener(t, (e) => { if (target && (t !== 'pointerleave' || e.target === target)) stop(); }, true));
+    root.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-nudge]'); if (!b) return;
+      if (fromPointer) { fromPointer = false; return; }
+      // Clavier (Entrée / Espace) : un seul pas, puis le focus revient sur le bouton redessiné
+      const r = stepOnce(b);
+      if (r) { const id = b.dataset.for, dir = b.dataset.nudge; r.dispatchEvent(new Event('change', { bubbles: true })); const nb = root.querySelector(`[data-nudge="${dir}"][data-for="${id}"]`); if (nb) nb.focus(); }
+    });
+  }
+
+  // Valeur de départ quand une variable inconnue est incluse : défaut du modèle, sinon milieu de l'échelle (sur la grille du pas)
+  const defOf = (v) => (v.def != null ? v.def : +(Math.round(((v.min + v.max) / 2) / v.step) * v.step).toFixed(decOf(v.step)));
 
   function viewSim(view, prof) {
     ensureSim(prof);
-    const base = E.flat(prof);
     const c = ctxFor(prof);
+    const base = Object.assign({}, c.p); // variables retirées déjà remplacées par la moyenne de population
+    const exc = APP.excludedOf(prof);
+    const isOn = (id) => !exc.includes(id);
     if (simState.pendingPreset) { const pr = PRESETS.find((x) => x.id === simState.pendingPreset); if (pr) pr.apply(simState.values, base); simState.pendingPreset = null; }
     const goalT = (prof.goal && prof.goal.targets) || {};
     const domHTML = (d) => {
       const vars = VARS.filter((v) => v.dom === d.id);
-      const nChanged = vars.filter((v) => simState.values[v.id] !== prof.values[v.id]).length;
+      const nChanged = vars.filter((v) => isOn(v.id) && simState.values[v.id] !== prof.values[v.id]).length;
       return `<details class="dom" data-dom="${d.id}" ${simState.open[d.id] ? 'open' : ''}><summary><span class="t">${icon(d.icon)}${esc(d.label)}</span><span class="row">${nChanged ? `<span class="chip accent">${nChanged} modifiée${nChanged > 1 ? 's' : ''}</span>` : ''}${icon('chev', 'chev')}</span></summary>
-        <div class="ctl-list">${vars.map((v) => ctlHTML(v, simState.values[v.id], prof.values[v.id], { p: base, values: simState.values, target: typeof goalT[v.id] === 'number' ? goalT[v.id] : null })).join('')}</div></details>`;
+        <div class="ctl-list">${vars.map((v) => ctlHTML(v, simState.values[v.id], prof.values[v.id], { p: base, values: simState.values, excluded: exc, target: isOn(v.id) && typeof goalT[v.id] === 'number' ? goalT[v.id] : null })).join('')}</div></details>`;
     };
     view.innerHTML = `
       <div class="page-head"><div><h1>Simulateur</h1><p class="sub">Change une variable et regarde l'effet sur ta vie. Le trait gris marque ta valeur actuelle, le point rouge ta cible.</p></div>
@@ -107,7 +175,7 @@
     const baseSurv = E.survival(base).filter((o) => o.x <= 105).map((o) => ({ x: o.x, y: o.y * 100 }));
     let survTimer = null, raf = null;
 
-    function simProfile() { return Object.assign({}, base, simState.values); }
+    function simProfile() { const q = Object.assign({}, base, simState.values); exc.forEach((id) => { if (id in base) q[id] = base[id]; }); return q; }
     function update() {
       raf = null;
       const q = simProfile();
@@ -122,7 +190,7 @@
       set('stress', f0(ev.stress * 10), sign(d.stress, 0), deltaClass(-d.stress));
       const o = (k, t) => $$(`[data-o="${k}"]`).forEach((el) => (el.textContent = t));
       o('dle', sign(d.le)); o('dhale', sign(d.hale)); o('drisk', sign(d.risk));
-      const n = VARS.filter((v) => simState.values[v.id] !== prof.values[v.id]).length;
+      const n = VARS.filter((v) => isOn(v.id) && simState.values[v.id] !== prof.values[v.id]).length;
       o('nchg', n + ' changement' + (n > 1 ? 's' : ''));
       if (avB) avB.set(avatarParams(q, ev));
       clearTimeout(survTimer);
@@ -139,8 +207,10 @@
     const rerenderDom = (dom) => {
       const el = ctls.querySelector(`details[data-dom="${dom}"]`);
       if (!el) return;
+      const fid = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id : '';
       const tmp = document.createElement('div'); tmp.innerHTML = domHTML(LS.DOMAINS.find((d) => d.id === dom));
       el.replaceWith(tmp.firstElementChild);
+      if (fid) { const f = document.getElementById(fid); if (f) f.focus(); } // le clavier garde sa place
     };
     const markSim = () => { if (award(prof, 'first_sim')) store.save(); };
     ctls.addEventListener('input', (e) => {
@@ -155,9 +225,22 @@
       schedule();
     });
     ctls.addEventListener('change', (e) => {
-      const r = e.target.closest('[data-range]'), u = e.target.closest('[data-unknown]'), b = e.target.closest('[data-bool]');
+      const r = e.target.closest('[data-range]'), inc = e.target.closest('[data-include]'), b = e.target.closest('[data-bool]'), us = e.target.closest('[data-unit-for]');
       if (r) { markSim(); rerenderDom(VAR[r.dataset.range].dom); }
-      if (u) { const id = u.dataset.unknown, v = VAR[id]; simState.values[id] = u.checked ? null : (prof.values[id] != null ? prof.values[id] : v.def != null ? v.def : Math.round((v.min + v.max) / 2)); rerenderDom(v.dom); schedule(); }
+      if (us) { APP.setUnit(us.dataset.unitFor, us.value); rerenderDom(VAR[us.dataset.unitFor].dom); }
+      if (inc) {
+        // Inclure / retirer : enregistré dans le profil (prof.excluded), prof.values reste intact
+        const id = inc.dataset.include, v = VAR[id];
+        let list = APP.excludedOf(prof).filter((x) => x !== id);
+        if (inc.checked) { if (simState.values[id] == null && v.kind !== 'bool' && v.kind !== 'select') simState.values[id] = prof.values[id] != null ? prof.values[id] : defOf(v); }
+        else if (prof.values[id] != null) { list.push(id); simState.values[id] = prof.values[id]; }
+        else simState.values[id] = null;
+        if (list.length) prof.excluded = list; else delete prof.excluded;
+        store.save(); invalidate(); viewSim(view, prof);
+        const f = document.getElementById(inc.id); if (f) f.focus();
+        toast(inc.checked ? 'Variable incluse dans le calcul' : 'Variable retirée · moyenne de la population utilisée');
+        return;
+      }
       if (b) { simState.values[b.dataset.bool] = b.checked; markSim(); rerenderDom(VAR[b.dataset.bool].dom); schedule(); }
     });
     ctls.addEventListener('click', (e) => {
@@ -167,6 +250,7 @@
       if (id === 'smoke' && simState.values.smoke === 'former' && prof.values.smoke === 'current') simState.values.quit_years = 0;
       markSim(); rerenderDom(VAR[id].dom); schedule();
     });
+    bindNudge(ctls);
     ctls.addEventListener('toggle', (e) => { const d = e.target.closest('details[data-dom]'); if (d) simState.open[d.dataset.dom] = d.open; }, true);
     $('.presets').addEventListener('click', (e) => {
       const b = e.target.closest('[data-preset-sim]'); if (!b) return;
@@ -177,7 +261,7 @@
     $('#sim-deadline').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b) return; simState.months = +b.dataset.m; $$('#sim-deadline button').forEach((x) => x.setAttribute('aria-pressed', x === b)); });
     $('#sim-goal').addEventListener('click', () => {
       const t = {};
-      VARS.forEach((v) => { if (simState.values[v.id] !== prof.values[v.id] && v.id !== 'quit_years') t[v.id] = simState.values[v.id]; });
+      VARS.forEach((v) => { if (isOn(v.id) && simState.values[v.id] !== prof.values[v.id] && v.id !== 'quit_years') t[v.id] = simState.values[v.id]; });
       if (!Object.keys(t).length) { toast('Change au moins une variable pour créer un objectif'); return; }
       if (prof.goal) prof.goal = null;
       addGoalTargets(prof, t, simState.months || 6);
@@ -187,5 +271,5 @@
   }
 
   APP.views.sim = viewSim;
-  Object.assign(APP, { ensureSim, PRESETS, ctlHTML, viewSim });
+  Object.assign(APP, { ensureSim, PRESETS, ctlHTML, viewSim, bindNudge, defOf, snapStep: snap, includeHTML, unitSelHTML });
 })();

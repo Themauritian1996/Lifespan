@@ -65,7 +65,24 @@
     const wk = weekKey(now || new Date()), m = weekMetrics(prof, wk), claimed = (((prof.game || {}).weeks || {})[wk] || {}).claimed || {};
     return { wk, list: pickChallenges(wk, prof.id).map((c) => Object.assign({ cur: Math.min(c.target, m[c.id] || 0), raw: m[c.id] || 0, claimed: !!claimed[c.id] }, c)) };
   }
-  LS.habitsLogic = { dk, weekKey, hash, comboMult, perfectRun, keyStreak, pickChallenges, weekMetrics, challengeState, POOL, REWARD };
+  // XP des missions : montant réellement versé gardé par jour et par clé (game.mxp[jour][clé]),
+  // retiré à l'identique au décochage ; plafond de MISSION_XP_CAP par jour, tous changements confondus.
+  const MISSION_XP_CAP = 200;
+  const plain = (o) => o != null && typeof o === 'object' && !Array.isArray(o);
+  function missionXp(g, day, key, xp, checking) {
+    if (!plain(g.mxp)) g.mxp = {};
+    const rec = Object.prototype.hasOwnProperty.call(g.mxp, day) && plain(g.mxp[day]) ? g.mxp[day] : (g.mxp[day] = {});
+    const has = Object.prototype.hasOwnProperty.call(rec, key);
+    const val = (x) => (typeof x === 'number' && isFinite(x) && x > 0 ? x : 0);
+    if (!checking) { const n = has ? val(rec[key]) : 0; if (has) delete rec[key]; return -n; }
+    if (has) return 0; // déjà payée aujourd'hui
+    const used = Object.keys(rec).reduce((s, x) => s + val(rec[x]), 0);
+    const give = Math.max(0, Math.min(Math.round(val(xp)), MISSION_XP_CAP - used));
+    rec[key] = give;
+    Object.keys(g.mxp).sort().slice(0, -14).forEach((x) => delete g.mxp[x]);
+    return give;
+  }
+  LS.habitsLogic = { missionXp, MISSION_XP_CAP, dk, weekKey, hash, comboMult, perfectRun, keyStreak, pickChallenges, weekMetrics, challengeState, POOL, REWARD };
 
   if (!APP.slot) return; // contexte de test sans interface
 
@@ -94,6 +111,13 @@
     });
     (prof.quests || []).filter((q) => APP.qDue(q, now)).forEach((q) => {
       items.push({ type: 'quest', key: 'q:' + q.id, q, label: q.title, xp: q.xp || 15, done: APP.qDone(q, now), streak: APP.qStreak(q) });
+    });
+    // Missions du jour (missions.js) : clé 'm:' + id, cochées dans game.days comme les leviers
+    let ms = [];
+    try { ms = APP.missions && APP.missions.today ? APP.missions.today(prof, now) : []; } catch (e) { ms = []; console.error('habits missions', e); }
+    const doneToday = g.days[APP.todayKey()] || [];
+    ms.forEach((m) => {
+      items.push({ type: 'mission', key: m.key, m, label: m.label, xp: m.xp, done: doneToday.includes(m.key), streak: keyStreak(g.days, m.key, now) });
     });
     return items;
   }
@@ -128,6 +152,23 @@
       APP.burst(el);
       APP.emit('habit-done', { prof, id: key, day: k });
       APP.emit('quest-done', { prof, quest: { id: q.id, daily: true } });
+    }
+    settleCombo(prof); checkWeekly(prof); APP.checkBadges(prof);
+  }
+  // Bascule d'une mission du jour (objectif issu des leviers ou mission perso)
+  function toggleMission(prof, m, el) {
+    const g = G(prof), k = APP.todayKey(), list = g.days[k] || (g.days[k] = []);
+    if (list.includes(m.key)) {
+      g.days[k] = list.filter((x) => x !== m.key);
+      const back = missionXp(g, k, m.key, 0, false);
+      if (back) APP.addXP(prof, back);
+    } else {
+      list.push(m.key);
+      const got = missionXp(g, k, m.key, m.xp, true);
+      if (got > 0) APP.addXP(prof, got, w('quest', 'Mission') + ' · ' + m.title);
+      APP.burst(el);
+      APP.emit('habit-done', { prof, id: m.key, day: k });
+      APP.emit('quest-done', { prof, quest: { id: m.key, mission: true } });
     }
     settleCombo(prof); checkWeekly(prof); APP.checkBadges(prof);
   }
@@ -187,12 +228,14 @@
         <span class="gm-chk" aria-hidden="true">${i.done ? APP.icon('check') : ''}</span><span class="gm-lab">${esc(i.label)}</span>
         <span class="gm-meta">${i.streak ? `<span class="gm-st" title="${esc(w('streak', 'Série'))}">${esc(w('streak', 'Série'))} ${i.streak} j</span>` : ''}<span class="gm-xp">+${i.xp}</span></span></button>`).join('')}</div>
       <div class="gm-foot"><div class="meter accent" role="progressbar" aria-label="Progression du jour" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
-        <span class="chip ${cb.allDone ? 'accent' : ''} gm-combo">Combo ×${fmtMult(cb.mult)}${cb.run ? ' · ' + cb.run + ' ' + (cb.run > 1 ? wp('perfect_day', 'journée parfaite', 'journées parfaites') : w('perfect_day', 'journée parfaite')) : ''}</span></div>
+        <span class="chip ${cb.allDone ? 'accent' : ''} gm-combo">Combo ×${fmtMult(cb.mult)}${cb.run ? ' · ' + cb.run + ' ' + (cb.run > 1 ? wp('perfect_day', 'journée parfaite', 'journées parfaites') : w('perfect_day', 'journée parfaite')) : ''}</span>
+        ${APP.missions ? '<button type="button" class="btn sm ghost ms-link" data-ms-link>Mes missions</button>' : ''}</div>
     </section>`;
+    const ml = el.querySelector('[data-ms-link]'); if (ml) ml.addEventListener('click', () => APP.missions.open(prof));
     if (focusKey) { const b = el.querySelector('[data-k="' + focusKey.replace(/"/g, '') + '"]'); if (b) { b.focus({ preventScroll: true }); if (focusKey === lastPop) b.classList.add('pop'); } focusKey = null; }
     el.querySelectorAll('[data-hb]').forEach((b) => b.addEventListener('click', () => {
       const it = items[+b.dataset.hb]; if (!it) return;
-      if (it.type === 'lever') toggleDaily(prof, it.q, b); else toggleQuest(prof, it.q, b);
+      if (it.type === 'lever') toggleDaily(prof, it.q, b); else if (it.type === 'mission') toggleMission(prof, it.m, b); else toggleQuest(prof, it.q, b);
       lastPop = it.done ? null : it.key; focusKey = it.key;
       store.save(); drawToday(el, prof);
     }));
@@ -212,5 +255,5 @@
   });
   APP.on('checkin', ({ prof }) => { try { checkWeekly(prof); } catch (e) { console.error('habits', e); } });
 
-  Object.assign(APP, { leverDone, toggleDaily, checkWeekly, weeklyHtml, challengeState, todayItems });
+  Object.assign(APP, { leverDone, toggleDaily, toggleMission, checkWeekly, weeklyHtml, challengeState, todayItems });
 })();
