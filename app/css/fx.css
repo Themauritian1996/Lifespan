@@ -1,1 +1,21 @@
-/* Lifespan — styles des effets. Jetons de couleur uniquement. */
+/* Lifespan — styles des effets. Jetons de couleur uniquement. Aucun mouvement en animations réduites. */
+.fx-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 95; }
+.fx-float { position: fixed; z-index: 96; transform: translate(-50%, 0); pointer-events: none; font-family: var(--f-num, inherit); font-weight: 700; font-size: 1rem; color: var(--accent); text-shadow: 0 1px 6px var(--bg); animation: fx-float 0.95s ease-out forwards; }
+.fx-combo { position: fixed; z-index: 97; left: 50%; top: 22%; transform: translate(-50%, 0); pointer-events: none; padding: 8px 18px; border-radius: 999px; background: var(--accent); color: var(--accent-ink, #111); font-family: var(--f-num, inherit); font-weight: 800; font-size: 1.25rem; box-shadow: 0 0 24px var(--accent-soft, transparent); animation: fx-combo 1.4s cubic-bezier(.2,.8,.3,1) forwards; }
+.fx-level { position: fixed; inset: 0; z-index: 98; display: grid; place-items: center; cursor: pointer; background: rgba(0, 0, 0, 0.55); animation: fx-fade 0.25s ease-out; }
+.fx-level.out { opacity: 0; transition: opacity 0.25s; }
+.fx-rays { position: absolute; width: 160vmax; height: 160vmax; left: 50%; top: 50%; margin: -80vmax 0 0 -80vmax; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, var(--accent-soft, rgba(255,255,255,.18)) 0deg 8deg, transparent 8deg 24deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0, transparent 45%); mask-image: radial-gradient(circle, #000 0, transparent 45%);
+  animation: fx-rays 2.3s linear forwards; }
+.fx-level-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 24px 36px; border-radius: 18px; background: var(--surface, #181818); border: 2px solid var(--accent); color: var(--text); text-align: center; animation: fx-pop 0.6s cubic-bezier(.2,1.4,.4,1) both; }
+.fx-level-k { font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.fx-level-n { font-family: var(--f-num, inherit); font-weight: 800; font-size: 4rem; line-height: 1; color: var(--accent); }
+.fx-level-r { font-size: 1.15rem; font-weight: 600; }
+@keyframes fx-float { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -48px); } }
+@keyframes fx-combo { 0% { opacity: 0; transform: translate(-50%, 0) scale(0.5); } 25% { opacity: 1; transform: translate(-50%, 0) scale(1.35); filter: brightness(1.4); } 45% { transform: translate(-50%, 0) scale(1); filter: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -20px) scale(1); } }
+@keyframes fx-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fx-rays { from { transform: rotate(0deg) scale(0.6); } to { transform: rotate(40deg) scale(1.1); } }
+@keyframes fx-pop { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fx-canvas, .fx-float, .fx-combo, .fx-level { display: none !important; } }
+:root[data-motion='reduce'] .fx-canvas, :root[data-motion='reduce'] .fx-float, :root[data-motion='reduce'] .fx-combo, :root[data-motion='reduce'] .fx-level { display: none !important; }
