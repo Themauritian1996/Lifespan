@@ -41,7 +41,7 @@ test('expose l\'API pure', () => {
 test('données envoyées : liste blanche, aucune donnée personnelle', () => {
   const d = dataOf(), s = JSON.stringify(d);
   for (const bad of ['Alice', 'Dupont', 'alice@example.com', 'p-secret-id-42', 'uid-xyz', '1985', 'note privée']) assert.ok(!s.includes(bad), 'fuite : ' + bad);
-  assert.deepEqual(Object.keys(d).sort(), ['age', 'country', 'excluded', 'goals', 'levers', 'missions', 'results', 'sex', 'values', 'week']);
+  assert.deepEqual(Object.keys(d).sort(), ['age', 'country', 'excluded', 'goals', 'levers', 'missions', 'ownMissions', 'results', 'sex', 'values', 'week']);
   assert.ok(Number.isInteger(d.age) && d.age >= 40 && d.age <= 42);
   assert.equal(d.sex, 'F'); assert.equal(d.country, 'FR');
   assert.deepEqual(J(d.week), { missionsPlanned: 10, missionsDone: 7, successRate: 70 });
@@ -59,8 +59,8 @@ test('données envoyées : liste blanche, aucune donnée personnelle', () => {
 
 test('bilan de la semaine : missions prévues et cochées sur 7 jours', () => {
   const now = new Date('2026-06-10T12:00:00');
-  const w = AI.weekStats(() => [{ key: 'm:a' }, { key: 'm:b' }], (k) => (k === '2026-06-10' || k === '2026-06-08' ? ['m:a'] : []), now);
-  assert.deepEqual(J(w), { planned: 14, done: 2 });
+  const w = AI.weekStats(() => [{ key: 'm:a', from: 'user' }, { key: 'm:b', from: 'app' }], (k) => (k === '2026-06-10' || k === '2026-06-08' ? ['m:a'] : k === '2026-06-09' ? ['m:b'] : []), now);
+  assert.deepEqual(J(w), { planned: 14, done: 3, ownPlanned: 7, ownDone: 2 });
 });
 
 test('requête Anthropic : en-têtes, corps, accès direct navigateur', () => {
@@ -245,7 +245,7 @@ test('réglages de l\'appareil : désactivé par défaut, clé à part, jamais d
   const s0 = AI.load();
   assert.equal(s0.on, false); assert.equal(s0.provider, 'anthropic');
   assert.equal(s0.models.anthropic, 'claude-haiku-5-5'); assert.equal(s0.models.google, 'gemini-flash-latest');
-  assert.equal(s0.consent, 0);
+  assert.deepEqual(J(s0.consent), { anthropic: 0, google: 0 });
   AI.update({ on: true, provider: 'google' });
   AI.setKeyEntry('google', { plain: KEY });
   assert.equal(AI.load().keys.google.plain, KEY);
@@ -258,7 +258,7 @@ test('réglages de l\'appareil : désactivé par défaut, clé à part, jamais d
   // valeurs bizarres → réglages propres
   store['lifespan-ai'] = '{"on":"yes","provider":"evil","models":{"google":"../x"},"consent":99,"keys":{"google":{"plain":"a b"}},"__proto__":{"x":1}}';
   const s = AI.load();
-  assert.equal(s.on, false); assert.equal(s.provider, 'anthropic'); assert.equal(s.models.google, 'gemini-flash-latest'); assert.equal(s.consent, 0); assert.equal(s.keys.google, null);
+  assert.equal(s.on, false); assert.equal(s.provider, 'anthropic'); assert.equal(s.models.google, 'gemini-flash-latest'); assert.deepEqual(J(s.consent), { anthropic: 0, google: 0 }); assert.equal(s.keys.google, null);
   store['lifespan-ai'] = 'pas du json';
   assert.equal(AI.load().on, false);
   AI.wipe();
@@ -272,4 +272,76 @@ test('la synchronisation et l\'export ne lisent pas la clé IA', () => {
     assert.ok(!/\beval\(|new Function|onclick=/.test(src), f);
     assert.ok(!/store\.data\.[a-z]*\s*=|prof\.(?:aiKey|apiKey)/.test(src), f + ' : rien dans le profil');
   }
+});
+
+test('missions perso : jamais de titre envoyé, seulement leur nombre et leur réussite', () => {
+  const p = prof();
+  const flat = LS.engine.flat(p);
+  const d = AI.buildData({ prof: p, ev: LS.engine.evaluate(flat), lev: LS.engine.levers(flat), now: new Date('2026-06-10T12:00:00'),
+    missions: [
+      { id: 'm:1', title: 'Appeler Maman Josiane', amount: null, unit: null, days: [0], xp: 10, from: 'user' },
+      { id: 'm:2', title: 'Rendez-vous chez Dr Martin', days: [1], xp: 10 },
+      { id: 'g:mvpa', title: "45 min d'activité aujourd'hui", amount: 45, unit: 'min', days: [0, 1, 2, 3, 4, 5, 6], xp: 20, from: 'app' },
+      { id: 'a:1', title: 'Marcher 25 min', amount: 25, unit: 'min', days: [0, 2], xp: 15, from: 'ai' }
+    ],
+    week: { planned: 20, done: 12, ownPlanned: 4, ownDone: 3 } });
+  const s = JSON.stringify(d);
+  for (const bad of ['Josiane', 'Maman', 'Martin', 'Rendez-vous']) assert.ok(!s.includes(bad), 'fuite : ' + bad);
+  assert.deepEqual(d.missions.map((m) => m.title), ["45 min d'activité aujourd'hui", 'Marcher 25 min']);
+  assert.deepEqual(J(d.ownMissions), { count: 2, planned: 4, done: 3, successRate: 75 });
+  // le message envoyé (aperçu exact) ne les contient pas non plus
+  const pr = AI.buildPrompt('week', d, {});
+  assert.ok(!pr.user.includes('Josiane') && !pr.user.includes('Martin'));
+  const none = AI.buildData({ prof: p, missions: [], week: {} });
+  assert.deepEqual(J(none.ownMissions), { count: 0, planned: 0, done: 0, successRate: null });
+});
+
+test("accord donné fournisseur par fournisseur (changer de fournisseur redemande l'aperçu)", () => {
+  AI.wipe();
+  let s = AI.setConsent('anthropic', true);
+  assert.equal(AI.hasConsent(s, 'anthropic'), true);
+  assert.equal(AI.hasConsent(s, 'google'), false, 'accord Anthropic ≠ accord Google');
+  s = AI.update({ provider: 'google' });
+  assert.equal(AI.hasConsent(s, s.provider), false);
+  s = AI.setConsent('google', true); s = AI.setConsent('anthropic', false);
+  assert.equal(AI.hasConsent(s, 'google'), true); assert.equal(AI.hasConsent(s, 'anthropic'), false);
+  assert.equal(AI.hasConsent(AI.setConsent('openai', true), 'openai'), false);
+  // ancien accord global (nombre) : pas repris, redemandé
+  store['lifespan-ai'] = JSON.stringify({ on: true, consent: 1 });
+  s = AI.load();
+  assert.equal(AI.hasConsent(s, 'anthropic'), false); assert.equal(AI.hasConsent(s, 'google'), false);
+  store['lifespan-ai'] = JSON.stringify({ consent: { anthropic: 1, google: true, __proto__x: 1 } });
+  s = AI.load();
+  assert.equal(AI.hasConsent(s, 'anthropic'), true); assert.equal(AI.hasConsent(s, 'google'), false);
+  AI.wipe();
+});
+
+test('une seule demande à la fois : un double clic ne lance pas deux envois', async () => {
+  const g = AI.gate();
+  const t1 = g.enter();
+  assert.ok(t1); assert.equal(g.busy(), true);
+  assert.equal(g.enter(), 0, 'deuxième clic ignoré');
+  g.leave(); // Annuler : libère
+  const t2 = g.enter();
+  assert.ok(t2 && t2 !== t1);
+  g.leave(t1); // fin tardive de l'ancienne demande : ne libère pas la nouvelle
+  assert.equal(g.busy(), true);
+  g.leave(t2);
+  assert.equal(g.busy(), false);
+  // simulation : deux clics rapides → un seul appel fetch
+  const gg = AI.gate(); let calls = 0;
+  const fetchStub = async () => { calls++; await new Promise((r) => setTimeout(r, 20)); return res(200, { content: [{ type: 'text', text: 'ok' }] }); };
+  const click = async () => { const t = gg.enter(); if (!t) return null; try { return await AI.ask({ provider: 'anthropic', model: 'claude-haiku-5-5', key: KEY, kind: 'today', data: {}, fetch: fetchStub }); } finally { gg.leave(t); } };
+  const [a, b] = await Promise.all([click(), click()]);
+  assert.equal(calls, 1); assert.ok(a && a.ok); assert.equal(b, null);
+});
+
+test("l'interface utilise l'accord par fournisseur et le verrou d'envoi", () => {
+  const src = readApp('app/ai-ui.js');
+  assert.ok(!/s\.consent\s*!==|consent: AI\.CONSENT_V|update\(\{ consent/.test(src), "plus d'accord global");
+  assert.match(src, /AI\.hasConsent\(s, s\.provider\)/);
+  assert.match(src, /flight\.enter\(\)/);
+  // l'état « chargement » est posé avant le premier await de send()
+  const body = src.slice(src.indexOf('async function send('));
+  assert.ok(body.indexOf("st.view = 'loading'") < body.indexOf('await '), 'chargement avant le premier await');
 });

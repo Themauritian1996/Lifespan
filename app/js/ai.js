@@ -38,7 +38,7 @@
   /* ---------- Réglages de l'appareil (jamais synchronisés, jamais exportés) ---------- */
   const SKEY = 'lifespan-ai';
   const CONSENT_V = 1; // à augmenter si la liste des données envoyées change : le consentement est redemandé
-  function blank() { return { v: 1, on: false, provider: 'anthropic', models: { anthropic: defaultModel('anthropic'), google: defaultModel('google') }, consent: 0, keys: { anthropic: null, google: null } }; }
+  function blank() { return { v: 1, on: false, provider: 'anthropic', models: { anthropic: defaultModel('anthropic'), google: defaultModel('google') }, consent: { anthropic: 0, google: 0 }, keys: { anthropic: null, google: null } }; }
   function normKey(k) {
     if (!k || typeof k !== 'object') return null;
     if (k.enc === true && typeof k.iv === 'string' && typeof k.ct === 'string' && k.iv.length < 100 && k.ct.length < 2000) return { enc: true, iv: k.iv, ct: k.ct };
@@ -53,9 +53,18 @@
     PROVIDER_IDS.forEach((p) => {
       if (own(raw.models, p) && validModel(raw.models[p])) s.models[p] = raw.models[p];
       if (own(raw.keys, p)) s.keys[p] = normKey(raw.keys[p]);
+      // Accord donné fournisseur par fournisseur (l'ancien accord global n'est pas repris : il sera redemandé)
+      if (own(raw.consent, p) && raw.consent[p] === CONSENT_V) s.consent[p] = CONSENT_V;
     });
-    s.consent = raw.consent === CONSENT_V ? CONSENT_V : 0;
     return s;
+  }
+  const hasConsent = (s, p) => !!(s && s.consent && validProvider(p) && s.consent[p] === CONSENT_V);
+  function setConsent(p, yes) { if (!validProvider(p)) return load(); const s = load(); s.consent[p] = yes ? CONSENT_V : 0; save(s); return load(); }
+  // Une seule demande à la fois (double clic = une seule facturation)
+  // enter() → jeton (0 si une demande est déjà en cours) ; leave(jeton) ne libère que sa propre demande ; leave() force la libération (Annuler).
+  function gate() {
+    let cur = 0, n = 0;
+    return { busy: () => cur !== 0, enter() { if (cur) return 0; cur = ++n; return cur; }, leave(t) { if (t === undefined || t === cur) cur = 0; } };
   }
   const lsGet = () => { try { return root.localStorage ? root.localStorage.getItem(SKEY) : null; } catch (e) { return null; } };
   const lsSet = (v) => { try { if (root.localStorage) root.localStorage.setItem(SKEY, v); return true; } catch (e) { return false; } };
@@ -103,16 +112,22 @@
       const v = VAR[id];
       return { variable: tr(v.label), now: valueOf(v, vals[id]), target: valueOf(v, tg[id]), unit: unitOf(v) };
     }).filter((g) => g.target !== null);
-    const missions = (Array.isArray(o.missions) ? o.missions : []).slice(0, 20).map((m) => ({
+    // Missions créées à la main (texte libre, peut contenir un nom) : seulement leur nombre et leur réussite.
+    // Titres envoyés seulement pour les missions proposées par l'app ou par l'IA.
+    const allMs = Array.isArray(o.missions) ? o.missions : [];
+    const isOwn = (m) => !m || (m.from !== 'app' && m.from !== 'ai');
+    const missions = allMs.filter((m) => !isOwn(m)).slice(0, 20).map((m) => ({
       title: String(m.title || '').slice(0, 80), amount: isNum(m.amount) ? m.amount : null, unit: typeof m.unit === 'string' ? m.unit.slice(0, 20) : null,
       days: Array.isArray(m.days) ? m.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : []
     }));
     const w = o.week || {}, planned = isNum(w.planned) ? Math.max(0, Math.round(w.planned)) : 0, done = isNum(w.done) ? Math.max(0, Math.min(planned, Math.round(w.done))) : 0;
+    const up = isNum(w.ownPlanned) ? Math.max(0, Math.round(w.ownPlanned)) : 0, ud = isNum(w.ownDone) ? Math.max(0, Math.min(up, Math.round(w.ownDone))) : 0;
+    const ownMissions = { count: allMs.filter(isOwn).length, planned: up, done: ud, successRate: up ? Math.round((ud / up) * 100) : null };
     const ev = o.ev || {};
     return {
       age, sex: prof.sex === 'F' ? 'F' : 'M', country: typeof prof.country === 'string' && /^[A-Z]{2,3}$/.test(prof.country) ? prof.country : null,
       results: { lifeExpectancy: isNum(ev.leTotal) ? r1(ev.leTotal) : null, healthyLifeExpectancy: isNum(ev.haleTotal) ? r1(ev.haleTotal) : null, riskAge: isNum(ev.riskAge) ? r1(ev.riskAge) : null },
-      values, excluded: excluded.map((id) => tr(VAR[id].label)), levers, goals, missions,
+      values, excluded: excluded.map((id) => tr(VAR[id].label)), levers, goals, missions, ownMissions,
       week: { missionsPlanned: planned, missionsDone: done, successRate: planned ? Math.round((done / planned) * 100) : null }
     };
   }
@@ -120,14 +135,16 @@
   // todayOf(date) → missions prévues ce jour-là (avec .key) ; doneOn(dk) → clés cochées ce jour-là.
   function weekStats(todayOf, doneOn, now) {
     const end = now ? new Date(now) : new Date();
-    let planned = 0, done = 0;
+    let planned = 0, done = 0, ownPlanned = 0, ownDone = 0;
+    const own2 = (m) => m.from !== 'app' && m.from !== 'ai';
     for (let i = 0; i < 7; i++) {
       const d = new Date(end); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i);
       let list = [], ok = [];
       try { list = todayOf(d) || []; ok = doneOn(dkey(d)) || []; } catch (e) { list = []; }
       planned += list.length; done += list.filter((m) => ok.includes(m.key)).length;
+      ownPlanned += list.filter(own2).length; ownDone += list.filter((m) => own2(m) && ok.includes(m.key)).length;
     }
-    return { planned, done };
+    return { planned, done, ownPlanned, ownDone };
   }
 
   /* ---------- Sources (questions sur la bibliographie) ---------- */
@@ -389,7 +406,7 @@
   LS.AI = {
     PROVIDERS, PROVIDER_IDS, KINDS, CONSENT_V, SKEY, MAX_TEXT, MAX_QUESTION, MAX_MISSIONS, TIMEOUT_MS, ANTHROPIC_VERSION,
     validProvider, validModel, cleanKey, defaultModel,
-    blank, normalize, load, save, update, setKeyEntry, clearKey, wipe,
+    blank, normalize, load, save, update, hasConsent, setConsent, gate, setKeyEntry, clearKey, wipe,
     buildData, weekStats, pickSources, buildPrompt, buildRequest, buildTestRequest,
     parseResponse, errorOf, errorText, ask, testKey, parseMissions, validMission, extractJSON, blocks
   };
