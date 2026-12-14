@@ -93,22 +93,25 @@
     };
     view.innerHTML = `
       <div class="page-head"><div><h1>Quêtes</h1><p class="sub">Crée tes propres quêtes, note ta journée, gagne de l'XP et débloque des badges. Chaque petite action compte.</p></div>
-        <div class="hero-head-actions"><span data-slot="quests-actions"></span><span data-slot="missions-actions"></span><button class="btn primary sm" type="button" data-qnew>${icon('plus')} Nouvelle quête</button></div></div>
+        <div class="hero-head-actions actions"><span data-slot="quests-actions"></span><span data-slot="missions-actions"></span><button class="btn primary" type="button" data-qnew>${icon('plus')} Nouvelle quête</button></div></div>
       <div class="grid">
-        <div class="tile c2 w4" style="align-items:center;text-align:center">
-          ${rankCard(prof)}
-          <div class="ring-wrap" style="max-width:180px">${C.ring(into / need, { color: 'var(--accent)' })}<div class="ring-center"><span class="label">${esc(W('level', 'Niveau'))}</span><span class="big l">${lvl}</span><span class="xs muted">${f0(into)} / ${f0(need)} ${esc(W('xp', 'XP'))}</span></div></div>
-          <div class="row" style="justify-content:center"><span class="chip accent">${st} jour${st > 1 ? 's' : ''} de suite</span><span class="chip">${Object.keys(prof.badges).length} badge${Object.keys(prof.badges).length > 1 ? 's' : ''}</span></div>
-          <div style="width:100%"><div class="row between"><span class="label">Cette semaine</span><span class="mono xs">${f0(wkTot)} XP</span></div>
+        <div class="tile q-hero c6 w5">
+          <div class="q-hero-top">
+            <div class="q-ring"><div class="ring-wrap" data-fill="${Math.round((into / need) * 100)}">${C.ring(into / need, { color: 'var(--accent)' })}<div class="ring-center"><span class="big l" data-count="${lvl}">${lvl}</span></div></div>
+              <div class="q-ring-cap"><span class="label">${esc(W('level', 'Niveau'))}</span><span class="xs muted">${f0(into)} / ${f0(need)} ${esc(W('xp', 'XP'))}</span></div></div>
+            ${rankCard(prof)}
+          </div>
+          <div class="row q-chips"><span class="chip accent">${st} jour${st > 1 ? 's' : ''} de suite</span><span class="chip">${Object.keys(prof.badges).length} badge${Object.keys(prof.badges).length > 1 ? 's' : ''}</span></div>
+          <div class="q-week"><div class="row between"><span class="label">Cette semaine</span><span class="mono xs"><span data-count="${wkTot}">${f0(wkTot)}</span> XP</span></div>
             <div role="img" aria-label="${esc('XP par jour : ' + wk.map((w, i) => DOW_LONG[i] + ' ' + w.xp).join(', '))}" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:64px;margin-top:8px">${wk.map((w) => `<div title="${w.xp} XP" style="height:${Math.max(4, (w.xp / wkMax) * 56)}px;border-radius:6px;background:${w.today ? 'var(--accent)' : w.xp ? 'var(--text)' : 'var(--surface-3)'};opacity:${w.xp || w.today ? 1 : 0.8}"></div>`).join('')}</div>
             <div aria-hidden="true" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:4px">${DOW.map((d) => `<span class="xs muted" style="text-align:center">${d}</span>`).join('')}</div></div>
         </div>
-        <div class="tile c4 w8">
+        <div class="tile q-list c6 w7">
           <div class="tile-head"><h2>Mes quêtes du jour</h2><span class="label">${nDone} / ${dueNow.length} faites</span></div>
-          ${dueNow.length ? `<div class="meter accent"><i style="width:${dueNow.length ? (nDone / dueNow.length) * 100 : 0}%"></i></div><div>${dueNow.map(qRow).join('')}</div>`
+          ${dueNow.length ? `<div class="meter accent" data-fill="${dueNow.length ? Math.round((nDone / dueNow.length) * 100) : 0}"><i style="width:${dueNow.length ? (nDone / dueNow.length) * 100 : 0}%"></i></div><div>${dueNow.map(qRow).join('')}</div>`
             : `<p class="small muted">Aucune quête prévue aujourd'hui. Crée ta première quête : une habitude à répéter chaque jour, certains jours ou quelques fois par semaine.</p>`}
           ${later.length ? `<details><summary class="small muted" style="cursor:pointer">Autres quêtes (${later.length}) : pas prévues aujourd'hui ou quota atteint</summary><div>${later.map(qRow).join('')}</div></details>` : ''}
-          <div class="row"><button class="btn sm" type="button" data-qnew>${icon('plus')} Créer une quête</button><button class="btn sm ghost" type="button" data-open="profiles" data-tab="rem">Régler mes rappels</button></div>
+          <div class="actions"><button class="btn" type="button" data-qnew>${icon('plus')} Créer une quête</button><button class="btn ghost" type="button" data-open="profiles" data-tab="rem">Régler mes rappels</button></div>
         </div>
         <form class="tile span-2 c6 w7" id="checkin" autocomplete="off">
           <div class="tile-head"><h2>Check-in du jour</h2><span class="label">${now.toLocaleDateString(LOC, { day: 'numeric', month: 'short' })}</span></div>
@@ -116,8 +119,8 @@
             ${[['steps', 'Pas', 0, 50000, 100], ['active', 'Minutes actives', 0, 600, 5], ['sleep', 'Sommeil (h)', 0, 14, 0.25], ['drinks', 'Verres d\'alcool', 0, 30, 1], ...(smoker ? [['cigs', 'Cigarettes', 0, 80, 1]] : []), ['stress', 'Stress (0–10)', 0, 10, 1], ['mood', 'Humeur (0–10)', 0, 10, 1]]
               .map(([k, l, mi, ma, stp]) => `<div class="field"><label for="ci-${k}">${l}</label><input type="number" inputmode="decimal" id="ci-${k}" name="${k}" min="${mi}" max="${ma}" step="${stp}" value="${d0[k] === '' || d0[k] == null ? '' : d0[k]}"></div>`).join('')}
           </div>
-          <div class="row between"><span class="xs muted">Habitudes : 8 000 pas · 30 min actives · 7–9 h de sommeil · ≤ 1 verre · 0 cigarette</span><button class="btn primary" type="submit">${ci ? 'Mettre à jour' : 'Enregistrer · +20 XP'}</button></div>
-          <div class="row"><button class="btn sm" type="button" id="apply-avg">Appliquer ma moyenne 7 jours au profil</button><span class="xs muted">Met à jour pas, activité, sommeil, alcool${smoker ? ', tabac' : ''} et stress.</span></div>
+          <div class="row between q-submit"><span class="xs muted">Habitudes : 8 000 pas · 30 min actives · 7–9 h de sommeil · ≤ 1 verre · 0 cigarette</span><button class="btn primary" type="submit">${ci ? 'Mettre à jour' : 'Enregistrer · +20 XP'}</button></div>
+          <div class="actions"><button class="btn" type="button" id="apply-avg">Appliquer ma moyenne 7 jours au profil</button><span class="xs muted">Met à jour pas, activité, sommeil, alcool${smoker ? ', tabac' : ''} et stress.</span></div>
         </form>
         <div class="tile span-2 c6 w5">
           <div class="tile-head"><h2>${esc(APP.word('challenge', 'Défi') === 'Défi' ? 'Défis' : APP.word('challenge', 'Défi'))} du jour</h2><span class="label">+15 XP · tirés de tes leviers</span></div>
@@ -128,8 +131,8 @@
           <div class="tile-head"><h2>Objectif santé</h2>${g ? `<span class="chip accent">${sign(goalGain)} ans à terme</span>` : ''}</div>
           ${g ? `<div class="xs muted">Échéance : ${new Date(g.deadline).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })} · ${Math.max(0, dayDiff(new Date(), g.deadline))} jours restants</div>
             <div class="grid" style="margin-top:4px">${Object.entries(g.targets).filter(([id]) => !(APP.isExcluded && APP.isExcluded(prof, id))).map(([id, t]) => `<div class="span-2 c3 w6">${goalRow(prof, id, t)}</div>`).join('')}</div>
-            <div class="row"><a class="btn sm" href="#sim">Ajuster dans le simulateur</a><button class="btn sm danger" type="button" id="goal-del">Supprimer l'objectif</button></div><div id="goal-confirm"></div>`
-            : `<p class="small muted">Pas encore d'objectif. Ouvre le simulateur, change une ou plusieurs habitudes, puis « Définir comme objectif ».</p><a class="btn primary sm" href="#sim">Ouvrir le simulateur</a>`}
+            <div class="actions"><a class="btn" href="#sim">Ajuster dans le simulateur</a><button class="btn danger" type="button" id="goal-del">Supprimer l'objectif</button></div><div id="goal-confirm"></div>`
+            : `<p class="small muted">Pas encore d'objectif. Ouvre le simulateur, change une ou plusieurs habitudes, puis « Définir comme objectif ».</p><a class="btn primary" href="#sim">Ouvrir le simulateur</a>`}
         </div>
       </div>
       <div class="section-title"><h2>Badges</h2><span class="label">${Object.keys(prof.badges).filter((k) => BADGES.some((b) => b.id === k)).length} / ${BADGES.length}</span></div>
