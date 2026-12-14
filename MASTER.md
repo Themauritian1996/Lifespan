@@ -121,6 +121,24 @@ Test de contrôle : le profil « moyen » doit retrouver ±1 an l'EV nationale.
 - Scénario **Maintien** = mêmes valeurs, l'âge avance. Scénario **Objectif** = rampes + délais.
 - Historique = instantanés datés du profil (un par jour max), recalculés à l'âge de l'époque.
 
+### 3.8 Dimensions de bien-être
+Module pur `app/js/wellbeing.js` (`LS.wellbeing`, chargé après `engine.js`). Il ne modifie pas EV, EVBS ni les risques.
+
+| Dimension | Grade | Principales entrées (poids) | τ | Dérive/an |
+|---|---|---|---|---|
+| Énergie & vitalité | B | sommeil .22, activité .16, VO2max .10, stress .10, insomnie .08, IMC .08, pas .08 | 0,15 an | 0,20 |
+| Sommeil & récupération | B | durée .38, insomnie .27, stress .10, alcool .09, travail posté .08, activité .08 | 0,15 an | 0,15 |
+| Forme cardio-métabolique | A | VO2max .14, PAS .14, glycémie/HbA1c .14, LDL .10, IMC .10, activité .10, tabac .10 | 0,6 an | 0,30 |
+| Clarté mentale & résilience | C (indicatif) | sommeil .20, stress .16, activité .14, humeur .10, insomnie .08, alcool .08, liens .08 | 0,5 an | 0,15 |
+| Équilibre émotionnel | C (indicatif) | PHQ-9 .26, satisfaction de vie .18, stress .12, solitude .10, liens .08 | 0,35 an | 0 |
+| Capital longévité active | B | activité .16, musculation .12, VO2max .12, pas .10, préhension .08, IMC .08, tabac .08 | 3 ans | 0,35 |
+
+- Score = `100 × Σ wᵢ·fᵢ / Σ wᵢ (données connues)`, `fᵢ ∈ [0 ; 1]` par courbe linéaire par morceaux ancrée sur les cohortes citées ; poids = hypothèses de modélisation (somme 1 par dimension), chaque composante cite au moins une référence de `sources.js`. Détail complet : `LS.wellbeing.DIMS` et `explain(id)`.
+- Fourchette : demi-largeur 4 (A), 7 (B) ou 12 points (C) × (1 + 1,5 × part des poids inconnus), élargie de 12 %/an en projection. Humeur et clarté mentale étant auto-rapportées : grade C, libellé « indicatif ».
+- Projection `{now, m3, y1, y5}` : les valeurs suivent les objectifs (rampe jusqu'à l'échéance, tabac comme §3.7), puis le score rejoint le niveau permis avec la constante τ ci-dessus (sommeil/énergie : semaines ; cardio : mois ; capital actif : années). Dérive d'âge (colonne « Dérive/an ») atténuée par l'activité, jusqu'à −30 % ; sans objectif = maintien des habitudes + vieillissement.
+- Sources ajoutées en `verify: true` (à confirmer) : watson2015, kredlow2015, ebrahim2013, puetz2006, lim2010, northey2018, hawkins2003.
+- Tests : `node --test tests/wellbeing.test.mjs`.
+
 ---
 
 ## 4. Benchmarks de calibration (tests/calibrate.mjs)
@@ -187,6 +205,22 @@ noir, chiffres grands et calmes).
 - Desktop (≥ 960 px) : rail latéral gauche avec les mêmes 5 entrées.
 - Deep links : `#now`, `#sim`, `#time`, `#quests`, `#science`, `#profile`.
 
+### Univers (thème « liquide », v4)
+- 5 univers prêts à l'emploi (`app/js/app/univers.js`, `app/css/univers.css`) : **Classique** (apparence ci-dessus, inchangée),
+  **Chevalier & la Tour** (métaphore `tower`, étages), **Cowboy & la Frontière** (`trail`, bornes), **Explorateur spatial**
+  (`space`, orbites), **Jardin zen** (`garden`, pousses). Choix en 1 clic : Réglages › Univers.
+- Un univers = nom, rôle, décor, métaphore, palette claire + sombre (jetons ci-dessus redéfinis sous
+  `:root[data-universe='…']`), vocabulaire (`APP.word` : clés du contrat + `rank_1…rank_N`) et 10+ noms de rangs.
+  `<html>` reçoit `data-universe` et `data-metaphor` (touches de décor : motif de fond `--bg-dot`, rayons). Aucune animation ajoutée.
+- Créateur : personnaliser un univers ou créer le sien (rôle, décor, métaphore, accent + fond, vocabulaire, rangs), aperçu en
+  direct, export/import JSON validé strictement (types, longueurs, couleurs `#rrggbb`, champs inconnus refusés). Rangé sous
+  `prof.universe = { active, custom: [...] }` (par personne, chiffré avec le profil). Ancien profil sans ce champ = Classique.
+- Univers créé : la palette complète est **dérivée** des deux couleurs choisies, pour le mode clair et le mode sombre, puis
+  posée en style en ligne sur `:root` (valeurs hexadécimales validées seulement, jamais de CSS libre). Fond et accent sont
+  corrigés automatiquement si le contraste n'atteint pas 4,5:1, et l'interface l'explique.
+- Contraste AA calculé dans `tests/univers.test.mjs` (texte, texte secondaire, texte discret et accent sur fond et surfaces,
+  chaque univers, chaque mode). Courbes, simulateur et Science : mêmes composants, seuls les jetons changent.
+
 ---
 
 ## 6 bis. Avatar
@@ -200,16 +234,29 @@ l'arc = score de potentiel.
 ## 6 ter. Données et sécurité
 
 - Stockage local par appareil (`localStorage`), persistance demandée au navigateur.
-- Coffre optionnel : AES-GCM 256, clé PBKDF2-SHA-256 (310 000 itérations) dérivée du code ; le code
-  n'est jamais stocké ; code oublié = données irrécupérables (écran d'effacement).
-- Sauvegardes exportables, chiffrées par mot de passe si souhaité ; rappel de sauvegarde tous les 30 jours.
+- Coffre optionnel : AES-GCM 256, clé PBKDF2-SHA-256 dérivée du code ; sel versionné `p2.<itérations>.<sel>`
+  (600 000 itérations à l'écriture ; ancien format à 310 000 lu puis réécrit au premier déverrouillage) ;
+  nouveau code : 6 caractères minimum ; délai croissant après 3 codes faux (5 s, doublé, plafond 15 min) ;
+  le code n'est jamais stocké ; code oublié = données irrécupérables (écran d'effacement).
+- Sauvegardes exportables, **chiffrées par défaut** (mot de passe de 6 caractères minimum) ; export en clair
+  seulement sur choix explicite avec avertissement ; rappel de sauvegarde tous les 30 jours.
+- Connexion à un compte alors que l'appareil a des profils : choix demandé (fusion, sauvegarde chiffrée
+  d'abord, ne garder que le compte, annuler) ; rien n'est effacé sans accord.
+- CSP (`app/index.html`) : scripts locaux seulement, connexions limitées à Firebase (Auth, jetons, Firestore),
+  polices Google ; non reprise dans `dist/` (scripts en ligne).
 - Comptes (v3) : e-mail + mot de passe via Firebase Auth (API REST, offre gratuite), un document Firestore
   `users/{uid}` qui ne contient que des blocs chiffrés. Clé de données aléatoire (AES-256) enveloppée
   par une clé dérivée du mot de passe ET par une clé dérivée d'un code de récupération (affiché une
   fois). Le serveur ne peut rien lire (chiffrement de bout en bout) ; mot de passe oublié → e-mail de
   réinitialisation + code de récupération. Cache local chiffré, synchronisation différée hors ligne.
+  - Enveloppes versionnées : `salt` / `rsalt` = `p2.<itérations>.<sel>` (PBKDF2-SHA-256, 600 000 itérations
+    à l'écriture) ; ancien format (sel seul = 310 000) toujours lu. Données `iv`/`ct` : format inchangé.
+  - « Rester connecté·e » : clé de données **non exportable** gardée dans IndexedDB, jamais dans
+    `localStorage` ; mot de passe jamais stocké ; tout est effacé à la déconnexion.
+  - Audit et points restants : `docs/SECURITE.md`.
 - Sans compte : données locales, coffre optionnel par code.
-- Règles Firestore : lecture/écriture de `users/{uid}` uniquement par l'utilisateur authentifié `uid`.
+- Règles Firestore : lecture (`get`)/écriture de `users/{uid}` uniquement par l'utilisateur authentifié
+  `uid`, champs autorisés et obligatoires, types et tailles vérifiés ; tout le reste est refusé.
 - Préférences d'appareil (`lifespan.prefs`, non sensibles) : langue FR/EN, thème, accent, taille du
   texte, animations, unités (kg/lb, cm/pouces, g/L ou mmol/L).
 
@@ -221,8 +268,13 @@ l'arc = score de potentiel.
 | Niveau | `niveau = floor(sqrt(XP / 60)) + 1` |
 | Série | jours consécutifs avec check-in |
 | Quêtes du jour | 3, tirées des leviers principaux de l'utilisateur |
-| Badges | 26, voir `BADGES` dans `app.js` ; paliers Bronze/Argent/Or ; barre de progression pour les badges verrouillés ; on récompense l'effort, pas une valeur de santé |
-| Titres | un titre tous les 2 niveaux (Éveil → Légende) |
+| Badges | 26, voir `BADGES` dans `app/js/app/gamify.js` ; paliers Bronze/Argent/Or ; barre de progression pour les badges verrouillés ; on récompense l'effort, pas une valeur de santé |
+| Rangs | 9 rangs (Éveil → Légende), un palier tous les 2 niveaux (niveaux 1, 3, 5… 17) ; barre de progression vers le rang suivant ; noms via `APP.word('rank_N', …)` ; `level-up` émis à chaque niveau gagné, toast au passage de rang |
+| Habitudes du jour (1 clic) | écran Maintenant : leviers principaux (3) + quêtes perso prévues ; une bascule par habitude ; XP une seule fois par habitude et par jour (levier +15, quête perso : son XP), retirés si on annule ; événement `habit-done` |
+| Série par habitude | jours consécutifs où l'habitude est faite (aujourd'hui non fait ne casse pas la série) |
+| Combo | journée parfaite = toutes les habitudes du jour faites ; bonus d'XP = XP du jour × (multiplicateur − 1), versé une seule fois et retiré si on annule ; multiplicateur selon les journées parfaites d'affilée (aujourd'hui compris) : 1–2 → ×1,1 ; 3–6 → ×1,25 ; 7 et plus → ×1,5 (plafond) |
+| Défis hebdomadaires | 3 défis tirés chaque lundi (déterministe : semaine + profil), parmi habitudes validées, journées parfaites, jours actifs, check-ins, quêtes perso, XP gagnés ; 3 paliers de cible et de récompense : +40 / +60 / +90 XP, versée une seule fois par défi et par semaine, non retirée ensuite |
+| Titres | un titre tous les 2 niveaux (Éveil → Légende), repris par les rangs |
 | Quêtes personnelles | case à cocher ou compteur ; chaque jour, certains jours, N fois/semaine ou une fois ; difficulté 10/20/35 XP ; rappel horaire ; série par quête |
 | Journée parfaite | check-in + toutes les quêtes prévues faites |
 | Rappels | Android : notifications locales ; web : notification si l'app est ouverte + export agenda .ics |
@@ -243,9 +295,17 @@ lifespan/
     js/sources.js        ← bibliographie
     js/model.js          ← VARS, pays, archétypes, courbes
     js/engine.js         ← table de survie, sorties, projections
+    js/wellbeing.js      ← 6 dimensions de bien-être et projections (§3.8)
     js/avatar.js         ← avatar matrice de points (canvas)
     js/charts.js         ← graphiques SVG
-    js/app.js            ← état, stockage, rendu des écrans
+    js/app/              ← application, découpée en scripts qui partagent l'objet LS.app
+      core.js            ← utilitaires, formats, état + stockage (coffre), toast, coquille, routeur,
+                           bus LS.app.on/emit, registre LS.app.views[route] (chargé en premier)
+      gamify.js          ← niveaux, badges, XP, quêtes perso, rappels (.ics), défis du jour
+      sheets.js          ← feuilles : réglages, profils, export/import, édition du profil
+      auth.js            ← bienvenue, comptes, code de récupération, verrouillage
+      view-now.js, view-sim.js, view-time.js, view-quests.js, view-science.js  ← un écran chacun
+      main.js            ← démarrage (chargé en dernier)
   tests/calibrate.mjs    ← benchmarks du §4
   tools/serve.py         ← serveur de dev sans cache
   tools/build-artifact.mjs  ← version mono-fichier (dist/)
@@ -272,4 +332,6 @@ Scripts classiques (pas de modules ES) pour que l'app s'ouvre aussi en `file://`
 | 2026-09-27 | Benchmark B5 : activité + pas ensemble | Dans les cohortes déclaratives, la MVPA inclut la marche : tester l'une sans l'autre sous-estime l'effet |
 | 2026-09-27 | v3 : comptes chiffrés de bout en bout (Firebase gratuit), accueil/connexion, profils tous supprimables, réglages (langue, unités, texte, animations), correctif barre d'état Android | Demande utilisateur |
 | 2026-09-27 | v2 : chiffres Geist fins, avatar 3D, quêtes personnelles, coffre chiffré, rappels natifs, publication GitHub | Demande utilisateur : look plus professionnel, données par personne sécurisées, gamification |
+| 2026-12-12 | Dimensions de bien-être : 6 scores 0–100 avec fourchette et projections à 3 mois / 1 an / 5 ans (module `wellbeing.js`, §3.8) ; humeur et clarté mentale en grade C « indicatif » | Demande utilisateur (T4) ; moteur d'EV inchangé, benchmarks §4 intacts |
+| 2026-12-12 | Univers (T6) : 5 univers prêts à l'emploi + créateur libre ; palette d'un univers créé dérivée de 2 couleurs et corrigée automatiquement à 4,5:1 ; aucune saisie exécutée (pas de CSS ni de code libre) | Demande utilisateur (« liquid coding ») ; lisibilité AA garantie et sécurité (§6, §6 ter) |
 | 2026-09-27 | Arrêt du tabac dans une projection : à l'échéance de l'objectif | L'objectif s'exprime « non-fumeur d'ici telle date » ; la baisse de risque suit ensuite le modèle Jha |

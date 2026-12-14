@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; worker-src 'self'; manifest-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Lifespan</title>
 <meta name="description" content="Simule ta vie : espérance de vie, années en bonne santé, risques et bonheur selon tes habitudes. Sources scientifiques et formules ouvertes.">
 <meta name="theme-color" content="#0a0a0b">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
@@ -15,19 +17,41 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..700&family=Geist+Mono:wght@400;500&family=Michroma&display=swap">
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/univers.css">
+<link rel="stylesheet" href="css/gamify.css">
+<link rel="stylesheet" href="css/wellbeing.css">
+<link rel="stylesheet" href="css/scene.css">
 </head>
 <body>
 <div id="app" class="app"></div>
 <noscript><p style="padding:24px">Lifespan a besoin de JavaScript pour calculer tes résultats.</p></noscript>
 <script src="js/cloud-config.js"></script>
 <script src="js/i18n-en.js"></script>
+<script src="js/i18n/en-gamify.js"></script>
+<script src="js/i18n/en-univers.js"></script>
+<script src="js/i18n/en-wellbeing.js"></script>
+<script src="js/i18n/en-scene.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/sources.js"></script>
 <script src="js/model.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/wellbeing.js"></script>
 <script src="js/charts.js"></script>
 <script src="js/avatar.js"></script>
-<script src="js/app.js"></script>
+<script src="js/app/core.js"></script>
+<script src="js/app/gamify.js"></script>
+<script src="js/app/sheets.js"></script>
+<script src="js/app/auth.js"></script>
+<script src="js/app/view-now.js"></script>
+<script src="js/app/view-sim.js"></script>
+<script src="js/app/view-time.js"></script>
+<script src="js/app/view-quests.js"></script>
+<script src="js/app/view-science.js"></script>
+<script src="js/app/univers.js"></script>
+<script src="js/app/habits.js"></script>
+<script src="js/app/wellbeing-ui.js"></script>
+<script src="js/app/scene.js"></script>
+<script src="js/app/main.js"></script>
 </body>
 </html>

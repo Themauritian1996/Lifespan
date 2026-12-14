@@ -1,0 +1,191 @@
+/* Lifespan — écran Simuler. Partie de LS.app (MASTER.md §8). */
+(function () {
+  const LS = window.LS, APP = LS.app = LS.app || {};
+  const { C, E, VAR, VARS, clamp, esc, simState, store } = APP;
+  const $ = (...a) => APP.$(...a);
+  const $$ = (...a) => APP.$$(...a);
+  const U = (...a) => APP.U(...a);
+  const addGoalTargets = (...a) => APP.addGoalTargets(...a);
+  const avatarParams = (...a) => APP.avatarParams(...a);
+  const award = (...a) => APP.award(...a);
+  const ctxFor = (...a) => APP.ctxFor(...a);
+  const deltaClass = (...a) => APP.deltaClass(...a);
+  const f0 = (...a) => APP.f0(...a);
+  const f1 = (...a) => APP.f1(...a);
+  const fmtVal = (...a) => APP.fmtVal(...a);
+  const fromUi = (...a) => APP.fromUi(...a);
+  const icon = (...a) => APP.icon(...a);
+  const invalidate = (...a) => APP.invalidate(...a);
+  const mountAvatar = (...a) => APP.mountAvatar(...a);
+  const nf = (...a) => APP.nf(...a);
+  const pct = (...a) => APP.pct(...a);
+  const sign = (...a) => APP.sign(...a);
+  const toUi = (...a) => APP.toUi(...a);
+  const toast = (...a) => APP.toast(...a);
+
+  /* =========================================================
+     ÉCRAN : SIMULER
+     ========================================================= */
+
+  function ensureSim(prof) {
+    if (simState.forId !== prof.id || !simState.values) { simState.forId = prof.id; simState.values = Object.assign({}, prof.values); }
+  }
+  const PRESETS = [
+    { id: 'smoke', label: 'Arrêter de fumer', when: (p) => p.smoke === 'current', apply: (v) => { v.smoke = 'former'; v.quit_years = 0; } },
+    { id: 'walk', label: 'Marcher 8 000 pas', apply: (v) => { v.steps = Math.max(v.steps, 8000); } },
+    { id: 'sport', label: '150 min de sport', apply: (v) => { v.mvpa = Math.max(v.mvpa, 150); v.strength = Math.max(v.strength, 60); } },
+    { id: 'med', label: 'Assiette méditerranéenne', apply: (v) => { v.fv = Math.max(v.fv, 5); v.wg = Math.max(v.wg, 3); v.nuts = Math.max(v.nuts, 5); v.meat = Math.min(v.meat, 3); v.ssb = 0; v.upf = Math.min(v.upf, 15); v.fish = Math.max(v.fish, 2); } },
+    { id: 'sleep', label: 'Dormir 7 h 30', apply: (v) => { v.sleep = 7.5; v.insomnia = 0; } },
+    { id: 'alc', label: 'Moins d\'alcool', when: (p) => p.alcohol > 3, apply: (v) => { v.alcohol = Math.min(v.alcohol, 3); } },
+    { id: 'zen', label: 'Moins de stress', apply: (v) => { v.stress = Math.min(v.stress, 3); v.meditation = Math.max(v.meditation, 70); v.nature = Math.max(v.nature, 120); } },
+    { id: 'all', label: 'Tout optimiser', apply: (v, p) => { const q = E.applyLevers(p); LS.VARS.forEach((x) => { if (q[x.id] !== p[x.id]) v[x.id] = q[x.id]; }); if (v.smoke === 'former' && p.smoke === 'current') v.quit_years = 0; } }
+  ];
+
+  function ctlHTML(v, val, base, opts) {
+    opts = opts || {};
+    const p = opts.p || {};
+    if (v.showIf && !v.showIf(Object.assign({}, p, opts.values || {}))) return '';
+    const changed = base !== undefined && val !== base;
+    const help = v.help ? `<div class="ctl-help">${esc(v.help)}</div>` : '';
+    if (v.kind === 'select') {
+      return `<div class="ctl" data-ctl="${v.id}"><div class="ctl-top"><span class="ctl-name">${esc(v.label)}</span></div>
+        <div class="opt-btns" role="group" aria-label="${esc(v.label)}">${v.options.map((o) => `<button type="button" data-set="${v.id}" data-val='${JSON.stringify(o[0])}' aria-pressed="${o[0] === val}" class="${base !== undefined && o[0] === base ? 'base' : ''}">${esc(o[1])}</button>`).join('')}</div>${help}</div>`;
+    }
+    if (v.kind === 'bool') {
+      return `<div class="ctl" data-ctl="${v.id}"><div class="ctl-top"><label class="ctl-name" for="c-${opts.pre || ''}${v.id}">${esc(v.label)}</label><span class="toggle"><input type="checkbox" id="c-${opts.pre || ''}${v.id}" data-bool="${v.id}" ${val ? 'checked' : ''}><span></span></span></div>${help}</div>`;
+    }
+    const unknown = val == null;
+    const shown = unknown ? (v.def != null ? v.def : (v.min + v.max) / 2) : val;
+    const P = ((shown - v.min) / (v.max - v.min)) * 100;
+    const bt = base != null && base !== undefined ? `<span class="base-tick" style="left:calc(11px + (100% - 22px) * ${(clamp(base, v.min, v.max) - v.min) / (v.max - v.min)})"></span>` : '';
+    const tg = opts.target != null ? `<span class="target-tick" style="left:calc(11px + (100% - 22px) * ${(clamp(opts.target, v.min, v.max) - v.min) / (v.max - v.min)})" title="Cible"></span>` : '';
+    const dv = base != null && val != null && changed ? `<span class="delta ${deltaClass(val - base)}" style="color:var(--accent)">${val > base ? '+' : '−'}${nf(U(v.id) ? U(v.id).d : v.step < 0.1 ? 2 : v.step < 1 ? 1 : 0).format(Math.abs(toUi(v.id, val) - toUi(v.id, base)))}</span> ` : '';
+    return `<div class="ctl" data-ctl="${v.id}"><div class="ctl-top"><label class="ctl-name" for="c-${opts.pre || ''}${v.id}">${esc(v.label)}</label><span class="ctl-val">${dv}<b data-out="${v.id}">${esc(fmtVal(v, val, Object.assign({}, p, opts.values || {})))}</b></span></div>
+      <div class="range-wrap">${bt}${tg}<input type="range" id="c-${opts.pre || ''}${v.id}" data-range="${v.id}" min="${toUi(v.id, v.min)}" max="${toUi(v.id, v.max)}" step="${U(v.id) ? U(v.id).step : v.step}" value="${toUi(v.id, shown)}" style="--p:${P}%" class="${changed ? 'changed' : ''}" ${unknown ? 'disabled' : ''} aria-valuetext="${esc(fmtVal(v, val, p))}"></div>
+      ${v.opt ? `<label class="unknown small muted"><span class="toggle"><input type="checkbox" data-unknown="${v.id}" ${unknown ? 'checked' : ''}><span></span></span>Je ne connais pas cette valeur</label>` : ''}${help}</div>`;
+  }
+
+  function viewSim(view, prof) {
+    ensureSim(prof);
+    const base = E.flat(prof);
+    const c = ctxFor(prof);
+    if (simState.pendingPreset) { const pr = PRESETS.find((x) => x.id === simState.pendingPreset); if (pr) pr.apply(simState.values, base); simState.pendingPreset = null; }
+    const goalT = (prof.goal && prof.goal.targets) || {};
+    const domHTML = (d) => {
+      const vars = VARS.filter((v) => v.dom === d.id);
+      const nChanged = vars.filter((v) => simState.values[v.id] !== prof.values[v.id]).length;
+      return `<details class="dom" data-dom="${d.id}" ${simState.open[d.id] ? 'open' : ''}><summary><span class="t">${icon(d.icon)}${esc(d.label)}</span><span class="row">${nChanged ? `<span class="chip accent">${nChanged} modifiée${nChanged > 1 ? 's' : ''}</span>` : ''}${icon('chev', 'chev')}</span></summary>
+        <div class="ctl-list">${vars.map((v) => ctlHTML(v, simState.values[v.id], prof.values[v.id], { p: base, values: simState.values, target: typeof goalT[v.id] === 'number' ? goalT[v.id] : null })).join('')}</div></details>`;
+    };
+    view.innerHTML = `
+      <div class="page-head"><div><h1>Simulateur</h1><p class="sub">Change une variable et regarde l'effet sur ta vie. Le trait gris marque ta valeur actuelle, le point rouge ta cible.</p></div>
+        <div class="row"><button class="btn sm" id="sim-reset" type="button">Revenir à mes valeurs</button></div></div>
+      <div class="sim-sticky" aria-live="polite"><div><div class="k">Âge attendu</div><div class="v" data-o="dle">±0,0</div></div><div><div class="k">En santé</div><div class="v" data-o="dhale">±0,0</div></div><div><div class="k">Âge de risque</div><div class="v" data-o="drisk">±0,0</div></div></div>
+      <div class="presets" role="group" aria-label="Scénarios rapides">${PRESETS.filter((pr) => !pr.when || pr.when(base)).map((pr) => `<button class="btn sm" type="button" data-preset-sim="${pr.id}">${esc(pr.label)}</button>`).join('')}</div>
+      <div class="sim-layout" style="margin-top:12px">
+        <div id="sim-ctls">${LS.DOMAINS.map(domHTML).join('')}</div>
+        <div class="sim-panel">
+          <div class="duo">
+            <div class="tile"><canvas id="av-a" role="img" aria-label="Avatar : aujourd&#39;hui"></canvas><span class="cap label">Aujourd'hui</span></div>
+            <div class="tile"><canvas id="av-b" role="img" aria-label="Avatar : scénario simulé"></canvas><span class="cap label" style="color:var(--accent)">Simulé</span></div>
+          </div>
+          <div class="deltas" aria-live="polite">
+            ${[['le', 'Âge attendu', 'ans'], ['hale', 'En bonne santé', 'ans'], ['risk', 'Âge de risque', 'ans'], ['m10', 'Décès à 10 ans', ''], ['happy', 'Bonheur', '/100'], ['stress', 'Stress', '/100']].map(([k, l]) => `<div class="dcell"><span class="label">${l}</span><span class="v" data-v="${k}">—</span><span class="delta" data-d="${k}">—</span></div>`).join('')}
+          </div>
+          <div class="tile"><div class="legend"><span style="color:var(--muted)"><i class="dash"></i>Aujourd'hui</span><span style="color:var(--accent)"><i></i>Simulé</span></div><div class="chart" id="sim-surv"></div></div>
+          <div class="tile">
+            <div class="tile-head"><h2>En faire un objectif</h2><span class="chip accent" data-o="nchg">0 changement</span></div>
+            <div class="row"><div class="seg" role="group" aria-label="Échéance" id="sim-deadline">${[3, 6, 12, 24].map((m) => `<button type="button" data-m="${m}" aria-pressed="${m === (simState.months || 6)}">${m} mois</button>`).join('')}</div></div>
+            <button class="btn primary" id="sim-goal" type="button">Définir comme objectif</button>
+            <p class="xs muted">Les effets sur la santé arrivent progressivement : la projection dans « Temps » tient compte du délai de chaque habitude.</p>
+          </div>
+        </div>
+      </div>`;
+
+    const avA = mountAvatar($('#av-a'), avatarParams(base, c.ev));
+    const avB = mountAvatar($('#av-b'), avatarParams(base, c.ev));
+    const baseSurv = E.survival(base).filter((o) => o.x <= 105).map((o) => ({ x: o.x, y: o.y * 100 }));
+    let survTimer = null, raf = null;
+
+    function simProfile() { return Object.assign({}, base, simState.values); }
+    function update() {
+      raf = null;
+      const q = simProfile();
+      const ev = E.evaluate(q, { ref: base, skipOpt: false, refRiskGap: c.ev.riskAge - c.ev.age });
+      const d = { le: ev.leTotal - c.ev.leTotal, hale: ev.haleTotal - c.ev.haleTotal, risk: ev.riskAge - c.ev.riskAge, m10: ev.mort10 - c.ev.mort10, happy: (ev.happy - c.ev.happy) * 10, stress: (ev.stress - c.ev.stress) * 10 };
+      const set = (k, v, dd, good) => { const a = $(`[data-v="${k}"]`), b = $(`[data-d="${k}"]`); if (a) a.textContent = v; if (b) { b.textContent = dd; b.className = 'delta ' + good; } };
+      set('le', f1(ev.leTotal), sign(d.le) + ' ans', deltaClass(d.le));
+      set('hale', f1(ev.haleTotal), sign(d.hale) + ' ans', deltaClass(d.hale));
+      set('risk', f0(ev.riskAge), sign(d.risk) + ' ans', deltaClass(-d.risk));
+      set('m10', pct(ev.mort10), sign(d.m10 * 100, 1, ' pt'), deltaClass(-d.m10));
+      set('happy', f0(ev.happy * 10), sign(d.happy, 0), deltaClass(d.happy));
+      set('stress', f0(ev.stress * 10), sign(d.stress, 0), deltaClass(-d.stress));
+      const o = (k, t) => $$(`[data-o="${k}"]`).forEach((el) => (el.textContent = t));
+      o('dle', sign(d.le)); o('dhale', sign(d.hale)); o('drisk', sign(d.risk));
+      const n = VARS.filter((v) => simState.values[v.id] !== prof.values[v.id]).length;
+      o('nchg', n + ' changement' + (n > 1 ? 's' : ''));
+      if (avB) avB.set(avatarParams(q, ev));
+      clearTimeout(survTimer);
+      survTimer = setTimeout(() => {
+        const el = $('#sim-surv'); if (!el) return;
+        const s2 = E.survival(q).filter((o2) => o2.x <= 105).map((o2) => ({ x: o2.x, y: o2.y * 100 }));
+        C.line(el, { series: [{ label: 'Aujourd\'hui', color: 'var(--muted)', dash: true, points: baseSurv }, { label: 'Simulé', color: 'var(--accent)', points: s2 }], xType: 'num', yMin: 0, yMax: 100, yFmt: (v) => f0(v) + ' %', xTip: (v) => f0(v) + ' ans', height: 200, noDirect: true, aria: 'Survie aujourd\'hui et simulée' });
+      }, 160);
+    }
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+
+    const ctls = $('#sim-ctls');
+    const rerenderDom = (dom) => {
+      const el = ctls.querySelector(`details[data-dom="${dom}"]`);
+      if (!el) return;
+      const tmp = document.createElement('div'); tmp.innerHTML = domHTML(LS.DOMAINS.find((d) => d.id === dom));
+      el.replaceWith(tmp.firstElementChild);
+    };
+    const markSim = () => { if (award(prof, 'first_sim')) store.save(); };
+    ctls.addEventListener('input', (e) => {
+      const r = e.target.closest('[data-range]');
+      if (!r) return;
+      const id = r.dataset.range, v = VAR[id], val = fromUi(id, parseFloat(r.value));
+      simState.values[id] = val;
+      r.style.setProperty('--p', ((val - v.min) / (v.max - v.min)) * 100 + '%');
+      r.classList.toggle('changed', val !== prof.values[id]);
+      const out = ctls.querySelector(`[data-out="${id}"]`); if (out) out.textContent = fmtVal(v, val, simProfile());
+      r.setAttribute('aria-valuetext', fmtVal(v, val, simProfile()));
+      schedule();
+    });
+    ctls.addEventListener('change', (e) => {
+      const r = e.target.closest('[data-range]'), u = e.target.closest('[data-unknown]'), b = e.target.closest('[data-bool]');
+      if (r) { markSim(); rerenderDom(VAR[r.dataset.range].dom); }
+      if (u) { const id = u.dataset.unknown, v = VAR[id]; simState.values[id] = u.checked ? null : (prof.values[id] != null ? prof.values[id] : v.def != null ? v.def : Math.round((v.min + v.max) / 2)); rerenderDom(v.dom); schedule(); }
+      if (b) { simState.values[b.dataset.bool] = b.checked; markSim(); rerenderDom(VAR[b.dataset.bool].dom); schedule(); }
+    });
+    ctls.addEventListener('click', (e) => {
+      const s = e.target.closest('[data-set]');
+      if (!s) return;
+      const id = s.dataset.set; simState.values[id] = JSON.parse(s.dataset.val);
+      if (id === 'smoke' && simState.values.smoke === 'former' && prof.values.smoke === 'current') simState.values.quit_years = 0;
+      markSim(); rerenderDom(VAR[id].dom); schedule();
+    });
+    ctls.addEventListener('toggle', (e) => { const d = e.target.closest('details[data-dom]'); if (d) simState.open[d.dataset.dom] = d.open; }, true);
+    $('.presets').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-preset-sim]'); if (!b) return;
+      const pr = PRESETS.find((x) => x.id === b.dataset.presetSim); pr.apply(simState.values, base);
+      markSim(); viewSim(view, prof);
+    });
+    $('#sim-reset').addEventListener('click', () => { simState.values = Object.assign({}, prof.values); viewSim(view, prof); });
+    $('#sim-deadline').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b) return; simState.months = +b.dataset.m; $$('#sim-deadline button').forEach((x) => x.setAttribute('aria-pressed', x === b)); });
+    $('#sim-goal').addEventListener('click', () => {
+      const t = {};
+      VARS.forEach((v) => { if (simState.values[v.id] !== prof.values[v.id] && v.id !== 'quit_years') t[v.id] = simState.values[v.id]; });
+      if (!Object.keys(t).length) { toast('Change au moins une variable pour créer un objectif'); return; }
+      if (prof.goal) prof.goal = null;
+      addGoalTargets(prof, t, simState.months || 6);
+      invalidate();
+      toast('Objectif enregistré · vois ta projection dans Temps');
+    });
+  }
+
+  APP.views.sim = viewSim;
+  Object.assign(APP, { ensureSim, PRESETS, ctlHTML, viewSim });
+})();

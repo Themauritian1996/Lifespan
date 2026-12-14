@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const app = join(root, 'app');
 const html = readFileSync(join(app, 'index.html'), 'utf8');
-const css = readFileSync(join(app, 'css', 'styles.css'), 'utf8');
+// Toutes les feuilles de style locales, dans l'ordre de index.html (styles.css puis les feuilles v4)
+const css = [...html.matchAll(/<link rel="stylesheet" href="(css\/[^"]+)">/g)].map((m) => readFileSync(join(app, m[1]), 'utf8')).join('\n');
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => readFileSync(join(app, m[1]), 'utf8'));
 const title = html.match(/<title>[\s\S]*?<\/title>/)[0];
 const meta = html.match(/<meta name="description"[^>]*>/)[0];
@@ -20,6 +21,9 @@ const icon = 'data:image/svg+xml;base64,' + Buffer.from(readFileSync(join(app, '
 
 const fragment = `${title}\n${meta}\n${fonts}\n<style>\n${css}\n</style>\n${bodyInner.trim()}\n${js}\n`;
 const standalone = `<!doctype html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<link rel="icon" href="${icon}">\n${fragment.replace(bodyInner.trim(), '').replace(js, '')}</head>\n<body>\n${bodyInner.trim()}\n${js}\n</body>\n</html>\n`;
+// Sécurité : la CSP de app/index.html (script-src 'self') n'est PAS reprise ici, car cette version met tous les
+// scripts en ligne et serait bloquée. L'en-tête est reconstruit (titre, description, polices) ; on le vérifie.
+if (/Content-Security-Policy/i.test(fragment + standalone)) throw new Error('CSP copiée dans dist/ : elle bloquerait les scripts en ligne.');
 mkdirSync(join(root, 'dist'), { recursive: true });
 writeFileSync(join(root, 'dist', 'lifespan.html'), fragment);
 writeFileSync(join(root, 'dist', 'lifespan-standalone.html'), standalone);

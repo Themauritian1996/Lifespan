@@ -190,6 +190,11 @@
     [/^Dernière : (.+?)\.(.*)$/, (m, a, b) => 'Last: ' + (a === 'jamais' ? 'never' : a) + '.' + (b.includes('Avec un compte') ? ' With an account your data is already backed up online (encrypted); a file is still useful as a spare copy.' : ' A backup lets you change phones without losing anything.')],
     [/^(.+), (\d+) ans$/, '$1, $2'],
     [/(\d[\d.,]*) ans\b/g, '$1 yrs'], [/(\d[\d.,]*) an\b/g, '$1 yr'], [/(\d+) mois\b/g, '$1 months'], [/(\d+) jours\b/g, '$1 days'],
+    // T9 : phrases composées de sheets.js (état des notifications, remise à zéro)
+    [/^(Notifications autorisées\.|Notifications bloquées : réautorise-les dans les réglages du navigateur\.|Autorise les notifications pour recevoir les rappels\.) Sur le site, un rappel s'affiche quand Lifespan est ouvert ou installé sur l'écran d'accueil\. Pour un rappel garanti même téléphone verrouillé, ajoute-les à ton agenda ou utilise l'app Android\.$/,
+      (m, a) => ({ 'Notifications autorisées.': 'Notifications allowed.', 'Autorise les notifications pour recevoir les rappels.': 'Allow notifications to receive reminders.' }[a] || 'Notifications blocked: allow them again in your browser settings.') + ' On the web, a reminder appears when Lifespan is open or installed on your home screen. For a guaranteed reminder even with the phone locked, add them to your calendar or use the Android app.'],
+    [/^« Réinitialiser » remet à zéro XP, badges, quêtes et check-ins du profil actif, sans toucher à tes valeurs de santé\. « Effacer » supprime tous les profils (de ton compte|de cet appareil)\.$/,
+      (m, a) => '“Reset” zeroes the XP, badges, quests and check-ins of the active profile, without touching your health values. “Erase” deletes all profiles ' + (a === 'de ton compte' ? 'from your account' : 'from this device') + '.'],
     ...units
   ];
 })(window);
