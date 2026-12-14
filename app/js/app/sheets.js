@@ -124,9 +124,11 @@
         <span class="label" style="margin-top:8px">Taille du texte</span>${seg('zoom', P.zoom, [[0.92, 'Compacte'], [1, 'Normale'], [1.1, 'Grande'], [1.22, 'Très grande']])}
         <span class="label" style="margin-top:8px">Animations</span>${seg('motion', P.motion, [['auto', 'Activées'], ['reduce', 'Réduites']])}
         <span class="label" style="margin-top:8px">Sons et vibrations</span>${seg('sound', P.sound || 'off', [['off', 'Désactivés'], ['on', 'Activés']])}
-        <span class="label" style="margin-top:8px">Poids</span>${seg('wUnit', P.wUnit, [['kg', 'Kilogrammes (kg)'], ['lb', 'Livres (lb)']])}
-        <span class="label" style="margin-top:8px">Taille</span>${seg('hUnit', P.hUnit, [['cm', 'Centimètres'], ['in', 'Pouces']])}
-        <span class="label" style="margin-top:8px">Analyses sanguines</span>${seg('lab', P.lab, [['gl', 'g/L (France)'], ['mmol', 'mmol/L (Canada, international)']])}
+        <span class="label" style="margin-top:8px">Unités</span>
+        <div class="row unit-presets" role="group" aria-label="Réglage rapide des unités">${UNIT_PRESETS.map(([k, l]) => `<button class="btn sm" type="button" data-unit-preset="${k}">${esc(l)}</button>`).join('')}</div>
+        <div class="unit-list">${UNIT_ROWS().map(([id, label]) => `<div class="unit-row"><label for="u-${id}">${esc(label)}</label><select id="u-${id}" data-unit-pref="${id}">${APP.unitsOf(id).map((u) => `<option value="${u.key}" ${u.key === APP.unitKey(id) ? 'selected' : ''}>${esc(UNIT_NAMES[u.key] || u.unit)}</option>`).join('')}</select></div>`).join('')}</div>
+        <span class="label" style="margin-top:8px">Double unité</span>${seg('dualUnits', P.dualUnits ? 'on' : 'off', [['off', 'Une seule unité'], ['on', 'Afficher aussi l\'autre unité']])}
+        <p class="xs muted">Exemple : 70 kg (154 lb). Tu peux aussi changer l'unité d'une variable directement à côté de sa valeur.</p>
       </div>
       <hr class="hr" style="margin:18px 0">
       <div class="stack small muted"><span class="label">À propos</span><span>Lifespan 3.0 · outil d'éducation à la santé, pas un dispositif médical.</span><span>Code source ouvert : <a href="https://github.com/Themauritian1996/Lifespan" target="_blank" rel="noopener">github.com/Themauritian1996/Lifespan</a></span></div>`;
@@ -175,6 +177,8 @@
     back.addEventListener('change', (e) => {
       if (e.target.id === 'r-ci') { R.checkin.on = e.target.checked; if (R.checkin.on && active()) { award(active(), 'reminder'); askNotif(); } store.save(); syncReminders(true); toast(R.checkin.on ? 'Rappel du check-in activé à ' + R.checkin.time : 'Rappel désactivé'); }
       if (e.target.id === 'r-ci-time') { R.checkin.time = e.target.value || '20:00'; store.save(); syncReminders(false); }
+      const usel = e.target.closest('[data-unit-pref]');
+      if (usel) { APP.setUnit(usel.dataset.unitPref, usel.value); render(); }
       if (e.target.id === 'a-keep') { Cl.setKeep(e.target.checked); toast(e.target.checked ? 'Tu resteras connecté·e sur cet appareil' : 'Mot de passe demandé à la prochaine ouverture'); }
     });
     back.addEventListener('click', async (e) => {
@@ -200,11 +204,13 @@
       // Préférences
       const pr = t.closest('[data-pref] [data-v]');
       if (pr) {
-        const name = pr.parentElement.dataset.pref, raw = pr.dataset.v, val = name === 'zoom' ? parseFloat(raw) : raw;
+        const name = pr.parentElement.dataset.pref, raw = pr.dataset.v, val = name === 'zoom' ? parseFloat(raw) : name === 'dualUnits' ? raw === 'on' : raw;
         LS.Prefs.set({ [name]: val });
         if (name === 'lang') { await store.flushAll(); location.reload(); return; }
         applySettings(); invalidate(); refreshColors(); again();
       }
+      const upr = t.closest('[data-unit-preset]');
+      if (upr) { applyUnitPreset(upr.dataset.unitPreset); render(); again(); toast('Unités mises à jour'); }
       const ac = t.closest('[data-acc]');
       if (ac) { LS.Prefs.set({ accent: ac.dataset.acc }); applySettings(); refreshColors(); again(); }
       // Rappels
@@ -366,18 +372,66 @@
   }
   function refreshColors() { $$('canvas').forEach((cv) => { if (cv._av) { cv._av.readColors(); cv._av.build(); } }); render(); }
 
+  // Unités : noms lisibles, lignes de l'onglet Préférences, réglages rapides
+  const UNIT_NAMES = { kg: 'Kilogrammes (kg)', lb: 'Livres (lb)', cm: 'Centimètres (cm)', m: 'Mètres (m)', ftin: 'Pieds et pouces (5′10″)', in: 'Pouces (po)', gl: 'Grammes par litre (g/L)', mgdl: 'Milligrammes par décilitre (mg/dL)', mmol: 'Millimoles par litre (mmol/L)', min: 'Minutes par semaine', h: 'Heures par semaine' };
+  const UNIT_ROWS = () => [['height', 'Taille']].concat(Object.keys(APP.UNITS).filter((id) => id !== 'height' && APP.own(VAR, id)).map((id) => [id, VAR[id].label]));
+  const UNIT_PRESETS = [['metric', 'Métrique (g/L)'], ['si', 'International (mmol/L)'], ['us', 'États-Unis (lb, pi-po, mg/dL)']];
+  function applyUnitPreset(k) {
+    const units = {};
+    Object.keys(APP.UNITS).forEach((id) => {
+      const keys = APP.UNITS[id].map((u) => u.key);
+      const want = k === 'us' ? ['lb', 'ftin', 'in', 'mgdl'] : k === 'si' ? ['mmol'] : [];
+      units[id] = keys.find((x) => want.includes(x)) || keys[0];
+    });
+    // Les anciens réglages suivent, pour les modules qui les lisent encore
+    LS.Prefs.set({ units, wUnit: k === 'us' ? 'lb' : 'kg', hUnit: k === 'us' ? 'in' : 'cm', lab: k === 'si' ? 'mmol' : 'gl' });
+  }
+
+  // Liste des pays : LS.countryList(lang) si disponible, sinon LS.COUNTRIES trié par nom
+  function countryEntries() {
+    let list = null;
+    try { if (typeof LS.countryList === 'function') list = LS.countryList(LS.i18n.lang); } catch (e) { list = null; }
+    if (Array.isArray(list) && list.length) {
+      return list.map((c) => (Array.isArray(c) ? [c[0], c[1] && typeof c[1] === 'object' ? c[1].label : c[1]] : [c.id || c.code || c.key, c.label || c.name]))
+        .filter((c) => typeof c[0] === 'string' && APP.own(LS.COUNTRIES, c[0])).map((c) => [c[0], String(c[1] || LS.COUNTRIES[c[0]].label)]);
+    }
+    return Object.entries(LS.COUNTRIES).map(([k, c]) => [k, c.label]).sort((a, b) => a[1].localeCompare(b[1], LOC));
+  }
+  const HEIGHT_NOTE = 'La taille ne peut être retirée que si le poids l\'est aussi : sans elle, l\'IMC serait faux.';
+
   // Édition / création de profil : assistant en étapes
   function sheetEdit(prof) {
     const isNew = !prof;
     const age0 = prof ? Math.floor(E.ageAt(prof.birth, new Date())) : 35;
-    const draft = { name: prof ? (prof.example ? '' : prof.name) : '', sex: prof ? prof.sex : 'F', age: age0, height: prof ? prof.height : 168, country: prof ? prof.country : 'FR', values: Object.assign({}, prof ? prof.values : LS.defaultValues()) };
+    const draft = { name: prof ? (prof.example ? '' : prof.name) : '', sex: prof ? prof.sex : 'F', age: age0, height: prof ? prof.height : 168, country: prof ? prof.country : 'FR', values: Object.assign({}, prof ? prof.values : LS.defaultValues()), excluded: APP.excludedOf(prof) };
     if (isNew) draft.values.weight = 65;
     const steps = [{ id: 'id', label: 'Identité' }].concat(LS.DOMAINS.map((d) => ({ id: d.id, label: d.label })));
-    let step = 0;
+    let step = 0, countryQ = '';
     const back = sheet(isNew ? 'Nouveau profil' : 'Modifier le profil', '<div class="steps" role="group" aria-label="Étapes"></div><div data-step-body></div><div class="sheet-foot"><button class="btn" type="button" data-prev>Précédent</button><div class="row"><button class="btn" type="button" data-next>Suivant</button><button class="btn primary" type="button" data-save>Enregistrer</button></div></div><p class="small" data-err aria-live="polite" style="color:var(--bad)"></p>');
     const body = back.querySelector('[data-step-body]');
+    const isEx = (id) => draft.excluded.includes(id);
+    const setEx = (id, on) => { draft.excluded = draft.excluded.filter((x) => x !== id); if (on) draft.excluded.push(id); };
     const drawSteps = () => { back.querySelector('.steps').innerHTML = steps.map((s, i) => `<button type="button" data-step="${i}" aria-current="${i === step ? 'step' : 'false'}">${i + 1}. ${esc(s.label)}</button>`).join(''); };
-    const pFlat = () => Object.assign({}, draft.values, { height: draft.height, sex: draft.sex });
+    const pFlat = () => Object.assign({}, draft.values, { height: isEx('height') ? APP.POP_HEIGHT[draft.sex] : draft.height, sex: draft.sex });
+    const heightHTML = () => {
+      const k = APP.unitKey('height'), hEx = isEx('height');
+      const sel = `<select class="unit-sel" data-hunit aria-label="Unité de la taille">${APP.unitsOf('height').map((u) => `<option value="${u.key}" ${u.key === k ? 'selected' : ''}>${esc(u.unit)}</option>`).join('')}</select>`;
+      const incl = APP.includeHTML('height', 'Taille', !hEx, 'e-', !hEx && !isEx('weight'));
+      if (hEx) return `<div class="field"><span class="lab">Taille</span><span class="muted small">non renseignée (taille moyenne utilisée)</span>${incl}<p class="xs muted">${esc(HEIGHT_NOTE)}</p></div>`;
+      let inp;
+      if (k === 'ftin') {
+        const tin = Math.round((draft.height / 2.54) * 2) / 2, ft = Math.floor(tin / 12);
+        inp = `<div class="row h-ftin"><input type="number" id="e-hft" min="3" max="7" step="1" value="${ft}" aria-label="Taille : pieds"><span aria-hidden="true">′</span><input type="number" id="e-hin" min="0" max="11.5" step="0.5" value="${tin - ft * 12}" aria-label="Taille : pouces"><span aria-hidden="true">″</span></div>`;
+      } else if (k === 'm') inp = `<input type="number" id="e-height" min="1.2" max="2.2" step="0.01" value="${esc((draft.height / 100).toFixed(2))}">`;
+      else inp = `<input type="number" id="e-height" min="120" max="220" step="1" value="${esc(draft.height)}">`;
+      return `<div class="field"><span class="row unit-line"><label for="${k === 'ftin' ? 'e-hft' : 'e-height'}">Taille</label>${sel}</span>${inp}${incl}<p class="xs muted">${esc(HEIGHT_NOTE)}</p></div>`;
+    };
+    const countryHTML = () => {
+      const all = countryEntries(), q = countryQ.trim().toLowerCase();
+      const list = q ? all.filter(([k, l]) => k === draft.country || l.toLowerCase().includes(q) || k.toLowerCase() === q) : all;
+      const search = all.length > 20 ? `<input type="search" id="e-country-q" value="${esc(countryQ)}" placeholder="Rechercher un pays" aria-label="Rechercher un pays" autocomplete="off">` : '';
+      return `<div class="field"><label for="e-country">Pays de référence</label>${search}<select id="e-country">${list.map(([k, l]) => `<option value="${esc(k)}" ${draft.country === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
+    };
     const draw = () => {
       drawSteps();
       const s = steps[step];
@@ -386,32 +440,67 @@
           <div class="field"><label for="e-name">Prénom ou pseudo</label><input type="text" id="e-name" maxlength="30" value="${esc(draft.name)}" placeholder="Ex. Camille"></div>
           <div class="field"><span class="lab">Sexe (biologique, pour les tables de mortalité)</span><div class="seg" role="group" data-sex>${[['F', 'Femme'], ['M', 'Homme']].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${draft.sex === k}">${l}</button>`).join('')}</div></div>
           <div class="field"><label for="e-age">Âge</label><input type="number" id="e-age" min="18" max="100" step="1" value="${esc(draft.age)}"></div>
-          <div class="field"><label for="e-height">Taille (${hIn() ? 'pouces' : 'cm'})</label><input type="number" id="e-height" min="${hIn() ? 47 : 120}" max="${hIn() ? 87 : 220}" step="${hIn() ? 0.5 : 1}" value="${esc(hIn() ? Math.round((draft.height / 2.54) * 2) / 2 : draft.height)}"></div>
-          <div class="field"><label for="e-country">Pays de référence</label><select id="e-country">${Object.entries(LS.COUNTRIES).map(([k, c]) => `<option value="${k}" ${draft.country === k ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}</select></div>
-        </div><p class="xs muted" style="margin-top:12px">Les champs suivants ont des valeurs moyennes par défaut. Ajuste ce que tu connais ; pour les analyses de sang, coche « Je ne connais pas » si tu n'as pas de résultat récent.</p>`;
+          ${heightHTML()}
+          ${countryHTML()}
+        </div><p class="xs muted" style="margin-top:12px">Le sexe et l'âge sont obligatoires. Les autres variables ont des valeurs moyennes par défaut : ajuste ce que tu connais, ou désactive « Inclure » pour une variable que tu ne veux pas renseigner (le calcul utilise alors la moyenne de la population).</p>`;
         body.querySelector('[data-sex]').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { draft.sex = b.dataset.v; draw(); } });
-        ['name', 'age', 'height', 'country'].forEach((k) => body.querySelector('#e-' + k).addEventListener('input', (e) => { draft[k] = k === 'name' || k === 'country' ? e.target.value : k === 'height' && hIn() ? Math.round(parseFloat(e.target.value) * 2.54) : parseFloat(e.target.value); }));
+        ['name', 'age'].forEach((k) => body.querySelector('#e-' + k).addEventListener('input', (e) => { draft[k] = k === 'name' ? e.target.value : parseFloat(e.target.value); }));
+        const cs = body.querySelector('#e-country'); cs.addEventListener('input', () => { draft.country = cs.value; });
+        const cq = body.querySelector('#e-country-q');
+        if (cq) cq.addEventListener('input', () => {
+          countryQ = cq.value;
+          const tmp = document.createElement('div'); tmp.innerHTML = countryHTML();
+          const ns = tmp.querySelector('#e-country'); cs.innerHTML = ns.innerHTML;
+          if (cs.value && cs.value !== draft.country && !countryQ.trim()) cs.value = draft.country;
+        });
+        const hh = body.querySelector('#e-height'), hf = body.querySelector('#e-hft'), hi = body.querySelector('#e-hin');
+        if (hh) hh.addEventListener('input', () => { const x = parseFloat(hh.value); draft.height = APP.unitKey('height') === 'm' ? +(x * 100).toFixed(1) : x; });
+        const ftin = () => { draft.height = +(((parseFloat(hf.value) || 0) * 12 + (parseFloat(hi.value) || 0)) * 2.54).toFixed(1); };
+        if (hf) { hf.addEventListener('input', ftin); hi.addEventListener('input', ftin); }
       } else {
         const vars = VARS.filter((v) => v.dom === s.id);
-        body.innerHTML = `<div class="ctl-list" style="padding:0">${vars.map((v) => ctlHTML(v, draft.values[v.id], undefined, { p: pFlat(), values: draft.values, pre: 'e-' })).join('')}</div>`;
+        body.innerHTML = `<div class="ctl-list" style="padding:0">${vars.map((v) => ctlHTML(v, draft.values[v.id], undefined, { p: pFlat(), values: draft.values, pre: 'e-', excluded: draft.excluded })).join('')}</div>`;
       }
       back.querySelector('[data-prev]').disabled = step === 0;
       back.querySelector('[data-next]').hidden = step === steps.length - 1;
     };
+    // Redessine en gardant le focus sur le même champ (clavier)
+    const redraw = () => { const fid = document.activeElement && body.contains(document.activeElement) ? document.activeElement.id : ''; draw(); if (fid) { const f = document.getElementById(fid); if (f) f.focus(); } };
+    APP.bindNudge(back);
     back.addEventListener('input', (e) => {
       const r = e.target.closest('[data-range]'); if (!r) return;
       const id = r.dataset.range, v = VAR[id], val = fromUi(id, parseFloat(r.value));
       draft.values[id] = val; r.style.setProperty('--p', ((val - v.min) / (v.max - v.min)) * 100 + '%');
-      const out = body.querySelector(`[data-out="${id}"]`); if (out) out.textContent = fmtVal(v, val, pFlat());
+      const txt = fmtVal(v, val, pFlat());
+      const out = body.querySelector(`[data-out="${id}"]`); if (out) out.textContent = txt;
+      r.setAttribute('aria-valuetext', txt);
     });
     back.addEventListener('change', (e) => {
-      const u = e.target.closest('[data-unknown]'), b = e.target.closest('[data-bool]');
-      if (u) { const v = VAR[u.dataset.unknown]; draft.values[v.id] = u.checked ? null : (v.def != null ? v.def : Math.round(((v.min + v.max) / 2) / v.step) * v.step); draw(); }
+      const inc = e.target.closest('[data-include]'), b = e.target.closest('[data-bool]'), us = e.target.closest('[data-unit-for]'), hu = e.target.closest('[data-hunit]');
+      const err = back.querySelector('[data-err]');
+      if (inc) {
+        const id = inc.dataset.include;
+        err.textContent = '';
+        if (id === 'height') {
+          if (!inc.checked && !isEx('weight')) { inc.checked = true; err.textContent = HEIGHT_NOTE; return; }
+          setEx('height', !inc.checked);
+        } else {
+          const v = VAR[id];
+          if (inc.checked) {
+            setEx(id, false);
+            if (draft.values[id] == null && v.kind !== 'bool' && v.kind !== 'select') draft.values[id] = APP.defOf(v);
+            if (id === 'weight' && isEx('height')) { setEx('height', false); toast('La taille est de nouveau incluse : elle sert au calcul de l\'IMC'); }
+          } else if (draft.values[id] != null) setEx(id, true);
+        }
+        redraw();
+      }
+      if (us) { APP.setUnit(us.dataset.unitFor, us.value); redraw(); }
+      if (hu) { APP.setUnit('height', hu.value); redraw(); }
       if (b) { draft.values[b.dataset.bool] = b.checked; }
     });
     back.addEventListener('click', (e) => {
       const st = e.target.closest('[data-step]'); if (st) { step = +st.dataset.step; draw(); body.scrollIntoView({ block: 'nearest' }); }
-      const set = e.target.closest('[data-set]'); if (set) { draft.values[set.dataset.set] = JSON.parse(set.dataset.val); draw(); }
+      const set = e.target.closest('[data-set]'); if (set) { draft.values[set.dataset.set] = JSON.parse(set.dataset.val); redraw(); }
       if (e.target.closest('[data-prev]')) { step = Math.max(0, step - 1); draw(); }
       if (e.target.closest('[data-next]')) { step = Math.min(steps.length - 1, step + 1); draw(); }
       if (e.target.closest('[data-save]')) {
@@ -419,16 +508,22 @@
         const name = (draft.name || '').trim();
         if (!name) { step = 0; draw(); err.textContent = 'Ajoute un prénom ou un pseudo pour enregistrer le profil.'; return; }
         if (!(draft.age >= 18 && draft.age <= 100)) { step = 0; draw(); err.textContent = 'L\'âge doit être compris entre 18 et 100 ans.'; return; }
-        if (!(draft.height >= 120 && draft.height <= 220)) { step = 0; draw(); err.textContent = 'La taille doit être comprise entre 120 et 220 cm.'; return; }
+        if (!isEx('height') && !(draft.height >= 120 && draft.height <= 220)) { step = 0; draw(); err.textContent = 'La taille doit être comprise entre 120 et 220 cm (3′11″ à 7′3″).'; return; }
+        if (isEx('height') && !isEx('weight')) { step = 0; draw(); err.textContent = HEIGHT_NOTE; return; }
+        if (!(draft.height >= 120 && draft.height <= 220)) draft.height = APP.POP_HEIGHT[draft.sex]; // taille retirée : valeur de repli valide
+        if (!APP.own(LS.COUNTRIES, draft.country)) draft.country = 'FR';
         const birth = new Date(); birth.setFullYear(birth.getFullYear() - draft.age); birth.setMonth(birth.getMonth() - 6);
+        const excluded = draft.excluded.slice();
         if (isNew || (prof && prof.example)) {
           const np = { id: uid(), name, sex: draft.sex, birth: birth.toISOString(), country: draft.country, height: draft.height, values: draft.values, history: [], checkins: {}, xp: 0, badges: {}, goal: null, created: new Date().toISOString() };
+          if (excluded.length) np.excluded = excluded;
           np.history.push({ date: new Date().toISOString(), values: Object.assign({}, draft.values) });
           store.data.profiles[np.id] = np; store.data.activeId = np.id;
           award(np, 'first_profile'); np.xp += 30;
         } else {
           const keepBirth = Math.floor(E.ageAt(prof.birth, new Date())) === draft.age;
           Object.assign(prof, { name, sex: draft.sex, country: draft.country, height: draft.height });
+          if (excluded.length) prof.excluded = excluded; else delete prof.excluded;
           if (!keepBirth) prof.birth = birth.toISOString();
           saveValues(prof, draft.values);
         }
@@ -452,5 +547,5 @@
     store.save();
   }
 
-  Object.assign(APP, { closeSheet, escClose, sheet, openSheet, SET_TABS, sheetProfiles, askNotif, testNotif, exportForm, doExport, doImport, cleanProfiles, refreshColors, sheetEdit, saveValues });
+  Object.assign(APP, { applyUnitPreset, countryEntries, closeSheet, escClose, sheet, openSheet, SET_TABS, sheetProfiles, askNotif, testNotif, exportForm, doExport, doImport, cleanProfiles, refreshColors, sheetEdit, saveValues });
 })();
