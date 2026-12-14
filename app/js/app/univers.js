@@ -19,6 +19,17 @@
   const METAPHOR_LABELS = { classic: 'Niveaux (classique)', tower: 'Gravir une tour', trail: 'Avancer sur une piste', space: 'Monter en orbite', garden: 'Faire pousser un jardin' };
   const LIMITS = { name: 40, role: 60, decor: 80, word: 24, rank: 30, ranksMin: 1, ranksMax: 20, custom: 12, importChars: 20000 };
   const TOKENS = ['bg', 'bg-dot', 'surface', 'surface-2', 'surface-3', 'line', 'line-strong', 'text', 'text-2', 'muted', 'faint', 'accent', 'accent-ink', 'accent-soft'];
+  // Ambiance : types de particules (même liste que APP.FX_PARTICLES de core.js) et valeurs par défaut selon la métaphore.
+  const FX_PARTICLES = ['bubbles', 'sparks', 'dust', 'stars', 'petals', 'none'];
+  const FX_PARTICLE_LABELS = { bubbles: 'Bulles', sparks: 'Étincelles', dust: 'Poussière', stars: 'Étoiles', petals: 'Pétales', none: 'Aucune' };
+  const FX_INTENSITY_LABELS = ['Calme', 'Normale', 'Vive'];
+  const FX_DEFAULT = { classic: 'bubbles', tower: 'sparks', trail: 'dust', space: 'stars', garden: 'petals' };
+  const fxDefault = (metaphor) => ({ particles: FX_DEFAULT[metaphor] || 'bubbles', intensity: 1 });
+  // Version tolérante (affichage) : toute valeur inconnue est remplacée par le défaut.
+  function fxClean(f, metaphor) {
+    const d = fxDefault(metaphor), o = f && typeof f === 'object' ? f : {};
+    return { particles: FX_PARTICLES.includes(o.particles) ? o.particles : d.particles, intensity: o.intensity === 0 || o.intensity === 1 || o.intensity === 2 ? o.intensity : d.intensity };
+  }
   const DOT = { dark: 'rgba(255, 255, 255, 0.045)', light: 'rgba(0, 0, 0, 0.06)' };
 
   // Palettes : mêmes valeurs que app/css/univers.css (vérifié par tests/univers.test.mjs). Classique = styles.css.
@@ -27,6 +38,7 @@
   const PRESETS = [
     {
       id: 'classic', name: 'Classique', metaphor: 'classic', role: 'Scientifique de ta propre vie', decor: 'Laboratoire sobre, matrice de points',
+      fx: { particles: 'bubbles', intensity: 1 },
       words: { xp: 'XP', level: 'Niveau', rank: 'Titre', quest: 'Quête', quests: 'Quêtes', streak: 'Série', badge: 'Badge', challenge: 'Défi', perfect_day: 'Journée parfaite', habit: 'Habitude', progress: 'Niveau' },
       ranks: ['Éveil', 'Initié·e', 'Explorateur·rice', 'Régulier·ère', 'Athlète du quotidien', 'Stratège', 'Architecte de vie', 'Maître du temps', 'Légende', 'Légende vivante'],
       palette: {
@@ -36,6 +48,7 @@
     },
     {
       id: 'knight', name: 'Chevalier & la Tour', metaphor: 'tower', role: 'Chevalier·ère en ascension', decor: 'Tour de pierre aux bannières dorées',
+      fx: { particles: 'sparks', intensity: 1 },
       words: { xp: 'Gloire', level: 'Palier', rank: 'Grade', quest: 'Mission', quests: 'Missions', streak: 'Veille', badge: 'Blason', challenge: 'Épreuve', perfect_day: 'Journée héroïque', habit: 'Serment', progress: 'Étage' },
       ranks: ['Écuyer·ère', 'Page', 'Sentinelle', 'Garde du donjon', 'Chevalier·ère', 'Chevalier·ère errant·e', 'Gardien·ne de la tour', 'Champion·ne', 'Seigneur·e des remparts', 'Paladin', 'Légende de la Tour'],
       palette: {
@@ -45,6 +58,7 @@
     },
     {
       id: 'cowboy', name: 'Cowboy & la Frontière', metaphor: 'trail', role: 'Cavalier·ère de l\'Ouest', decor: 'Piste poussiéreuse au soleil couchant',
+      fx: { particles: 'dust', intensity: 1 },
       words: { xp: 'Pépites', level: 'Relais', rank: 'Réputation', quest: 'Contrat', quests: 'Contrats', streak: 'Chevauchée', badge: 'Étoile', challenge: 'Duel', perfect_day: 'Journée de légende', habit: 'Routine du ranch', progress: 'Borne' },
       ranks: ['Pied-tendre', 'Garçon·ne d\'écurie', 'Convoyeur·se', 'Éclaireur·se', 'Cavalier·ère', 'Pisteur·se', 'Adjoint·e du shérif', 'Shérif', 'Ranger', 'Pionnier·ère', 'Légende de l\'Ouest'],
       palette: {
@@ -54,6 +68,7 @@
     },
     {
       id: 'space', name: 'Explorateur spatial', metaphor: 'space', role: 'Explorateur·rice des étoiles', decor: 'Station orbitale et champ d\'étoiles',
+      fx: { particles: 'stars', intensity: 2 },
       words: { xp: 'Énergie', level: 'Palier de vol', rank: 'Grade', quest: 'Mission', quests: 'Missions', streak: 'Propulsion', badge: 'Insigne', challenge: 'Manœuvre', perfect_day: 'Mission parfaite', habit: 'Protocole', progress: 'Orbite' },
       ranks: ['Cadet·te', 'Recrue', 'Pilote', 'Navigateur·rice', 'Spécialiste de mission', 'Commandant·e de bord', 'Capitaine', 'Explorateur·rice lointain·e', 'Amiral·e', 'Pionnier·ère des étoiles', 'Légende galactique'],
       palette: {
@@ -63,6 +78,7 @@
     },
     {
       id: 'garden', name: 'Jardin zen', metaphor: 'garden', role: 'Jardinier·ère patient·e', decor: 'Sable ratissé, mousse et pierres calmes',
+      fx: { particles: 'petals', intensity: 1 },
       words: { xp: 'Graines', level: 'Saison', rank: 'Voie', quest: 'Intention', quests: 'Intentions', streak: 'Floraison', badge: 'Fleur', challenge: 'Pratique', perfect_day: 'Journée en harmonie', habit: 'Rituel', progress: 'Pousse' },
       ranks: ['Graine', 'Germe', 'Pousse', 'Bourgeon', 'Feuille', 'Fleur', 'Bonsaï', 'Arbre', 'Bosquet', 'Forêt calme', 'Maître du jardin'],
       palette: {
@@ -87,6 +103,7 @@
   const rgba = (h, al) => { const [r, g, b] = rgb(h); return `rgba(${r}, ${g}, ${b}, ${al})`; };
   const minContrast = (c, list) => Math.min(...list.map((x) => contrast(c, x)));
   const AA = 4.5;
+  const TINT = { dark: 0.16, light: 0.05 }; // part d'accent du fond animé (--amb-a1 de app/css/univers.css)
 
   // Palette complète pour un mode à partir de deux couleurs choisies (accent + fond). Corrige si besoin et le dit.
   function derivePalette(accent, bg, mode) {
@@ -106,13 +123,15 @@
     const lineStrong = dark ? mix(b, '#ffffff', 0.24) : mix(b, '#000000', 0.2);
     const text = dark ? '#f3f3f0' : '#0c0c0d', text2 = dark ? '#c9c9c6' : '#2e2e31';
     const backs = [b, surface, s2];
-    let muted = mix(b, toward, 0.5);
-    for (let i = 0; i < 40 && minContrast(muted, backs) < AA; i++) muted = mix(muted, toward, 0.08);
-    const faint = mix(b, toward, 0.3);
+    // Le fond animé teinte le fond d'une part d'accent : texte et accent restent lisibles aussi sur cette teinte.
     let a = isHex(accent) ? accent : (dark ? '#ff3b30' : '#c72018');
     const a0 = a;
-    for (let i = 0; i < 80 && minContrast(a, backs) < AA; i++) a = mix(a, toward, 0.05);
+    for (let i = 0; i < 80 && minContrast(a, backs.concat(mix(b, a, TINT[mode]))) < AA; i++) a = mix(a, toward, 0.05);
     if (a !== a0) notes.push(dark ? 'accent-light' : 'accent-dark');
+    const tinted = backs.concat(mix(b, a, TINT[mode]));
+    let muted = mix(b, toward, 0.5);
+    for (let i = 0; i < 40 && minContrast(muted, tinted) < AA; i++) muted = mix(muted, toward, 0.08);
+    const faint = mix(b, toward, 0.3);
     const ink = contrast(a, '#ffffff') >= contrast(a, '#0c0c0d') ? '#ffffff' : '#0c0c0d';
     return {
       tokens: { bg: b, 'bg-dot': DOT[mode], surface, 'surface-2': s2, 'surface-3': s3, line, 'line-strong': lineStrong, text, 'text-2': text2, muted, faint, accent: a, 'accent-ink': ink, 'accent-soft': rgba(a, dark ? 0.14 : 0.1) },
@@ -140,7 +159,7 @@
   }
   // Objet simple (littéral ou JSON.parse), quel que soit le contexte d'exécution.
   const isPlain = (o) => { if (!o || typeof o !== 'object' || Array.isArray(o)) return false; const pr = Object.getPrototypeOf(o); return pr === null || Object.getPrototypeOf(pr) === null; };
-  const FIELDS = ['id', 'name', 'role', 'decor', 'metaphor', 'accent', 'bg', 'words', 'ranks', 'base'];
+  const FIELDS = ['id', 'name', 'role', 'decor', 'metaphor', 'accent', 'bg', 'words', 'ranks', 'base', 'fx'];
 
   // Renvoie { ok, value, errors } ; value = univers propre (copie), jamais l'objet reçu.
   function validateUniverse(u) {
@@ -165,6 +184,17 @@
     if (!METAPHORS.includes(u.metaphor)) errors.push('Métaphore : une valeur de la liste (' + METAPHORS.join(', ') + ').');
     else v.metaphor = u.metaphor;
     ['accent', 'bg'].forEach((k) => { if (!isHex(u[k])) errors.push((k === 'bg' ? 'Fond' : 'Accent') + ' : couleur au format #rrggbb (minuscules).'); else v[k] = u[k]; });
+    // Ambiance : absente → défauts de la métaphore ; sinon objet { particles, intensity } strict.
+    const fx = fxDefault(v.metaphor);
+    if (u.fx != null) {
+      if (!isPlain(u.fx)) errors.push('Ambiance : objet attendu.');
+      else {
+        Object.keys(u.fx).forEach((k) => { if (k !== 'particles' && k !== 'intensity') errors.push('Ambiance : champ inconnu : ' + k.slice(0, 30)); });
+        if (u.fx.particles != null) { if (FX_PARTICLES.includes(u.fx.particles)) fx.particles = u.fx.particles; else errors.push('Particules : une valeur de la liste (' + FX_PARTICLES.join(', ') + ').'); }
+        if (u.fx.intensity != null) { if (u.fx.intensity === 0 || u.fx.intensity === 1 || u.fx.intensity === 2) fx.intensity = u.fx.intensity; else errors.push('Intensité : 0, 1 ou 2.'); }
+      }
+    }
+    v.fx = fx;
     v.words = {};
     if (u.words != null) {
       if (!isPlain(u.words)) errors.push('Vocabulaire : objet attendu.');
@@ -210,13 +240,13 @@
   function resolve(state, id) {
     const want = id || state.active;
     const c = state.custom.find((u) => u.id === want);
-    if (c) return { id: c.id, custom: true, name: c.name, role: c.role || '', decor: c.decor || '', metaphor: c.metaphor, accent: c.accent, bg: c.bg, words: Object.assign({}, c.words), ranks: c.ranks.slice(), base: c.base };
+    if (c) return { id: c.id, custom: true, name: c.name, role: c.role || '', decor: c.decor || '', metaphor: c.metaphor, fx: fxClean(c.fx, c.metaphor), accent: c.accent, bg: c.bg, words: Object.assign({}, c.words), ranks: c.ranks.slice(), base: c.base };
     const p = PRESET[want] || PRESET.classic;
-    return { id: p.id, custom: false, name: p.name, role: p.role, decor: p.decor, metaphor: p.metaphor, accent: p.palette.dark.accent, bg: p.palette.dark.bg, words: Object.assign({}, p.words), ranks: p.ranks.slice() };
+    return { id: p.id, custom: false, name: p.name, role: p.role, decor: p.decor, metaphor: p.metaphor, fx: fxClean(p.fx, p.metaphor), accent: p.palette.dark.accent, bg: p.palette.dark.bg, words: Object.assign({}, p.words), ranks: p.ranks.slice() };
   }
   const paletteOf = (u, mode) => (u.custom ? derivePalettes(u.accent, u.bg)[mode] : PRESET[u.id].palette[mode]);
 
-  LS.Univers = { KEYS, KEY_LABELS, METAPHORS, METAPHOR_LABELS, LIMITS, TOKENS, PRESETS, PRESET, isHex, lum, contrast, mix, derivePalette, derivePalettes, NOTE_TEXT, cleanText, validateUniverse, parseImport, exportText, stateOf, resolve, paletteOf };
+  LS.Univers = { FX_PARTICLES, FX_PARTICLE_LABELS, FX_INTENSITY_LABELS, fxDefault, fxClean, KEYS, KEY_LABELS, METAPHORS, METAPHOR_LABELS, LIMITS, TOKENS, PRESETS, PRESET, isHex, lum, contrast, mix, derivePalette, derivePalettes, NOTE_TEXT, cleanText, validateUniverse, parseImport, exportText, stateOf, resolve, paletteOf };
 
   /* =========================================================
      INTERFACE (navigateur seulement)
@@ -235,7 +265,7 @@
     if (m) { const i = +m[1]; return i >= 1 && u.ranks.length ? u.ranks[Math.min(i, u.ranks.length) - 1] : null; }
     return u.words[key] || null;
   });
-  APP.setUniverseProvider(() => { const u = current(); return { id: u.id, metaphor: u.metaphor || 'custom', name: u.name, role: u.role, decor: u.decor, ranks: u.ranks, custom: u.custom }; });
+  APP.setUniverseProvider(() => { const u = current(); return { id: u.id, metaphor: u.metaphor || 'custom', name: u.name, role: u.role, decor: u.decor, ranks: u.ranks, custom: u.custom, fx: u.fx }; });
   // Rang n° i (0 = premier) de l'univers actif ; null pour Classique (le module de gamification garde ses titres).
   APP.universeRank = (i) => { const u = current(); if (u.id === 'classic') return null; return u.ranks[Math.max(0, Math.min(u.ranks.length - 1, i | 0))] || null; };
 
@@ -249,11 +279,12 @@
   // Pose data-universe / data-metaphor et, pour un univers créé, les jetons validés en style en ligne sur :root.
   function applyUniverse(force) {
     const u = current(), el = document.documentElement, mode = isLight() ? 'light' : 'dark';
-    const key = u.id + '|' + (u.custom ? u.accent + u.bg + u.metaphor : '') + '|' + mode;
+    const key = u.id + '|' + (u.custom ? u.accent + u.bg + u.metaphor : '') + '|' + u.fx.particles + u.fx.intensity + '|' + mode;
     if (!force && key === appliedKey) return false;
     TOKENS.forEach((t) => el.style.removeProperty('--' + t));
     el.setAttribute('data-universe', u.custom ? 'custom' : u.id);
     el.setAttribute('data-metaphor', u.metaphor);
+    el.setAttribute('data-fx', u.fx.particles); el.setAttribute('data-fx-int', String(u.fx.intensity));
     if (u.custom) { const p = paletteOf(u, mode); TOKENS.forEach((t) => el.style.setProperty('--' + t, p[t])); }
     appliedKey = key;
     const changed = appliedId !== u.id; appliedId = u.id;
@@ -283,18 +314,20 @@
   let draft = null, notesShown = [];
   const uid = () => 'u-' + Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g, '').padEnd(8, '0');
   const mode = () => (isLight() ? 'light' : 'dark');
-  const swatch = (p) => `<span class="univ-sw" aria-hidden="true" style="background:${p.bg}"><i style="background:${p.surface}"></i><i style="background:${p.accent}"></i><i style="background:${p.text}"></i></span>`;
+  // Particules CSS légères (décor seulement) ; le mouvement est coupé en CSS si animations réduites.
+  const fxLayer = (fx, n) => `<span class="univ-fx" data-fx="${esc(fx.particles)}" data-int="${fx.intensity}" aria-hidden="true">${'<i></i>'.repeat(n)}</span>`;
 
   function card(u, activeId) {
     const p = paletteOf(u, mode());
-    return `<button type="button" class="univ-card" data-uv-pick="${esc(u.id)}" aria-pressed="${u.id === activeId}">${swatch(p)}<span class="univ-card-txt"><b>${esc(u.name)}</b><span class="xs muted">${esc(u.role || METAPHOR_LABELS[u.metaphor])}</span></span></button>`;
+    const style = `--m-bg:${p.bg};--m-sf:${p.surface};--m-ac:${p.accent};--m-tx:${p.text}`;
+    return `<button type="button" class="univ-card" data-uv-pick="${esc(u.id)}" aria-pressed="${u.id === activeId}"><span class="univ-mini" aria-hidden="true" style="${style}"><b></b>${fxLayer(u.fx, 3)}</span><span class="univ-card-txt"><b>${esc(u.name)}</b><span class="xs muted">${esc(u.role || METAPHOR_LABELS[u.metaphor])}</span></span></button>`;
   }
   function preview(d) {
     const pal = derivePalettes(d.accent, d.bg)[mode()];
     const style = TOKENS.map((t) => `--${t}:${pal[t]}`).join(';');
     const w = (k) => esc(d.words[k] || PRESET.classic.words[k]);
     const rank = esc(d.ranks[2] || d.ranks[0] || '');
-    return `<div class="univ-preview" data-metaphor="${d.metaphor}" style="${style}" aria-label="Aperçu de l'univers">
+    return `<div class="univ-preview" data-metaphor="${d.metaphor}" style="${style}" aria-label="Aperçu de l'univers">${fxLayer(d.fx, d.fx.intensity === 0 ? 2 : d.fx.intensity === 1 ? 3 : 5)}
       <div class="univ-pv-head"><b>${esc(d.name || 'Mon univers')}</b><span class="xs">${esc(d.role || '')}</span></div>
       <p class="xs univ-pv-muted">${esc(d.decor || '')}</p>
       <div class="univ-pv-row"><span>${w('progress')} 3 · ${rank}</span><span class="univ-pv-chip">${w('streak')} · 5</span></div>
@@ -323,6 +356,8 @@
         <div class="field"><label for="uv-accent">Couleur d'accent</label><input type="color" id="uv-accent" data-uv-f="accent" value="${d.accent}"></div>
         <div class="field"><label for="uv-bg">Couleur de fond</label><input type="color" id="uv-bg" data-uv-f="bg" value="${d.bg}"></div>
       </div>
+      <fieldset class="univ-choice"><legend class="label">Particules</legend><div class="univ-chips">${FX_PARTICLES.map((k) => `<label class="univ-chip"><input type="radio" name="uv-fx-p" value="${k}" data-uv-fx="particles" ${d.fx.particles === k ? 'checked' : ''}><span>${esc(FX_PARTICLE_LABELS[k])}</span></label>`).join('')}</div></fieldset>
+      <fieldset class="univ-choice"><legend class="label">Intensité des mouvements</legend><div class="univ-chips">${FX_INTENSITY_LABELS.map((l, i) => `<label class="univ-chip"><input type="radio" name="uv-fx-i" value="${i}" data-uv-fx="intensity" ${d.fx.intensity === i ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div></fieldset>
       <div data-uv-notes aria-live="polite">${notesHTML(d)}</div>
       <div data-uv-preview>${preview(d)}</div>
       <span class="label univ-sub">Vocabulaire des quêtes et rangs</span>
@@ -395,6 +430,7 @@
     });
     el.addEventListener('change', (e) => {
       if (e.target.dataset.uvF === 'metaphor') { draft.metaphor = e.target.value; refreshPreview(); }
+      if (e.target.dataset.uvFx && draft) { draft.fx = fxClean(Object.assign({}, draft.fx, { [e.target.dataset.uvFx]: e.target.dataset.uvFx === 'intensity' ? +e.target.value : e.target.value }), draft.metaphor); refreshPreview(); }
       if (e.target.id === 'uv-file') {
         const file = e.target.files[0]; if (!file) return;
         if (file.size > LIMITS.importChars * 4) { importResult('x'.repeat(LIMITS.importChars + 1)); return; }
@@ -409,16 +445,16 @@
       if (t.closest('[data-uv-custom]')) {
         const u = resolve(stateOf(APP.active()));
         const pa = u.custom ? null : PRESET[u.id].palette[mode()];
-        openEditor({ id: u.custom ? u.id : null, base: u.custom ? u.base : u.id, name: u.custom ? u.name : (u.name + ' (à ma façon)').slice(0, LIMITS.name), role: u.role, decor: u.decor, metaphor: u.metaphor, accent: pa ? pa.accent : u.accent, bg: pa ? pa.bg : u.bg, words: Object.assign({}, u.words), ranks: u.ranks.slice() });
+        openEditor({ id: u.custom ? u.id : null, base: u.custom ? u.base : u.id, name: u.custom ? u.name : (u.name + ' (à ma façon)').slice(0, LIMITS.name), role: u.role, decor: u.decor, metaphor: u.metaphor, fx: Object.assign({}, u.fx), accent: pa ? pa.accent : u.accent, bg: pa ? pa.bg : u.bg, words: Object.assign({}, u.words), ranks: u.ranks.slice() });
         return;
       }
       if (t.closest('[data-uv-new]')) {
         const c = PRESET.classic, pa = c.palette[mode()];
-        openEditor({ id: null, base: 'classic', name: 'Mon univers', role: '', decor: '', metaphor: 'classic', accent: pa.accent, bg: pa.bg, words: {}, ranks: c.ranks.slice() });
+        openEditor({ id: null, base: 'classic', name: 'Mon univers', role: '', decor: '', metaphor: 'classic', fx: fxDefault('classic'), accent: pa.accent, bg: pa.bg, words: {}, ranks: c.ranks.slice() });
         return;
       }
       const ed = t.closest('[data-uv-edit]');
-      if (ed) { const u = stateOf(APP.active()).custom.find((x) => x.id === ed.dataset.uvEdit); if (u) openEditor(JSON.parse(JSON.stringify(u))); return; }
+      if (ed) { const u = stateOf(APP.active()).custom.find((x) => x.id === ed.dataset.uvEdit); if (u) openEditor(Object.assign(JSON.parse(JSON.stringify(u)), { fx: fxClean(u.fx, u.metaphor) })); return; }
       const ex = t.closest('[data-uv-export]');
       if (ex) {
         const u = stateOf(APP.active()).custom.find((x) => x.id === ex.dataset.uvExport); if (!u) return;
@@ -446,7 +482,7 @@
       if (rd) { if (draft.ranks.length > 1) { draft.ranks.splice(+rd.dataset.uvRankDel, 1); redrawRanks(Math.min(+rd.dataset.uvRankDel, draft.ranks.length - 1)); } return; }
       if (t.closest('[data-uv-cancel]')) { draft = null; edBox.innerHTML = ''; return; }
       if (t.closest('[data-uv-save]')) {
-        const cand = { name: draft.name, role: draft.role, decor: draft.decor, metaphor: draft.metaphor, accent: draft.accent, bg: draft.bg, words: {}, ranks: draft.ranks.filter((r) => String(r).trim()) };
+        const cand = { name: draft.name, role: draft.role, decor: draft.decor, metaphor: draft.metaphor, fx: fxClean(draft.fx, draft.metaphor), accent: draft.accent, bg: draft.bg, words: {}, ranks: draft.ranks.filter((r) => String(r).trim()) };
         if (draft.base && PRESET[draft.base]) cand.base = draft.base;
         KEYS.forEach((k) => { if (draft.words[k] && String(draft.words[k]).trim()) cand.words[k] = draft.words[k]; });
         const r = validateUniverse(cand);
