@@ -264,7 +264,7 @@
       if (t.closest('[data-wipe]')) back.querySelector('[data-wipe-io]').innerHTML = `<div class="confirm" style="margin-top:10px">Effacer tous les profils et tout l'historique ? Exporte une sauvegarde avant si tu veux les garder. <button class="btn sm danger" type="button" data-wipe-yes>Tout effacer</button><button class="btn sm" type="button" data-wipe-no>Annuler</button></div>`;
       if (t.closest('[data-wipe-no]')) back.querySelector('[data-wipe-io]').innerHTML = '';
       if (t.closest('[data-reset-yes]') && active()) { const p = active(); Object.assign(p, { xp: 0, xpLog: {}, badges: {}, quests: [], checkins: {} }); store.save(); syncReminders(false); closeSheet(); render(); toast('Progression réinitialisée'); }
-      if (t.closest('[data-wipe-yes]')) { d.profiles = {}; d.activeId = null; store.save(); syncReminders(false); closeSheet(); render(); toast('Toutes les données ont été effacées'); }
+      if (t.closest('[data-wipe-yes]')) { try { if (LS.AI && LS.AI.wipe) LS.AI.wipe(); } catch (e) { /* clé IA déjà absente */ } d.profiles = {}; d.activeId = null; store.save(); syncReminders(false); closeSheet(); render(); toast('Toutes les données ont été effacées'); }
     });
     const f = back.querySelector('#imp-file');
     if (f) f.addEventListener('change', (e) => {
