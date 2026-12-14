@@ -464,6 +464,15 @@
   const poseTimers = { cheerUntil: 0, victoryUntil: 0 }; // au niveau du module : survit à un nouveau rendu de la vue
 
   let cur = null; // instance affichée (une seule scène sur Maintenant)
+  // Scène 3D (scene3d.js) : choisie si WebGL est disponible et que les animations ne sont pas réduites ; sinon repli 2D ci-dessous.
+  let lost3d = false; // contexte WebGL perdu pendant la session → 2D jusqu'au rechargement
+  const S3 = () => (LS.Scene3D && typeof LS.Scene3D.mount === 'function' ? LS.Scene3D : null);
+  const want3d = () => {
+    const s = S3(); if (!s) return false;
+    let ok = false; try { ok = !!s.supported(); } catch (e) { ok = false; }
+    const pick = s.logic && s.logic.rendererChoice ? s.logic.rendererChoice({ supported: ok, reduced: reduced(), lost: lost3d }) : (ok && !reduced() && !lost3d ? '3d' : '2d');
+    return pick === '3d';
+  };
 
   function create(el, prof) {
     const inst = { el, prof, alive: true, raf: 0, last: 0, visible: true, pulseUntil: 0, tipTimer: 0, tok: null, tokAge: 0, st: null, text: '', clock: 0, parts: [], pKey: '', cache: null, cacheKey: '' };
@@ -475,8 +484,34 @@
       inst.st = st; inst.text = sceneText(st, words(), isEn() ? 'en' : 'fr', T(rn));
       inst.decor = decorOf(st.metaphor, st.rank);
       try { const gh = inst.prof && inst.prof.game && inst.prof.game.hero; inst.hero = LS.Hero && LS.Hero.clean ? LS.Hero.clean(gh) : gh; } catch (e) { inst.hero = null; } inst.wx = weatherOf(st.done, st.total);
-      if (stage) { stage.setAttribute('aria-label', inst.text); if (tip) tip.textContent = inst.text; stage.dataset.metaphor = st.metaphor; }
+      if (stage) { label(); if (tip) tip.textContent = inst.text; stage.dataset.metaphor = st.metaphor; }
     }
+    // aria-label : la phrase de progression, plus la description du décor quand la 3D est affichée.
+    function label() {
+      if (!stage) return;
+      let extra = '';
+      const s = S3();
+      if (inst.s3 && s && s.logic) { try { extra = ' · ' + T(s.logic.decorLabel(s.logic.decor3d(inst.st.metaphor, inst.st.stage))); } catch (e) { extra = ''; } }
+      stage.setAttribute('aria-label', inst.text + extra);
+      stage.dataset.render = inst.s3 ? '3d' : '2d';
+    }
+    function state3d() {
+      const hour = hourNow(), tod = timeOfDay(hour);
+      if (!inst.tok) { inst.tok = readTokens(); inst.tokAge = 0; }
+      return Object.assign({}, inst.st, { hero: inst.hero, wx: inst.wx, fx: fxNow(), hour, tod, cel: celestial(hour), colors: palette(inst.tok, inst.st.metaphor, tod, inst.wx) });
+    }
+    function mount3d() {
+      const s = S3();
+      try {
+        inst.s3 = s.mount(stage, state3d(), {
+          refresh: () => { inst.tok = null; return state3d(); },
+          onLost: () => { lost3d = true; inst.s3 = null; if (cv) cv.style.display = ''; label(); inst.cacheKey = ''; inst.redraw(); }
+        });
+        if (cv) cv.style.display = 'none';
+      } catch (e) { inst.s3 = null; lost3d = true; if (cv) cv.style.display = ''; }
+      label();
+    }
+    function unmount3d() { if (inst.s3) { try { inst.s3.destroy(); } catch (e) { /* déjà libérée */ } inst.s3 = null; } }
     function size() {
       if (!cv) return;
       const w = Math.max(160, Math.round(stage.clientWidth || el.clientWidth || 320)), h = w < 420 ? 220 : 244;
@@ -561,7 +596,7 @@
       fallbackHero(g, { x, y, h, pose, t: ms, colors: { text: css(P.skyDark ? mix(k.text, WHITE, 0.1) : k.text), accent: css(k.accent) } });
     }
     function draw(ms, dt) {
-      if (!cv || !g || !inst.st) return;
+      if (inst.s3 || !cv || !g || !inst.st) return;
       if (!inst.tok || inst.tokAge++ > 120) { inst.tok = readTokens(); inst.tokAge = 0; }
       const anim = !reduced(), now = performance.now(), hour = hourNow(), tod = timeOfDay(hour), L = layout();
       const P = palette(inst.tok, inst.st.metaphor, tod, inst.wx);
@@ -606,7 +641,7 @@
     }
     function loop(now) {
       inst.raf = 0;
-      if (!inst.alive) return;
+      if (!inst.alive || inst.s3) return;
       if (!el.isConnected) { inst.destroy(); return; }
       if (!reduced() && inst.visible && !document.hidden) {
         const dt = inst.last ? Math.min(0.05, (now - inst.last) / 1000) : 0.016;
@@ -614,12 +649,12 @@
         inst.raf = requestAnimationFrame(loop);
       } else { inst.last = 0; draw(now, 0); }
     }
-    inst.start = () => { if (inst.alive && !inst.raf && cv && !reduced() && inst.visible && !document.hidden && el.isConnected) { inst.last = 0; inst.raf = requestAnimationFrame(loop); } };
-    inst.redraw = () => { if (!inst.alive || !cv) return; if (!el.isConnected) { inst.destroy(); return; } size(); draw(performance.now(), 0); inst.start(); };
+    inst.start = () => { if (inst.alive && !inst.s3 && !inst.raf && cv && !reduced() && inst.visible && !document.hidden && el.isConnected) { inst.last = 0; inst.raf = requestAnimationFrame(loop); } };
+    inst.redraw = () => { if (!inst.alive || !cv) return; if (!el.isConnected) { inst.destroy(); return; } if (inst.s3) { inst.s3.update(state3d()); return; } size(); draw(performance.now(), 0); inst.start(); };
     inst.refresh = (prof) => { if (prof) inst.prof = prof; compute(); inst.cacheKey = ''; inst.redraw(); };
-    inst.pulse = () => { inst.pulseUntil = performance.now() + 1400; inst.start(); inst.redraw(); };
+    inst.pulse = () => { if (inst.s3) return; inst.pulseUntil = performance.now() + 1400; inst.start(); inst.redraw(); };
     inst.destroy = () => {
-      inst.alive = false; if (inst.raf) cancelAnimationFrame(inst.raf); inst.raf = 0; clearTimeout(inst.tipTimer);
+      inst.alive = false; if (inst.raf) cancelAnimationFrame(inst.raf); inst.raf = 0; clearTimeout(inst.tipTimer); unmount3d();
       if (inst.ro) inst.ro.disconnect(); if (inst.io) inst.io.disconnect();
       inst.cache = null; inst.parts = [];
       if (cur === inst) cur = null;
@@ -636,6 +671,7 @@
     function hideTip() { if (tip) tip.classList.remove('on'); clearTimeout(inst.tipTimer); }
 
     function build() {
+      unmount3d();
       if (isHidden()) {
         el.innerHTML = `<div class="sc-collapsed"><button type="button" class="sc-show" data-sc-toggle>${esc(T('Afficher la scène'))}</button></div>`;
         stage = cv = tip = g = null; inst.cache = null; inst.parts = []; inst.pKey = '';
@@ -662,6 +698,7 @@
         if (hb) hb.addEventListener('click', () => { if (APP.openHeroEditor) APP.openHeroEditor(); });
         if (window.ResizeObserver) { inst.ro = new ResizeObserver(() => { if (!el.isConnected) inst.destroy(); else inst.redraw(); }); inst.ro.observe(stage); }
         if (window.IntersectionObserver) { inst.io = new IntersectionObserver((es) => { inst.visible = es.some((x) => x.isIntersecting); if (inst.visible) { inst.redraw(); } else if (inst.raf) { cancelAnimationFrame(inst.raf); inst.raf = 0; } }); inst.io.observe(stage); }
+        if (want3d()) mount3d();
         draw(performance.now(), 0); inst.start();
       }
       const b = el.querySelector('[data-sc-toggle]');
@@ -689,13 +726,13 @@
       if (pulseNext) { pulseNext = false; if (!reduced() && !isHidden()) c.pulse(); }
     }, 0);
   }
-  APP.on('habit-done', (d) => { poseTimers.cheerUntil = performance.now() + CHEER_MS; schedule(d && d.prof); });
+  APP.on('habit-done', (d) => { poseTimers.cheerUntil = performance.now() + CHEER_MS; if (cur && cur.s3) cur.s3.pose('cheer'); schedule(d && d.prof); });
   APP.on('xp', (d) => schedule(d && d.prof));
-  APP.on('level-up', (d) => { poseTimers.victoryUntil = performance.now() + VICTORY_MS; schedule(d && d.prof, true); });
+  APP.on('level-up', (d) => { poseTimers.victoryUntil = performance.now() + VICTORY_MS; if (cur && cur.s3) cur.s3.pose('victory'); schedule(d && d.prof, true); });
   APP.on('universe', () => schedule(null));
   APP.on('hero', (d) => schedule(d && d.prof));
   // Thème, accent, univers (attributs de <html>), préférence système, onglet caché : couleurs relues, animation suspendue
-  const dirty = () => { if (cur) { cur.tok = null; cur.cacheKey = ''; cur.pKey = ''; cur.redraw(); } };
+  const dirty = () => { if (cur && !isHidden() && !!cur.s3 !== want3d()) { cur.build(); return; } if (cur) { cur.tok = null; cur.cacheKey = ''; cur.pKey = ''; cur.redraw(); } };
   try { new MutationObserver(dirty).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-accent', 'data-universe', 'data-motion', 'class', 'style'] }); } catch (e) { /* rien */ }
   const onMq = (m) => { if (m && m.addEventListener) m.addEventListener('change', dirty); };
   onMq(reducedMq); onMq(mq('(prefers-color-scheme: dark)'));

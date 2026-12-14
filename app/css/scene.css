@@ -2,6 +2,9 @@
 .sc { position: relative; padding: 0; overflow: hidden; margin-bottom: var(--gap); }
 .sc-stage { position: relative; display: block; width: 100%; cursor: pointer; border-radius: inherit; -webkit-tap-highlight-color: transparent; }
 .sc-stage canvas { display: block; width: 100%; height: 220px; max-height: 260px; }
+/* Scène 3D (scene3d.js) : même emplacement que la 2D ; le défilement vertical reste libre au doigt. */
+.sc-stage { touch-action: pan-y; }
+.sc-stage canvas.sc-3d { touch-action: pan-y; }
 .sc-stage:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 .sc-tip { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 12px); width: max-content; padding: 8px 12px; border-radius: 999px; background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong, var(--line)); font-family: var(--f-mono); font-size: 12px; line-height: 1.35; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 .sc-tip.on { opacity: 1; }
