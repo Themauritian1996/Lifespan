@@ -47,7 +47,7 @@
           <button type="button" class="ai-switch" role="switch" aria-checked="${s.on}" aria-labelledby="ai-on-l" data-ai-on><span class="ai-knob" aria-hidden="true"></span></button></div>
         <ul class="ai-facts small">
           <li>Chaque demande est facturée par le fournisseur choisi, directement sur ton compte chez lui. Lifespan ne reçoit rien et n'envoie rien sans ton clic.</li>
-          <li>Données envoyées : âge arrondi, sexe, pays, valeurs et unités, variables retirées, leviers principaux, objectifs, missions et réussite de la semaine. Jamais ton nom, ton e-mail ni ton identifiant.</li>
+          <li>Données envoyées : âge arrondi, sexe, pays, valeurs et unités, variables retirées, leviers principaux, objectifs, missions de l'app et de l'IA, réussite de la semaine. Tes missions perso : seulement leur nombre et leur réussite. Jamais ton nom, ton e-mail ni ton identifiant.</li>
           <li>Les réponses sont générées automatiquement et peuvent se tromper : ce n'est pas un avis médical.</li>
         </ul>
         ${s.on ? `<fieldset class="ai-fs"><legend class="label">Fournisseur</legend>
@@ -61,7 +61,7 @@
         <div class="ai-acts"><button type="button" class="btn sm primary" data-ai-save ${busy ? 'disabled' : ''}>Enregistrer la clé</button><button type="button" class="btn sm" data-ai-test ${busy ? 'disabled' : ''}>Tester la clé</button><button type="button" class="btn sm danger" data-ai-clear ${has || keyState === 'unreadable' ? '' : 'disabled'}>Effacer la clé</button></div>
         <p class="small ai-msg ${msgBad ? 'bad' : ''}" data-ai-msg role="status" aria-live="polite">${esc(msg)}</p>
         <p class="xs muted">${esc(STORE_NOTE[keyState])}</p>
-        ${s.consent ? `<div class="ai-row"><p class="xs muted ai-grow">Tu as accepté l'envoi des données au fournisseur.</p><button type="button" class="btn sm ghost" data-ai-revoke>Retirer mon consentement</button></div>` : ''}` : ''}
+        ${AI.hasConsent(s, p) ? `<div class="ai-row"><p class="xs muted ai-grow">Tu as accepté l'envoi des données à ce fournisseur.</p><button type="button" class="btn sm ghost" data-ai-revoke>Retirer mon consentement</button></div>` : ''}` : ''}
       </div>`;
       const inp = el.querySelector('#ai-key');
       if (inp) inp.type = shown ? 'text' : 'password';
@@ -91,7 +91,7 @@
           say(r.ok ? 'Clé acceptée par le fournisseur.' : AI.errorText(r.code), !r.ok); return;
         }
         if (t.hasAttribute('data-ai-clear')) { AI.clearKey(s.provider); if (inp) inp.value = ''; msg = 'Clé effacée de cet appareil.'; msgBad = false; await refresh(); refreshCoach(); const b = el.querySelector('#ai-key'); if (b) b.focus(); return; }
-        if (t.hasAttribute('data-ai-revoke')) { AI.update({ consent: 0 }); msg = 'Consentement retiré : il sera redemandé avant le prochain envoi.'; msgBad = false; await refresh(); return; }
+        if (t.hasAttribute('data-ai-revoke')) { AI.setConsent(s.provider, false); msg = 'Consentement retiré : il sera redemandé avant le prochain envoi.'; msgBad = false; await refresh(); return; }
       });
       el.addEventListener('change', (e) => {
         if (!e.target.matches('[data-ai-model]')) return;
@@ -110,6 +110,7 @@
     ['plan', 'Plan sur 4 semaines'], ['week', 'Bilan de la semaine']
   ];
   const TITLES = { today: 'Suggestions du jour', missions: 'Missions proposées', explain: 'Tes résultats expliqués', plan: 'Plan sur 4 semaines', week: 'Bilan de la semaine', sources: 'Réponse sur les sources' };
+  const flight = AI.gate(); // une seule demande en cours, tous profils confondus
   const states = {}; // par profil : { view, kind, question, data, res, code, ctrl, added }
   const stOf = (prof) => (states[prof.id] = states[prof.id] || { view: null });
 
@@ -187,23 +188,32 @@
     if (target) { renderCoach(target, prof); if (sel !== false) focusOut(target, sel); }
   }
   function start(el, prof, kind) {
+    if (flight.busy()) return; // une demande est déjà en cours : on ignore
     const st = stOf(prof), s = AI.load();
     st.kind = kind; st.data = dataFor(prof);
-    if (s.consent !== AI.CONSENT_V) { st.view = 'consent'; redraw(el, prof); return; }
+    if (!AI.hasConsent(s, s.provider)) { st.view = 'consent'; st.consentFor = s.provider; redraw(el, prof); return; }
     send(el, prof);
   }
   async function send(el, prof) {
-    const st = stOf(prof), s = AI.load();
-    const { key } = await readKey(s, s.provider);
-    if (!key) { st.view = 'error'; st.code = 'nokey'; redraw(el, prof, '[data-open]'); return; }
+    const tok = flight.enter();
+    if (!tok) return; // double clic : une seule demande, une seule facturation
+    const st = stOf(prof), s = AI.load(), provider = s.provider;
+    // Accord donné pour ce fournisseur-ci, sinon nouvel aperçu
+    if (!AI.hasConsent(s, provider)) { flight.leave(tok); st.view = 'consent'; st.consentFor = provider; redraw(el, prof); return; }
     st.ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-    st.view = 'loading'; redraw(el, prof, '[data-ai-abort]');
-    const r = await AI.ask({ provider: s.provider, model: s.models[s.provider], key, kind: st.kind, data: st.data, lang: lang(), question: st.question, signal: st.ctrl && st.ctrl.signal });
-    st.ctrl = null;
-    if (st.view !== 'loading') return; // fermé entre-temps
-    if (r.ok) { st.view = 'result'; st.res = r; st.added = {}; }
-    else { st.view = 'error'; st.code = r.code; }
-    redraw(el, prof);
+    st.view = 'loading'; redraw(el, prof, '[data-ai-abort]'); // boutons désactivés avant le premier await
+    const ctrl = st.ctrl;
+    try {
+      const { key } = await readKey(s, provider);
+      if (st.ctrl !== ctrl || st.view !== 'loading') return; // annulé pendant la lecture de la clé
+      if (!key) { st.ctrl = null; st.view = 'error'; st.code = 'nokey'; redraw(el, prof, '[data-open]'); return; }
+      const r = await AI.ask({ provider, model: s.models[provider], key, kind: st.kind, data: st.data, lang: lang(), question: st.question, signal: ctrl && ctrl.signal });
+      if (st.ctrl !== ctrl || st.view !== 'loading') return; // fermé ou annulé entre-temps
+      st.ctrl = null;
+      if (r.ok) { st.view = 'result'; st.res = r; st.added = {}; }
+      else { st.view = 'error'; st.code = r.code; }
+      redraw(el, prof);
+    } finally { flight.leave(tok); }
   }
   function onCoachClick(e, el) {
     const t = e.target.closest('button');
@@ -212,9 +222,13 @@
     const st = stOf(prof);
     if (t.dataset.aiKind) { start(el, prof, t.dataset.aiKind); return; }
     if (t.hasAttribute('data-ai-preview')) { st.kind = null; st.data = dataFor(prof); st.view = 'preview'; redraw(el, prof); return; }
-    if (t.hasAttribute('data-ai-consent')) { AI.update({ consent: AI.CONSENT_V }); send(el, prof); return; }
+    if (t.hasAttribute('data-ai-consent')) {
+      const s = AI.load();
+      if (st.consentFor !== s.provider) { start(el, prof, st.kind); return; } // fournisseur changé depuis l'aperçu : nouvel aperçu
+      AI.setConsent(s.provider, true); send(el, prof); return;
+    }
     if (t.hasAttribute('data-ai-close')) { st.view = null; redraw(el, prof, '[data-ai-kind]'); return; }
-    if (t.hasAttribute('data-ai-abort')) { if (st.ctrl) st.ctrl.abort(); st.ctrl = null; st.view = 'error'; st.code = 'aborted'; redraw(el, prof, '[data-ai-kind]'); return; }
+    if (t.hasAttribute('data-ai-abort')) { if (st.ctrl) st.ctrl.abort(); st.ctrl = null; flight.leave(); st.view = 'error'; st.code = 'aborted'; redraw(el, prof, '[data-ai-kind]'); return; }
     if (t.hasAttribute('data-ai-retry')) { if (st.kind) start(el, prof, st.kind); return; }
     if (t.dataset.aiAdd != null && st.res && st.res.missions) {
       const i = Number(t.dataset.aiAdd), m = st.res.missions[i];
