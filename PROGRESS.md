@@ -21,3 +21,11 @@
 | 2026-12-13 | UV-T3 Effets (explosions, combo, montée de niveau, sons/vibrations optionnels) | claude | sonnet | — | ✅ vérifié | Themauritian1996/uv-t3-effets |
 | 2026-12-13 | UV-T4 Ambiances de couleur + créateur d'univers enrichi | claude | sonnet | Antigravity hors quota | ✅ vérifié | Themauritian1996/uv-t4-ambiances |
 | 2026-12-13 | UV-T5 Revue croisée qa-guard | claude (session neuve) | opus | Antigravity hors quota | ✅ PASS, 2 importants + 5 mineurs corrigés | — |
+| 2026-12-14 | Contrats profil, objectifs du jour, IA (onglet IA, emplacements, profile-created, CSP) | coordinateur | claude-opus-5-5 | — | ✅ vérifié | feat/profil-objectifs-ia |
+| 2026-12-14 | A1 174 pays de référence (OMS GHO 2021) | claude | sonnet | Antigravity hors quota | ✅ vérifié | Themauritian1996/po-a1-pays |
+| 2026-12-14 | A2 Unités par valeur, double unité, variables facultatives, boutons − et + | claude | opus | limite 5 h Claude atteinte, reprise après renouvellement | ✅ vérifié | Themauritian1996/po-a2-unites |
+| 2026-12-14 | B Missions du jour (proposées ou personnelles) + correctifs XP | claude | opus | — | ✅ vérifié | Themauritian1996/po-b-missions |
+| 2026-12-14 | A3 Univers et thème à la création du profil | claude | sonnet | — | ✅ vérifié | Themauritian1996/po-a3-onboarding |
+| 2026-12-14 | C IA facultative (clé personnelle Anthropic/Google) + correctifs consentement | claude | opus | — | ✅ vérifié (réponses simulées) | Themauritian1996/po-c-ia |
+| 2026-12-14 | D Finition (bouton Objectif, chevron, débordement Quêtes, traductions, Temps) | claude | sonnet | — | ✅ vérifié | Themauritian1996/po-d-finition |
+| 2026-12-14 | E Revue croisée qa-guard | claude (session neuve) | opus | Antigravity hors quota | ✅ 1 bloquant + 3 importants + 2 mineurs corrigés | — |
