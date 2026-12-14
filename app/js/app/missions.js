@@ -89,7 +89,7 @@
     const values = prof.values && typeof prof.values === 'object' ? prof.values : {};
     const goal = prof.goal && typeof prof.goal === 'object' ? prof.goal : null;
     const targets = goal && goal.targets && typeof goal.targets === 'object' ? goal.targets : {};
-    const excluded = Array.isArray(prof.excluded) ? prof.excluded : [];
+    const excluded = Array.isArray(prof.excluded) ? prof.excluded.filter((x) => typeof x === 'string') : [];
     const ms = read(prof), taken = new Set(ms.custom.map((m) => m.id)), hidden = new Set(ms.hidden);
     const seen = new Set();
     const push = (id, cur, tgt, ramp, src) => {
@@ -207,8 +207,9 @@
     const d = now ? new Date(now) : new Date();
     if (isNaN(d)) return [];
     const ms = read(prof), day = dow(d);
+    const excluded = prof && Array.isArray(prof.excluded) ? prof.excluded.filter((x) => typeof x === 'string') : [];
     let fresh = null;
-    return ms.custom.map((m) => {
+    return ms.custom.filter((m) => !((m.varId && excluded.includes(m.varId)) || (m.id.startsWith('g:') && excluded.includes(m.id.slice(2))))).map((m) => {
       if (m.auto && m.varId) {
         if (!fresh) { fresh = {}; propose(prof, lev, d, { all: true }).forEach((p) => { fresh[p.id] = p; }); }
         const p = fresh[m.id];

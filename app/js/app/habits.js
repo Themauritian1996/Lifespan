@@ -65,7 +65,24 @@
     const wk = weekKey(now || new Date()), m = weekMetrics(prof, wk), claimed = (((prof.game || {}).weeks || {})[wk] || {}).claimed || {};
     return { wk, list: pickChallenges(wk, prof.id).map((c) => Object.assign({ cur: Math.min(c.target, m[c.id] || 0), raw: m[c.id] || 0, claimed: !!claimed[c.id] }, c)) };
   }
-  LS.habitsLogic = { dk, weekKey, hash, comboMult, perfectRun, keyStreak, pickChallenges, weekMetrics, challengeState, POOL, REWARD };
+  // XP des missions : montant réellement versé gardé par jour et par clé (game.mxp[jour][clé]),
+  // retiré à l'identique au décochage ; plafond de MISSION_XP_CAP par jour, tous changements confondus.
+  const MISSION_XP_CAP = 200;
+  const plain = (o) => o != null && typeof o === 'object' && !Array.isArray(o);
+  function missionXp(g, day, key, xp, checking) {
+    if (!plain(g.mxp)) g.mxp = {};
+    const rec = Object.prototype.hasOwnProperty.call(g.mxp, day) && plain(g.mxp[day]) ? g.mxp[day] : (g.mxp[day] = {});
+    const has = Object.prototype.hasOwnProperty.call(rec, key);
+    const val = (x) => (typeof x === 'number' && isFinite(x) && x > 0 ? x : 0);
+    if (!checking) { const n = has ? val(rec[key]) : 0; if (has) delete rec[key]; return -n; }
+    if (has) return 0; // déjà payée aujourd'hui
+    const used = Object.keys(rec).reduce((s, x) => s + val(rec[x]), 0);
+    const give = Math.max(0, Math.min(Math.round(val(xp)), MISSION_XP_CAP - used));
+    rec[key] = give;
+    Object.keys(g.mxp).sort().slice(0, -14).forEach((x) => delete g.mxp[x]);
+    return give;
+  }
+  LS.habitsLogic = { missionXp, MISSION_XP_CAP, dk, weekKey, hash, comboMult, perfectRun, keyStreak, pickChallenges, weekMetrics, challengeState, POOL, REWARD };
 
   if (!APP.slot) return; // contexte de test sans interface
 
@@ -141,10 +158,14 @@
   // Bascule d'une mission du jour (objectif issu des leviers ou mission perso)
   function toggleMission(prof, m, el) {
     const g = G(prof), k = APP.todayKey(), list = g.days[k] || (g.days[k] = []);
-    if (list.includes(m.key)) { g.days[k] = list.filter((x) => x !== m.key); APP.addXP(prof, -m.xp); }
-    else {
+    if (list.includes(m.key)) {
+      g.days[k] = list.filter((x) => x !== m.key);
+      const back = missionXp(g, k, m.key, 0, false);
+      if (back) APP.addXP(prof, back);
+    } else {
       list.push(m.key);
-      APP.addXP(prof, m.xp, w('quest', 'Mission') + ' · ' + m.title);
+      const got = missionXp(g, k, m.key, m.xp, true);
+      if (got > 0) APP.addXP(prof, got, w('quest', 'Mission') + ' · ' + m.title);
       APP.burst(el);
       APP.emit('habit-done', { prof, id: m.key, day: k });
       APP.emit('quest-done', { prof, quest: { id: m.key, mission: true } });
