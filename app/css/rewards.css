@@ -1,26 +1,26 @@
 /* Lifespan — récompenses (G2). Contrat : docs/CONTRATS-GAMIFICATION-PLAN.md */
 
 /* ---------- Barre de récompenses (slot rewards-bar) ---------- */
-.rw-bar { gap: 14px; margin-bottom: var(--gap); }
-.rw-head { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; }
-.rw-title-group { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; min-width: 0; }
-.rw-stats { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rw-bar { gap: var(--s-4); margin-bottom: var(--gap); }
+.rw-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-4); flex-wrap: wrap; }
+.rw-title-group { display: flex; align-items: center; gap: var(--s-3) var(--s-4); flex-wrap: wrap; min-width: 0; }
+.rw-stats { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
 .rw-pill {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
-  background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; font-weight: 500;
+  display: inline-flex; align-items: center; gap: var(--s-2); padding: 6px 12px; border-radius: var(--r-chip);
+  background: var(--surface-2); border: 1px solid var(--line); font-size: var(--fs-2); font-weight: 500;
   white-space: nowrap;
 }
 .rw-pill .rw-ico { width: 16px; height: 16px; flex: none; }
 .rw-pill.rw-coins { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); background: var(--warn-soft); }
 .rw-pill.rw-freezes { color: var(--accent-text, var(--accent)); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--accent-soft); }
-.rw-pill-lbl { font-family: var(--f-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.9; }
+.rw-pill-lbl { font-family: var(--f-mono); font-size: var(--fs-1); text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.9; }
 .rw-shop-btn { min-height: 44px; flex: none; }
 .rw-shop-btn .rw-ico { width: 18px; height: 18px; }
 
 /* ---------- Messages contextuels (rattrapage, gel utilisé) ---------- */
 .rw-notice {
-  display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 16px;
-  border: 1px solid var(--line); background: var(--surface-2); font-size: 13px;
+  display: flex; align-items: center; gap: var(--s-3); padding: 10px 14px; border-radius: var(--r-card);
+  border: 1px solid var(--line); background: var(--surface-2); font-size: var(--fs-2);
 }
 .rw-notice .rw-ico { width: 20px; height: 20px; flex: none; }
 .rw-notice-body { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
@@ -38,27 +38,27 @@
 .rw-dismiss svg { width: 16px; height: 16px; }
 
 /* ---------- 3 quêtes du jour + coffre ---------- */
-.rw-daily-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.rw-daily-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); align-items: stretch; }
 @media (min-width: 720px) {
   .rw-daily-wrap { grid-template-columns: minmax(0, 1fr) 176px; }
 }
 .rw-quests-box {
-  display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px;
+  display: flex; flex-direction: column; gap: var(--s-3); padding: 14px; border-radius: var(--r-card);
   background: var(--surface-2); border: 1px solid var(--line); min-width: 0;
 }
-.rw-subhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.rw-subhead h3 { font-size: 14px; font-weight: 500; }
-.rw-quests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.rw-q-item { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.rw-q-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.rw-q-txt { font-size: 13px; color: var(--text); min-width: 0; overflow-wrap: anywhere; }
-.rw-q-meta { font-family: var(--f-mono); font-size: 11px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rw-subhead { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.rw-subhead h3 { font-size: var(--fs-3); font-weight: 500; }
+.rw-quests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+.rw-q-item { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
+.rw-q-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); flex-wrap: wrap; }
+.rw-q-txt { font-size: var(--fs-2); color: var(--text); min-width: 0; overflow-wrap: anywhere; }
+.rw-q-meta { font-family: var(--f-mono); font-size: var(--fs-1); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rw-q-item.done .rw-q-txt { color: var(--good); }
 .rw-q-item.done .meter > i { background: var(--good); }
 
 .rw-chest-card {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  padding: 14px 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface-2);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-1);
+  padding: 14px 12px; border-radius: var(--r-card); border: 1px solid var(--line); background: var(--surface-2);
   text-align: center; min-height: 116px; color: var(--text);
 }
 .rw-chest-card.ready {
@@ -71,8 +71,8 @@
 .rw-chest-card.opening .rw-chest-svg { animation: rw-chest-open 0.45s cubic-bezier(.2, .85, .3, 1.3); }
 .rw-chest-card.opened { border-color: color-mix(in srgb, var(--good) 40%, var(--line)); }
 .rw-chest-svg { width: 58px; height: 50px; display: block; }
-.rw-chest-title { font-size: 13px; font-weight: 500; }
-.rw-chest-sub { font-size: 12px; color: var(--muted); }
+.rw-chest-title { font-size: var(--fs-2); font-weight: 500; }
+.rw-chest-sub { font-size: var(--fs-2); color: var(--muted); }
 .rw-chest-card.ready .rw-chest-sub { color: var(--text-2); }
 
 /* Révélation du coffre */
@@ -82,84 +82,84 @@
 .rw-chest-reveal.fresh .chip:nth-child(3) { animation-delay: 0.16s; }
 .rw-boss-win-toast.no-anim { animation: none; }
 .rw-chest-reveal {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px;
-  padding: 12px 16px; border-radius: 18px; border: 1px solid var(--warn); background: var(--warn-soft);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-4);
+  padding: 12px 16px; border-radius: var(--r-card); border: 1px solid var(--warn); background: var(--warn-soft);
   animation: rw-reveal-in 0.35s ease-out;
 }
-.rw-reveal-head { display: inline-flex; align-items: center; gap: 8px; color: var(--text); }
+.rw-reveal-head { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--text); }
 .rw-reveal-head .rw-ico { width: 18px; height: 18px; color: var(--warn); }
-.rw-reveal-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rw-reveal-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .rw-reveal-close { min-height: 44px; }
 
 /* ---------- Cartes Compagnon & Boss ---------- */
-.rw-duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.rw-duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
 @media (min-width: 640px) {
   .rw-duo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .rw-mini-card {
-  display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 76px;
-  border-radius: 18px; border: 1px solid var(--line); background: var(--surface-2);
+  display: flex; align-items: center; gap: var(--s-3); padding: 12px 14px; min-height: 76px;
+  border-radius: var(--r-card); border: 1px solid var(--line); background: var(--surface-2);
   color: var(--text); text-align: left; width: 100%; min-width: 0;
   transition: border-color 0.15s, background 0.15s, transform 0.12s;
 }
 .rw-mini-card:hover { border-color: var(--line-strong); background: var(--surface-3); }
 .rw-mini-card:active { transform: scale(0.99); }
 .rw-comp-svg, .rw-boss-svg { width: 52px; height: 52px; flex: none; display: block; }
-.rw-mini-body { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
-.rw-mini-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.rw-mini-top strong { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.rw-mini-body { display: flex; flex-direction: column; gap: var(--s-1); flex: 1; min-width: 0; }
+.rw-mini-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); flex-wrap: wrap; }
+.rw-mini-top strong { font-size: var(--fs-3); font-weight: 500; overflow-wrap: anywhere; }
 .rw-boss-card.won { border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
 .rw-hp-meter > i { background: var(--bad); transition: width 0.25s ease; }
 .rw-boss-card.won .rw-hp-meter > i { background: var(--good); }
 .rw-hp-meter.lg { height: 12px; }
 
 /* ---------- Feuille Boutique ---------- */
-.rw-shop { display: flex; flex-direction: column; gap: 14px; }
-.rw-shop-wallet { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rw-shop { display: flex; flex-direction: column; gap: var(--s-4); }
+.rw-shop-wallet { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
 .rw-shop-tabs { width: 100%; justify-content: flex-start; }
 .rw-shop-tabs button { min-height: 44px; padding: 8px 14px; }
 .rw-confirm {
-  display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 18px;
+  display: flex; flex-direction: column; gap: var(--s-3); padding: 14px 16px; border-radius: var(--r-card);
   border: 1px solid var(--accent); background: var(--accent-soft);
 }
-.rw-confirm-txt { display: flex; flex-direction: column; gap: 4px; }
+.rw-confirm-txt { display: flex; flex-direction: column; gap: var(--s-1); }
 .rw-confirm-txt strong { font-weight: 500; }
-.rw-shop-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.rw-shop-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
 @media (min-width: 560px) {
   .rw-shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .rw-shop-card {
-  display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px;
+  display: flex; flex-direction: column; gap: var(--s-3); padding: 14px; border-radius: var(--r-card);
   border: 1px solid var(--line); background: var(--surface-2); min-width: 0;
 }
 .rw-shop-card.equipped { border-color: var(--good); }
 .rw-shop-card.owned { border-color: var(--line-strong); }
 .rw-shop-art { display: flex; align-items: center; justify-content: center; padding: 6px 0; }
 .rw-art-svg { width: 56px; height: 56px; display: block; }
-.rw-shop-info { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
-.rw-shop-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.rw-shop-top h3 { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
-.rw-shop-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.rw-price { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--warn); font-weight: 500; }
+.rw-shop-info { display: flex; flex-direction: column; gap: var(--s-2); flex: 1; min-width: 0; }
+.rw-shop-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-2); flex-wrap: wrap; }
+.rw-shop-top h3 { font-size: var(--fs-3); font-weight: 500; overflow-wrap: anywhere; }
+.rw-shop-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); flex-wrap: wrap; }
+.rw-price { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--fs-2); color: var(--warn); font-weight: 500; }
 .rw-price .rw-ico { width: 15px; height: 15px; }
-.rw-item-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.rw-item-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); flex-wrap: wrap; }
 .rw-act-btn { width: 100%; min-height: 44px; }
 .rw-item-actions .rw-act-btn { width: auto; flex: 1; }
 .rw-act-btn[disabled] { opacity: 0.55; cursor: not-allowed; }
 
 /* ---------- Fiches Compagnon & Boss ---------- */
-.rw-detail { display: flex; flex-direction: column; gap: 14px; }
+.rw-detail { display: flex; flex-direction: column; gap: var(--s-4); }
 .rw-hero-box {
-  display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 20px;
+  display: flex; align-items: center; gap: var(--s-4); padding: 16px; border-radius: var(--r-card);
   background: var(--surface-2); border: 1px solid var(--line); flex-wrap: wrap;
 }
 .rw-hero-box.won { border-color: var(--good); background: var(--good-soft); }
 .rw-hero-box .rw-comp-svg, .rw-hero-box .rw-boss-svg { width: 76px; height: 76px; }
-.rw-hero-meta { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
-.rw-hero-meta h3 { font-size: 19px; overflow-wrap: anywhere; }
+.rw-hero-meta { display: flex; flex-direction: column; gap: var(--s-2); flex: 1; min-width: 0; }
+.rw-hero-meta h3 { font-size: var(--fs-4); overflow-wrap: anywhere; }
 
-.rw-rename-form { display: flex; flex-direction: column; gap: 8px; }
-.rw-rename-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.rw-rename-form { display: flex; flex-direction: column; gap: var(--s-2); }
+.rw-rename-row { display: flex; gap: var(--s-2); flex-wrap: wrap; }
 .rw-input {
   flex: 1 1 180px; min-width: 0; min-height: 44px; padding: 8px 14px; border-radius: var(--r-ctl);
   border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text);
@@ -167,25 +167,25 @@
 .rw-rename-err { color: var(--bad); }
 
 .rw-card-block {
-  display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 18px;
+  display: flex; flex-direction: column; gap: var(--s-2); padding: 14px 16px; border-radius: var(--r-card);
   background: var(--surface-2); border: 1px solid var(--line);
 }
 .rw-card-block.row { flex-direction: row; align-items: center; }
 
 .rw-stages {
   list-style: none; margin: 4px 0 0; padding: 0; display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; text-align: center;
+  grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-2); text-align: center;
 }
-.rw-stage-step { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted); }
+.rw-stage-step { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); color: var(--muted); }
 .rw-stage-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--surface-3); border: 1.5px solid var(--line-strong); }
 .rw-stage-step.past { color: var(--text-2); }
 .rw-stage-step.past .rw-stage-dot { background: var(--text); border-color: var(--text); }
 .rw-stage-step.now { color: var(--text); font-weight: 500; }
 .rw-stage-step.now .rw-stage-dot { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
-.rw-boss-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.rw-boss-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); margin-top: 4px; }
 .rw-boss-stat {
-  display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 14px;
+  display: flex; flex-direction: column; gap: var(--s-1); padding: 10px 12px; border-radius: var(--r-ctl);
   background: var(--surface); border: 1px solid var(--line);
 }
 .rw-boss-stat strong { font-size: 22px; font-weight: 400; }
@@ -197,12 +197,12 @@
   animation: rw-reveal-in 0.35s ease-out;
 }
 .rw-boss-win-card {
-  display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px;
+  display: flex; align-items: center; gap: var(--s-3); padding: 12px 14px; border-radius: var(--r-card);
   background: var(--surface); border: 1.5px solid var(--good);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }
 .rw-boss-win-card > .rw-ico { width: 22px; height: 22px; color: var(--good); flex: none; }
-.rw-boss-win-txt { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; font-size: 13px; }
+.rw-boss-win-txt { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; font-size: var(--fs-2); }
 .rw-boss-win-txt strong { font-weight: 600; color: var(--good); }
 
 /* ---------- Animations ---------- */
@@ -246,3 +246,34 @@
 :root[data-motion='reduce'] .rw-mini-card,
 :root[data-motion='reduce'] .rw-mini-card:active,
 :root[data-motion='reduce'] .rw-hp-meter > i { transition: none; transform: none; }
+
+/* ---------- D1 : passe de design (téléphone d'abord) ---------- */
+/* Coffre du jour : en ligne sur téléphone (icône à gauche) au lieu d'un grand bloc vide centré */
+@media (max-width: 719px) {
+  .rw-chest-card {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto;
+    column-gap: var(--s-3); row-gap: 2px; align-items: center; justify-items: start;
+    text-align: left; min-height: 0; padding: var(--s-3) var(--s-4);
+  }
+  .rw-chest-card .rw-chest-svg { grid-row: 1 / span 2; width: 46px; height: 40px; }
+  .rw-chest-card .rw-chest-title { align-self: end; }
+  .rw-chest-card .rw-chest-sub { align-self: start; }
+  .rw-chest-card { width: 100%; }
+}
+/* Méta des quêtes du jour toujours sous le texte : même rythme pour chaque ligne */
+.rw-q-top { flex-direction: column; align-items: flex-start; gap: 2px; }
+/* Boutique : deux articles par ligne dès le téléphone, onglets défilants sur une seule ligne */
+.rw-shop-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: var(--s-3); }
+.rw-shop-card { padding: var(--s-3); gap: var(--s-2); }
+.rw-shop-art { padding: 0; }
+.rw-art-svg { width: 48px; height: 48px; }
+.rw-shop-top { flex-direction: column; align-items: flex-start; gap: var(--s-1); }
+.rw-shop-card .rw-act-btn { font-size: var(--fs-2); padding-inline: var(--s-2); }
+.rw-shop-tabs {
+  flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+}
+.rw-shop-tabs::-webkit-scrollbar { display: none; }
+.rw-shop-tabs button { flex: none; white-space: nowrap; }
+.rw-shop-tabs button:last-child { margin-right: 20px; }

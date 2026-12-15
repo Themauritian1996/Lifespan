@@ -14,7 +14,7 @@
   min-width: 44px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s-2);
 }
 .plan-act-btn svg {
   width: 17px;
@@ -27,11 +27,11 @@
   min-width: 24px;
   height: 20px;
   padding: 0 7px;
-  border-radius: 999px;
+  border-radius: var(--r-chip);
   background: var(--accent-soft);
   color: var(--accent-text, var(--accent));
   font-family: var(--f-mono);
-  font-size: 11px;
+  font-size: var(--fs-1);
   font-weight: 600;
 }
 
@@ -45,7 +45,7 @@
 .plan-inv-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: var(--s-4);
   align-items: center;
 }
 .plan-inv-art {
@@ -61,7 +61,7 @@
 .plan-inv-copy {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--s-2);
   min-width: 0;
 }
 .plan-inv-cta {
@@ -73,7 +73,7 @@
 @media (min-width: 720px) {
   .plan-inv-grid {
     grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 18px;
+    gap: var(--s-5);
   }
   .plan-inv-cta .btn {
     width: auto;
@@ -83,13 +83,13 @@
 .plan-meta-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s-2);
   margin-top: 4px;
 }
 
 /* ---------- Carte plan actif ---------- */
 .plan-head-chips {
-  gap: 8px;
+  gap: var(--s-2);
 }
 .plan-head-chips .btn.sm {
   min-height: 44px;
@@ -98,7 +98,7 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 4px;
+  gap: var(--s-1);
 }
 .plan-wk-strip i {
   display: block;
@@ -117,7 +117,7 @@
 .plan-prog-row {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--s-2);
 }
 
 .plan-today-list {
@@ -128,7 +128,7 @@
 .plan-m-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 10px;
+  gap: var(--s-3);
   align-items: center;
   padding: 11px 0;
   border-bottom: 1px solid var(--line);
@@ -153,7 +153,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--s-2);
 }
 .plan-m-title {
   font-weight: 500;
@@ -173,7 +173,7 @@
   flex-direction: column;
   gap: 3px;
   padding: 10px 14px;
-  border-radius: 16px;
+  border-radius: var(--r-card);
   background: var(--surface-2);
   border: 1px solid var(--line);
   min-width: 0;
@@ -225,7 +225,7 @@
 .plan-preview {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--s-4);
   flex: 1;
   min-width: 0;
 }
@@ -233,7 +233,7 @@
 .plan-prog-head {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--s-2);
 }
 .plan-prog-bar > i {
   transition: width 0.25s ease;
@@ -241,17 +241,17 @@
 .plan-step-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s-2);
 }
 .plan-step-pill {
   min-height: 44px;
   min-width: 44px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--r-chip);
   border: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--fs-2);
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 .plan-step-pill.is-done {
@@ -268,7 +268,7 @@
 .plan-q-body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--s-3);
   flex: 1;
   min-width: 0;
   animation: plan-fade 0.2s ease;
@@ -278,7 +278,7 @@
   to { opacity: 1; transform: translateY(0); }
 }
 .plan-q-title {
-  font-size: 20px;
+  font-size: var(--fs-5);
   line-height: 1.25;
 }
 
@@ -292,7 +292,7 @@
 .plan-choice-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: var(--s-3);
 }
 @media (min-width: 640px) {
   .plan-weeks-choices {
@@ -307,10 +307,10 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: var(--s-3);
   min-height: 64px;
   padding: 12px 14px;
-  border-radius: 18px;
+  border-radius: var(--r-card);
   border: 1px solid var(--line);
   background: var(--surface-2);
   text-align: left;
@@ -335,7 +335,7 @@
 .plan-choice-txt b,
 .plan-cat-card b {
   font-weight: 500;
-  font-size: 15px;
+  font-size: var(--fs-3);
   color: var(--text);
 }
 .plan-radio,
@@ -368,16 +368,16 @@
 .plan-cat-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 152px), 1fr));
-  gap: 10px;
+  gap: var(--s-3);
 }
 .plan-cat-card {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 6px;
+  gap: var(--s-2);
   min-height: 112px;
   padding: 12px;
-  border-radius: 18px;
+  border-radius: var(--r-card);
   border: 1px solid var(--line);
   background: var(--surface-2);
   text-align: left;
@@ -389,7 +389,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--s-2);
 }
 
 /* Temps par jour */
@@ -397,16 +397,16 @@
 .plan-focus-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s-2);
 }
 .plan-pill-btn {
   min-height: 44px;
   min-width: 44px;
   padding: 8px 16px;
-  border-radius: 999px;
+  border-radius: var(--r-chip);
   border: 1px solid var(--line-strong);
   background: var(--surface-2);
-  font-size: 14px;
+  font-size: var(--fs-3);
   font-weight: 500;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
@@ -417,16 +417,16 @@
 }
 .plan-min-custom {
   padding: 14px 16px;
-  border-radius: 18px;
+  border-radius: var(--r-card);
   background: var(--surface-2);
   border: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--s-2);
 }
 .plan-min-badge {
   font-family: var(--f-mono);
-  font-size: 13px;
+  font-size: var(--fs-2);
   font-weight: 600;
   color: var(--accent-text, var(--accent));
 }
@@ -449,85 +449,85 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--s-3);
 }
 .plan-wiz-foot-r {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--s-2);
   margin-left: auto;
 }
 
 /* ---------- Aperçu & Frise semaine par semaine ---------- */
 .plan-prev-summary {
   padding: 14px 16px;
-  border-radius: 20px;
+  border-radius: var(--r-card);
   background: var(--surface-2);
   border: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--s-2);
 }
 .plan-h3 {
-  font-size: 18px;
+  font-size: var(--fs-4);
   margin-top: 2px;
 }
 .plan-gain-box {
   padding: 16px;
-  border-radius: 20px;
+  border-radius: var(--r-card);
   background:
     radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 68%),
     var(--surface-2);
   border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--s-2);
 }
 .plan-gain-nums {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px 28px;
+  gap: var(--s-4) var(--s-6);
   align-items: flex-end;
 }
 .plan-gain-stat {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--s-1);
 }
 .plan-gain-big {
   display: flex;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--s-1);
 }
 .plan-gain-zero {
-  font-size: 16px;
+  font-size: var(--fs-3);
   font-weight: 500;
 }
 
 .plan-sec {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--s-3);
 }
 .plan-sec-h {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--fs-3);
+  font-weight: 500;
 }
 
 .plan-tl-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--s-3);
 }
 .plan-tl-card {
   padding: 14px;
-  border-radius: 18px;
+  border-radius: var(--r-card);
   background: var(--surface-2);
   border: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--s-3);
   min-width: 0;
 }
 .plan-tl-head {
@@ -535,28 +535,28 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 12px;
+  gap: var(--s-2) var(--s-3);
 }
 .plan-tl-titles {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--s-2);
   min-width: 0;
 }
 .plan-tl-name {
   font-weight: 500;
-  font-size: 14.5px;
+  font-size: var(--fs-3);
   overflow-wrap: anywhere;
 }
 .plan-from-to {
   font-family: var(--f-mono);
-  font-size: 12.5px;
+  font-size: var(--fs-2);
   color: var(--muted);
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--s-2);
 }
 .plan-from-to b {
   color: var(--text);
@@ -569,7 +569,7 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px 6px;
+  gap: var(--s-2) var(--s-2);
 }
 @media (min-width: 680px) {
   .plan-weeks-bar {
@@ -582,7 +582,7 @@
   align-items: center;
   gap: 3px;
   padding: 6px 4px;
-  border-radius: 12px;
+  border-radius: var(--r-ctl);
   background: var(--surface);
   border: 1px solid transparent;
   min-width: 0;
@@ -614,12 +614,12 @@
 }
 .plan-wk-lbl {
   font-family: var(--f-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   color: var(--muted);
 }
 .plan-wk-val {
   font-family: var(--f-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   color: var(--text-2);
   line-height: 1.2;
   max-width: 100%;
@@ -633,16 +633,16 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--s-2);
 }
 .plan-m1-item {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: var(--s-2) var(--s-3);
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--r-card);
   background: var(--surface-2);
   border: 1px solid var(--line);
 }
@@ -660,7 +660,7 @@
 .plan-m1-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s-2);
 }
 
 /* ---------- 4. Bilan du dimanche (plan-review) ---------- */
@@ -674,7 +674,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: var(--s-4);
   padding: 10px 0 4px;
 }
 .plan-rev-ring {
@@ -714,14 +714,14 @@
   min-width: 0;
 }
 .plan-rev-count {
-  font-size: 17px;
+  font-size: var(--fs-4);
   font-weight: 500;
 }
 
 .plan-rev-cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: var(--s-3);
 }
 @media (min-width: 720px) {
   .plan-rev-cols {
@@ -730,12 +730,12 @@
 }
 .plan-rev-box {
   padding: 12px 14px;
-  border-radius: 18px;
+  border-radius: var(--r-card);
   background: var(--surface-2);
   border: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--s-2);
   min-width: 0;
 }
 .plan-brk-list {
@@ -744,21 +744,21 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s-2);
 }
 .plan-tag-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s-2);
 }
 .plan-tag-btn {
   min-height: 44px;
   min-width: 44px;
   padding: 6px 12px;
-  border-radius: 12px;
+  border-radius: var(--r-ctl);
   border: 1px solid var(--line-strong);
   background: var(--surface);
-  font-size: 13px;
+  font-size: var(--fs-2);
   color: var(--text-2);
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
@@ -772,26 +772,26 @@
 .plan-rev-field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--s-2);
 }
 .plan-moods {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr));
-  gap: 8px;
+  gap: var(--s-2);
 }
 .plan-mood-btn {
   min-height: 68px;
   min-width: 44px;
   padding: 8px 6px;
-  border-radius: 16px;
+  border-radius: var(--r-card);
   border: 1px solid var(--line);
   background: var(--surface-2);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  font-size: 12.5px;
+  gap: var(--s-1);
+  font-size: var(--fs-2);
   color: var(--text-2);
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
 }
@@ -809,21 +809,21 @@
 
 .plan-decision-card {
   padding: 14px 16px;
-  border-radius: 18px;
+  border-radius: var(--r-card);
   background: var(--surface-2);
   border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--s-2);
 }
 .plan-dec-msg {
-  font-size: 15px;
+  font-size: var(--fs-3);
   font-weight: 500;
 }
 .plan-rev-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--s-3);
 }
 
 /* Focus visible & mouvement réduit */
@@ -863,4 +863,25 @@
 :root[data-motion='reduce'] .plan-mood-btn {
   animation: none !important;
   transition: none !important;
+}
+
+/* ---------- D1 : passe de design ---------- */
+/* Carte d'invitation sur téléphone : illustration compacte, pas de grand bloc vide au-dessus du titre */
+@media (max-width: 719px) {
+  .plan-inv-grid { gap: var(--s-3); }
+  .plan-inv-art .plan-hero-svg { width: 64px; height: 46px; }
+}
+/* Pastilles d'étapes : même rythme que les segments (.seg) du reste de l'app */
+.plan-step-pills { gap: var(--s-1) var(--s-2); }
+.plan-q-title { font-size: var(--fs-5); }
+.plan-meta-chips { gap: var(--s-1) 6px; }
+/* Frise : les unités ne se coupent plus au milieu d'un mot (« verres/s em ») */
+.plan-wk-val { font-family: var(--f-body); overflow-wrap: normal; word-break: normal; font-variant-numeric: tabular-nums; }
+/* Humeur du bilan : 3 + 2 équilibrés sur téléphone, 5 sur une ligne en grand écran */
+.plan-moods { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.plan-moods > .plan-mood-btn { grid-column: span 2; }
+.plan-moods > .plan-mood-btn:nth-child(4):nth-last-child(2), .plan-moods > .plan-mood-btn:nth-child(5):last-child { grid-column: span 3; }
+@media (min-width: 720px) {
+  .plan-moods { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .plan-moods > .plan-mood-btn, .plan-moods > .plan-mood-btn:nth-child(4):nth-last-child(2), .plan-moods > .plan-mood-btn:nth-child(5):last-child { grid-column: auto; }
 }

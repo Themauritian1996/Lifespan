@@ -1,18 +1,18 @@
 /* Lifespan — styles missions (objectifs du jour). Jetons de couleur uniquement. */
-.btn.sm.ms-open, .btn.sm.ms-link { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.btn.sm.ms-open, .btn.sm.ms-link { min-height: 44px; display: inline-flex; align-items: center; gap: var(--s-2); }
 .ms-open svg { width: 16px; height: 16px; }
-.ms-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 600; }
+.ms-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-chip); background: var(--accent); color: var(--accent-ink); font-size: var(--fs-2); font-weight: 600; }
 .gm-foot .ms-link { margin-left: auto; }
 
-.ms-sheet { display: flex; flex-direction: column; gap: 16px; }
-.ms-sec { display: flex; flex-direction: column; gap: 8px; }
-.ms-h { margin: 0; font-size: 15px; font-weight: 600; color: var(--text); }
-.ms-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.ms-item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+.ms-sheet { display: flex; flex-direction: column; gap: var(--s-4); }
+.ms-sec { display: flex; flex-direction: column; gap: var(--s-2); }
+.ms-h { margin: 0; font-size: var(--fs-3); font-weight: 500; color: var(--text); }
+.ms-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.ms-item { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface-2); }
 .ms-item.ms-prop { border-style: dashed; }
 .ms-txt { display: flex; flex-direction: column; gap: 2px; flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 .ms-txt b { font-weight: 500; color: var(--text); }
-.ms-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ms-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .ms-acts .btn, .ms-sec > .btn, .ms-quick .btn { min-height: 44px; min-width: 44px; }
 
 .ms-form .form-grid { margin-bottom: 14px; }
@@ -22,7 +22,7 @@
 .ms-days button { width: 44px; height: 44px; color: var(--text); }
 .ms-days button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .ms-days button:focus-visible, .ms-acts .btn:focus-visible, .ms-open:focus-visible, .ms-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.ms-quick { gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.ms-quick { gap: var(--s-2); margin-top: 8px; flex-wrap: wrap; }
 .ms-xp input[type='range'] { width: 100%; min-height: 44px; accent-color: var(--accent); }
 .ms-xp output { font-weight: 600; color: var(--text); }
 .ms-err { color: var(--bad); min-height: 1.2em; margin: 0 0 8px; }

@@ -1,10 +1,10 @@
 /* Lifespan — styles units (unités par variable, boutons − / +, interrupteur « Inclure »). Jetons de couleur uniquement. */
 
 /* Jauge : boutons − et + de 44 px de part et d'autre */
-.range-row { display: flex; align-items: center; gap: 6px; }
+.range-row { display: flex; align-items: center; gap: var(--s-2); }
 .range-row .range-wrap { flex: 1; min-width: 0; }
 .nudge {
-  flex: none; width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 12px;
+  flex: none; width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: var(--r-ctl);
   display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text);
   font: 500 20px/1 var(--f-mono, monospace); cursor: pointer;
@@ -20,31 +20,35 @@ input[type='range'][data-range] { touch-action: pan-y; }
 .unit-sel {
   min-height: 44px; margin-left: 6px; padding: 0 6px; border-radius: 10px; vertical-align: middle;
   border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text);
-  font: inherit; font-size: 12px; cursor: pointer; width: auto; max-width: 8.5em; flex: none;
+  font: inherit; font-size: var(--fs-2); cursor: pointer; width: auto; max-width: 8.5em; flex: none;
 }
 .unit-sel:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ctl-top { align-items: center; }
 .ctl-val { display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 2px 6px; white-space: normal; }
 .ctl-val b { white-space: nowrap; }
-.unit-line { justify-content: space-between; align-items: center; gap: 8px; }
+.unit-line { justify-content: space-between; align-items: center; gap: var(--s-2); }
 
 /* Interrupteur « Inclure » : toute la ligne fait au moins 44 px */
-.incl { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; color: var(--muted); }
+.incl { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; cursor: pointer; color: var(--muted); }
 .incl input:disabled { cursor: not-allowed; }
 .incl input:disabled + span { opacity: 0.5; }
 .ctl.off .ctl-val b { color: var(--muted); font-style: italic; }
 
 /* Taille en pieds et pouces */
-.h-ftin { gap: 4px; align-items: center; flex-wrap: nowrap; }
+.h-ftin { gap: var(--s-1); align-items: center; flex-wrap: nowrap; }
 .h-ftin input { width: 5em; min-height: 44px; }
 
 /* Préférences : une ligne par variable */
-.unit-presets { flex-wrap: wrap; gap: 8px; }
+.unit-presets { flex-wrap: wrap; gap: var(--s-2); }
 .unit-presets .btn { min-height: 44px; }
-.unit-list { display: grid; gap: 6px; }
-.unit-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-height: 44px; }
+.unit-list { display: grid; gap: var(--s-2); }
+.unit-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; min-height: 44px; }
 .unit-row label { flex: 1 1 12em; }
 .unit-row select { min-height: 44px; max-width: 100%; }
 #e-country-q { margin-bottom: 6px; min-height: 44px; }
 
 @media (prefers-reduced-motion: reduce) { .nudge { transition: none; } }
+
+/* D1 : libellé et menu sur une même ligne, libellé au style des champs (.field label) */
+.unit-row label { flex: 1 1 7em; font-size: var(--fs-2); color: var(--text-2); }
+.unit-row select { flex: 0 1 auto; max-width: 62%; text-overflow: ellipsis; }
