@@ -48,7 +48,7 @@
         <div><div class="label"><span class="live"></span>&nbsp; ${esc(new Date().toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
           <h1>${esc(prof.name)}, ${f0(Math.floor(ev.age))} ans</h1>
           <p class="sub">${prof.sex === 'F' ? 'Femme' : 'Homme'} · ${esc(country.label)} · comparé à la population ${esc(country.label === 'France' ? 'française' : 'de référence')} du même âge et du même sexe.</p></div>
-        <div class="row"><button class="btn sm" data-open="edit" type="button">Modifier mes valeurs</button><a class="btn primary sm" href="#sim">${icon('sim')} Simuler un changement</a></div>
+        <div class="actions"><button class="btn" data-open="edit" type="button">Modifier mes valeurs</button><a class="btn primary" href="#sim">${icon('sim')} Simuler un changement</a></div>
       </div>
       <div data-slot="scene"></div>
       <div data-slot="habits-today"></div>
@@ -120,7 +120,7 @@
         <div class="tile span-2 c6 w7">
           <div class="tile-head"><h2>Tes leviers</h2><span class="label">années gagnables</span></div>
           <div id="levers">${leversHTML(lev, p, 6)}</div>
-          <div class="row between"><span class="small muted">Tous ensemble : <b style="color:var(--text)">${sign(lev.all.dLE)} ans</b> d'espérance de vie, ${sign(lev.all.dHALE)} en bonne santé.</span><a class="btn sm" href="#sim" data-preset="all">Tout simuler</a></div>
+          <div class="row between q-submit"><span class="small muted">Tous ensemble : <b style="color:var(--text)">${sign(lev.all.dLE)} ans</b> d'espérance de vie, ${sign(lev.all.dHALE)} en bonne santé.</span><a class="btn" href="#sim" data-preset="all">Tout simuler</a></div>
         </div>
         <div class="tile span-2 c6 w5">
           <div class="tile-head"><h2>Par domaine</h2><span class="label">vs profil moyen</span></div>

@@ -229,7 +229,7 @@
         <span class="gm-meta">${i.streak ? `<span class="gm-st" title="${esc(w('streak', 'Série'))}">${esc(w('streak', 'Série'))} ${i.streak} j</span>` : ''}<span class="gm-xp">+${i.xp}</span></span></button>`).join('')}</div>
       <div class="gm-foot"><div class="meter accent" role="progressbar" aria-label="Progression du jour" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
         <span class="chip ${cb.allDone ? 'accent' : ''} gm-combo">Combo ×${fmtMult(cb.mult)}${cb.run ? ' · ' + cb.run + ' ' + (cb.run > 1 ? wp('perfect_day', 'journée parfaite', 'journées parfaites') : w('perfect_day', 'journée parfaite')) : ''}</span>
-        ${APP.missions ? '<button type="button" class="btn sm ghost ms-link" data-ms-link>Mes missions</button>' : ''}</div>
+        ${APP.missions ? '<button type="button" class="btn ghost ms-link" data-ms-link>Mes missions</button>' : ''}</div>
     </section>`;
     const ml = el.querySelector('[data-ms-link]'); if (ml) ml.addEventListener('click', () => APP.missions.open(prof));
     if (focusKey) { const b = el.querySelector('[data-k="' + focusKey.replace(/"/g, '') + '"]'); if (b) { b.focus({ preventScroll: true }); if (focusKey === lastPop) b.classList.add('pop'); } focusKey = null; }

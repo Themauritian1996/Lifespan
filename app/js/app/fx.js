@@ -90,8 +90,8 @@
     } catch (e) { canvas = ctx = null; return false; }
   }
   function drawShape(p, life) {
-    const s = p.size, k = 1 - life;
-    ctx.save(); ctx.translate(p.x, p.y); ctx.globalAlpha = Math.max(0, 1 - k * k); ctx.fillStyle = ctx.strokeStyle = colors[p.color] || colors.accent;
+    const z = p.z || 1, s = p.size * z, k = 1 - life;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.globalAlpha = Math.max(0, 1 - k * k) * Math.min(1, 0.55 + 0.45 * z); ctx.fillStyle = ctx.strokeStyle = colors[p.color] || colors.accent;
     ctx.rotate(p.spin * (p.age / 1000));
     switch (p.shape) {
       case 'ring': ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, s * (1 + k * 2), 0, 6.283); ctx.stroke(); break;
@@ -123,7 +123,7 @@
       const n = o.count != null ? clamp(o.count | 0, 0, MAX_PARTICLES) : particleCount(type, inten);
       if (!n || !ensureCanvas()) return;
       readColors();
-      for (let i = 0; i < n && parts.length < MAX_PARTICLES * 2; i++) { const p = particleParams(type, i, n, inten); p.x = x; p.y = y; p.age = 0; parts.push(p); }
+      for (let i = 0; i < n && parts.length < MAX_PARTICLES * 2; i++) { const p = particleParams(type, i, n, inten); p.x = x; p.y = y; p.age = 0; p.z = 0.6 + Math.random() * 0.9; p.vx *= p.z; p.vy *= p.z; parts.push(p); }
       if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
     } catch (e) { stop(); }
   }
@@ -201,7 +201,7 @@
     if (reduced()) return;
     closeLevel();
     overlay = document.createElement('div'); overlay.className = 'fx-level'; overlay.setAttribute('aria-hidden', 'true');
-    overlay.innerHTML = '<div class="fx-rays"></div><div class="fx-level-card"><span class="fx-level-k">' + esc(lvlWord) + '</span><span class="fx-level-n">' + esc(level) + '</span>' + (rank ? '<span class="fx-level-r">' + esc(rank) + '</span>' : '') + '</div>';
+    overlay.innerHTML = '<div class="fx-rays"></div><div class="fx-halo"></div><div class="fx-halo fx-halo2"></div><div class="fx-level-card"><span class="fx-level-k">' + esc(lvlWord) + '</span><span class="fx-level-n">' + esc(level) + '</span>' + (rank ? '<span class="fx-level-r">' + esc(rank) + '</span>' : '') + '<i class="fx-sheen"></i></div>';
     overlay.addEventListener('click', closeLevel); overlay.addEventListener('touchstart', closeLevel, { passive: true });
     document.body.appendChild(overlay); document.addEventListener('keydown', onKey, true);
     overlayTimer = setTimeout(closeLevel, 2300);

@@ -29,3 +29,7 @@
 | 2026-12-14 | C IA facultative (clé personnelle Anthropic/Google) + correctifs consentement | claude | opus | — | ✅ vérifié (réponses simulées) | Themauritian1996/po-c-ia |
 | 2026-12-14 | D Finition (bouton Objectif, chevron, débordement Quêtes, traductions, Temps) | claude | sonnet | — | ✅ vérifié | Themauritian1996/po-d-finition |
 | 2026-12-14 | E Revue croisée qa-guard | claude (session neuve) | opus | Antigravity hors quota | ✅ 1 bloquant + 3 importants + 2 mineurs corrigés | — |
+| 2026-12-14 | U Mise en page mobile (une colonne), boutons unifiés, écran Quêtes recomposé | claude | sonnet | — | ✅ vérifié | Themauritian1996/ui-mobile |
+| 2026-12-14 | S Scène 3D temps réel (Three.js r149 local) avec repli 2D | claude | opus | — | ✅ vérifié (Chrome, pas de vrai téléphone) | Themauritian1996/scene-3d |
+| 2026-12-14 | M Animations d'interface (cascade, chiffres, pop 3D, effets en profondeur) | claude | sonnet | — | ✅ vérifié | Themauritian1996/motion-ui |
+| 2026-12-14 | QA Revue croisée qa-guard | claude (session neuve) | opus | Antigravity non utilisé (demande) | ✅ 1 bloquant + contraste corrigés | — |

@@ -1,0 +1,19 @@
+/* Lifespan — animations d'interface (tâche M). Contrat : docs/CONTRATS-UI-3D.md
+   Transform/opacity uniquement. Aucun état « caché » ici : le contenu reste visible sans JS. */
+.btn, button.chk, .gm-hb { transition: transform 0.12s ease-out, filter 0.15s; -webkit-tap-highlight-color: transparent; }
+.btn:active, button.chk:active, .gm-hb:active { transform: scale(0.96) translateY(1px); filter: brightness(0.95); }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover, .gm-hb:hover { transform: translateY(-1px); }
+  .btn:active, .gm-hb:active { transform: scale(0.96) translateY(1px); }
+  .tile { transition: transform 0.18s ease-out, box-shadow 0.18s; }
+  .tile:hover { transform: translateY(-2px); }
+}
+.mo-ripple { position: fixed; z-index: 94; width: 56px; height: 56px; margin: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, var(--accent-soft, rgba(255,255,255,.35)) 0, transparent 70%); transform: translate(-50%, -50%) scale(0.2); opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .btn, button.chk, .gm-hb, .tile { transition: none !important; }
+  .btn:hover, .gm-hb:hover, .tile:hover, .btn:active, button.chk:active, .gm-hb:active { transform: none !important; }
+  .mo-ripple { display: none !important; }
+}
+:root[data-motion='reduce'] .btn, :root[data-motion='reduce'] button.chk, :root[data-motion='reduce'] .gm-hb, :root[data-motion='reduce'] .tile { transition: none !important; }
+:root[data-motion='reduce'] .btn:hover, :root[data-motion='reduce'] .gm-hb:hover, :root[data-motion='reduce'] .tile:hover, :root[data-motion='reduce'] .btn:active, :root[data-motion='reduce'] button.chk:active, :root[data-motion='reduce'] .gm-hb:active { transform: none !important; }
+:root[data-motion='reduce'] .mo-ripple { display: none !important; }

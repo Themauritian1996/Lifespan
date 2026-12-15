@@ -37,3 +37,24 @@
   .gm-hb.pop .gm-chk { animation: none; }
 }
 :root[data-motion='reduce'] .gm-hb.pop .gm-chk { animation: none; }
+
+/* ---------- U : écran Quêtes (en-tête compact, mobile d'abord) ---------- */
+.q-hero { gap: 14px; }
+.q-hero-top { display: grid; grid-template-columns: minmax(104px, 128px) minmax(0, 1fr); gap: 8px 18px; align-items: center; }
+.q-ring { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.q-ring .ring-wrap { max-width: 128px; }
+.q-ring .big.l { font-size: clamp(34px, 11cqi, 46px); }
+.q-ring-cap { display: flex; flex-direction: column; align-items: center; gap: 0; text-align: center; max-width: 100%; }
+.q-ring-cap .label { font-size: 10px; letter-spacing: 0.08em; overflow-wrap: anywhere; }
+.q-hero .gm-rank { align-items: stretch; min-width: 0; gap: 8px; }
+.q-hero .gm-rank .title-chip { white-space: normal; line-height: 1.35; overflow-wrap: anywhere; }
+.q-hero .gm-rank .xs { overflow-wrap: anywhere; }
+.q-chips { gap: 6px; }
+.q-week { width: 100%; }
+@container tile (max-width: 300px) {
+  .q-hero-top { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .q-hero .gm-rank { width: 100%; }
+}
+.q-submit > .btn { flex: 0 1 auto; }
+@container tile (max-width: 359px) { .q-submit > .btn { width: 100%; } }
+.q-list .myq .meta .chip { max-width: 100%; }
