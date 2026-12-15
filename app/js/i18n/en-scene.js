@@ -12,6 +12,7 @@
     [/^Décor : sentier de montagne, (\d+) % du chemin$/, 'Scenery: mountain trail, $1% of the way'],
     [/^Décor : planète avec (\d+) orbites?$/, (m, n) => 'Scenery: planet with ' + n + (n === '1' ? ' orbit' : ' orbits')],
     [/^Décor : jardin de (\d+) fleurs? et (\d+) arbres?$/, (m, a, b) => 'Scenery: garden with ' + a + (a === '1' ? ' flower' : ' flowers') + ' and ' + b + (b === '1' ? ' tree' : ' trees')],
-    [/^Décor : arène lumineuse à (\d+) piliers?$/, 'Scenery: glowing arena with $1 pillars']
+    [/^Décor : arène lumineuse à (\d+) piliers?$/, 'Scenery: glowing arena with $1 pillars'],
+    [/^Région : (.+)$/, (m, n) => 'Region: ' + (((root.LS && root.LS.I18N_EN) || {})[n] || n)]
   ]);
 })(typeof window !== 'undefined' ? window : globalThis);

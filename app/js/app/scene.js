@@ -106,9 +106,34 @@
     const w = clamp((+width || 360) / 420, 0.7, 1.6);
     return Math.min(P_MAX, Math.max(1, Math.round(b * (i >= 2 ? 2 : 1) * w)));
   }
+  // Région nommée du rang actuel (0..10 → rang 1..11) : lit LS.Univers ou universe.worlds s'ils existent.
+  function worldOf(universe, rankIdx) {
+    if (LS.Univers && typeof LS.Univers.worldForRankIdx === 'function') {
+      try { return LS.Univers.worldForRankIdx(universe, rankIdx); } catch (e) { /* repli ci-dessous */ }
+    }
+    const list = universe && Array.isArray(universe.worlds) ? universe.worlds : null;
+    if (!list || !list.length) return null;
+    const v = +rankIdx, r = (isFinite(v) ? Math.max(0, Math.floor(v)) : 0) + 1;
+    return list.find((w) => w && r >= (w.minRank || (w.ranks && w.ranks[0]) || 1) && r <= (w.maxRank || (w.ranks && w.ranks[1]) || 11)) || list[0];
+  }
+  // Lecture tolérante de APP.rewards (codé en parallèle par G1) : jamais d'exception si absent ou partiel.
+  function rewardsOf(prof, rewardsApi) {
+    const empty = { companion: null, boss: null, deco: null, outfit: null };
+    if (!rewardsApi || typeof rewardsApi.state !== 'function') return empty;
+    let rs = null;
+    try { rs = rewardsApi.state(prof); } catch (e) { return empty; }
+    if (!rs || typeof rs !== 'object') return empty;
+    const eq = (rs.equipped && typeof rs.equipped === 'object' ? rs.equipped : null) || (rs.wallet && rs.wallet.equipped && typeof rs.wallet.equipped === 'object' ? rs.wallet.equipped : null);
+    return {
+      companion: rs.companion && typeof rs.companion === 'object' ? rs.companion : null,
+      boss: (rs.boss && typeof rs.boss === 'object' ? rs.boss : null) || (rs.wallet && rs.wallet.boss && typeof rs.wallet.boss === 'object' ? rs.wallet.boss : null),
+      deco: eq && eq.deco != null ? eq.deco : (rs.deco != null ? rs.deco : null),
+      outfit: eq && eq.outfit != null ? eq.outfit : null
+    };
+  }
   LS.sceneLogic = {
     METAPHORS, normMetaphor, sceneState, sceneText, RANK_MAX, STREAK_MAX, SLOT_MAX,
-    timeOfDay, celestial, weatherOf, decorOf, poseOf, particleCount, P_MAX,
+    timeOfDay, celestial, weatherOf, decorOf, poseOf, particleCount, P_MAX, worldOf, rewardsOf,
     hourOverride: null // pour les essais : une heure fixe (nombre) au lieu de l'heure locale
   };
 
@@ -475,30 +500,52 @@
   };
 
   function create(el, prof) {
-    const inst = { el, prof, alive: true, raf: 0, last: 0, visible: true, pulseUntil: 0, tipTimer: 0, tok: null, tokAge: 0, st: null, text: '', clock: 0, parts: [], pKey: '', cache: null, cacheKey: '' };
-    let stage = null, cv = null, tip = null, g = null, W = 0, H = 0, dpr = 1;
+    const inst = { el, prof, alive: true, raf: 0, last: 0, visible: true, pulseUntil: 0, tipTimer: 0, veilTimer: 0, tok: null, tokAge: 0, st: null, text: '', world: null, worldName: '', prevWorldId: '', rewards: null, clock: 0, parts: [], pKey: '', cache: null, cacheKey: '' };
+    let stage = null, cv = null, tip = null, wBadge = null, wBadgeName = null, veil = null, g = null, W = 0, H = 0, dpr = 1;
 
+    function triggerRegionSwap() {
+      if (reduced()) return;
+      if (veil) { veil.classList.add('on'); clearTimeout(inst.veilTimer); inst.veilTimer = setTimeout(() => { if (veil) veil.classList.remove('on'); }, 220); }
+      if (wBadge) { wBadge.classList.add('sc-world-swap'); setTimeout(() => { if (wBadge) wBadge.classList.remove('sc-world-swap'); }, 300); }
+    }
     function compute() {
-      let st; try { st = sceneState(inst.prof, deps(), APP.universe()); } catch (e) { st = sceneState(null, null, null); console.error('scene', e); }
+      const univ = APP.universe();
+      let st; try { st = sceneState(inst.prof, deps(), univ); } catch (e) { st = sceneState(null, null, null); console.error('scene', e); }
       let rn = ''; try { rn = APP.titleOf ? APP.titleOf(st.level) : ''; } catch (e) { rn = ''; }
       inst.st = st; inst.text = sceneText(st, words(), isEn() ? 'en' : 'fr', T(rn));
+      inst.world = worldOf(univ, st.rank);
+      inst.worldName = inst.world ? (isEn() ? (inst.world.en || T(inst.world.name)) : inst.world.name) : '';
+      const nextWid = inst.world ? inst.world.id : '';
+      if (inst.prevWorldId && nextWid && inst.prevWorldId !== nextWid) triggerRegionSwap();
+      inst.prevWorldId = nextWid;
+      inst.rewards = rewardsOf(inst.prof, APP.rewards);
       inst.decor = decorOf(st.metaphor, st.rank);
       try { const gh = inst.prof && inst.prof.game && inst.prof.game.hero; inst.hero = LS.Hero && LS.Hero.clean ? LS.Hero.clean(gh) : gh; } catch (e) { inst.hero = null; } inst.wx = weatherOf(st.done, st.total);
-      if (stage) { label(); if (tip) tip.textContent = inst.text; stage.dataset.metaphor = st.metaphor; }
+      if (stage) {
+        if (wBadgeName) wBadgeName.textContent = inst.worldName;
+        if (wBadge) wBadge.hidden = !inst.worldName;
+        label(); if (tip) tip.textContent = inst.text;
+        stage.dataset.metaphor = st.metaphor; stage.dataset.world = nextWid;
+      }
     }
-    // aria-label : la phrase de progression, plus la description du décor quand la 3D est affichée.
+    // aria-label : la phrase de progression, le nom de la région, plus la description du décor quand la 3D est affichée.
     function label() {
       if (!stage) return;
+      const reg = inst.worldName ? ' · ' + inst.worldName : '';
       let extra = '';
       const s = S3();
       if (inst.s3 && s && s.logic) { try { extra = ' · ' + T(s.logic.decorLabel(s.logic.decor3d(inst.st.metaphor, inst.st.stage))); } catch (e) { extra = ''; } }
-      stage.setAttribute('aria-label', inst.text + extra);
+      stage.setAttribute('aria-label', inst.text + reg + extra);
       stage.dataset.render = inst.s3 ? '3d' : '2d';
     }
     function state3d() {
-      const hour = hourNow(), tod = timeOfDay(hour);
+      const hour = hourNow(), tod = timeOfDay(hour), rw = inst.rewards || rewardsOf(inst.prof, APP.rewards);
       if (!inst.tok) { inst.tok = readTokens(); inst.tokAge = 0; }
-      return Object.assign({}, inst.st, { hero: inst.hero, wx: inst.wx, fx: fxNow(), hour, tod, cel: celestial(hour), colors: palette(inst.tok, inst.st.metaphor, tod, inst.wx) });
+      return Object.assign({}, inst.st, {
+        hero: inst.hero, wx: inst.wx, fx: fxNow(), hour, tod, cel: celestial(hour),
+        world: inst.world, companion: rw.companion, boss: rw.boss, deco: rw.deco, outfit: rw.outfit,
+        colors: palette(inst.tok, inst.st.metaphor, tod, inst.wx)
+      });
     }
     function mount3d() {
       const s = S3();
@@ -617,9 +664,10 @@
       blitStrip(cache.far, c * SPEED.far, L.gy - 110, L.gy + 2); blitStrip(cache.mid, c * SPEED.mid, L.gy - 60, L.gy + 4); blitStrip(cache.ground, c * SPEED.ground, L.gy, H);
       // repère du rang
       try { (LANDMARKS[inst.st.metaphor] || LANDMARKS.classic)(g, inst.decor, P, L.lx, L.gy + 4, L.lw, L.top, t); } catch (e) { console.error('scene', e); }
-      // série : petites flammes en haut à gauche
+      // série : petites flammes en haut à gauche (sous le badge de région s'il est affiché)
+      const sy = inst.worldName ? 46 : 22;
       for (let i = 0; i < STREAK_MAX; i++) {
-        const on = i < inst.st.streakLit, x = 16 + i * 13, y = 22, f = anim ? Math.sin(t * 7 + i * 2) : 0;
+        const on = i < inst.st.streakLit, x = 16 + i * 13, y = sy, f = anim ? Math.sin(t * 7 + i * 2) : 0;
         if (on) { g.fillStyle = css(P.warn, 0.95); g.beginPath(); g.ellipse(x, y - f * 0.6, 3, 4.6 + f * 0.6, 0, 0, TAU); g.fill(); g.fillStyle = css(P.accent, 0.9); g.beginPath(); g.ellipse(x, y + 1.4, 1.5, 2.2, 0, 0, TAU); g.fill(); }
         else { g.fillStyle = css(P.ink, 0.28); g.beginPath(); g.arc(x, y + 1, 2, 0, TAU); g.fill(); }
       }
@@ -654,7 +702,7 @@
     inst.refresh = (prof) => { if (prof) inst.prof = prof; compute(); inst.cacheKey = ''; inst.redraw(); };
     inst.pulse = () => { if (inst.s3) return; inst.pulseUntil = performance.now() + 1400; inst.start(); inst.redraw(); };
     inst.destroy = () => {
-      inst.alive = false; if (inst.raf) cancelAnimationFrame(inst.raf); inst.raf = 0; clearTimeout(inst.tipTimer); unmount3d();
+      inst.alive = false; if (inst.raf) cancelAnimationFrame(inst.raf); inst.raf = 0; clearTimeout(inst.tipTimer); clearTimeout(inst.veilTimer); unmount3d();
       if (inst.ro) inst.ro.disconnect(); if (inst.io) inst.io.disconnect();
       inst.cache = null; inst.parts = [];
       if (cur === inst) cur = null;
@@ -674,20 +722,21 @@
       unmount3d();
       if (isHidden()) {
         el.innerHTML = `<div class="sc-collapsed"><button type="button" class="sc-show" data-sc-toggle>${esc(T('Afficher la scène'))}</button></div>`;
-        stage = cv = tip = g = null; inst.cache = null; inst.parts = []; inst.pKey = '';
+        stage = cv = tip = wBadge = wBadgeName = veil = g = null; inst.cache = null; inst.parts = []; inst.pKey = '';
         if (inst.ro) { inst.ro.disconnect(); inst.ro = null; } if (inst.io) { inst.io.disconnect(); inst.io = null; }
         if (inst.raf) { cancelAnimationFrame(inst.raf); inst.raf = 0; }
       } else {
         const heroLbl = esc(T('Personnaliser mon héros')), hideLbl = esc(T('Masquer la scène'));
         el.innerHTML = `<section class="tile sc" aria-label="${esc(T('Scène de progression'))}">
-          <div class="sc-stage" role="img" tabindex="0"><canvas aria-hidden="true"></canvas><div class="sc-tip" aria-hidden="true"></div></div>
+          <div class="sc-stage" role="img" tabindex="0"><canvas aria-hidden="true"></canvas><div class="sc-veil" aria-hidden="true"></div><div class="sc-world" aria-hidden="true" hidden><i class="sc-world-dot"></i><span class="sc-world-name"></span></div><div class="sc-tip" aria-hidden="true"></div></div>
           <div class="sc-tools">
             <button type="button" class="sc-btn sc-hero" data-sc-hero aria-label="${heroLbl}" title="${heroLbl}">${HERO_ICON}</button>
             <button type="button" class="sc-btn sc-hide" data-sc-toggle aria-label="${hideLbl}" title="${hideLbl}">${EYE}</button>
           </div>
         </section>`;
         stage = el.querySelector('.sc-stage'); cv = el.querySelector('canvas'); tip = el.querySelector('.sc-tip');
-        W = H = 0; compute(); size();
+        wBadge = el.querySelector('.sc-world'); wBadgeName = el.querySelector('.sc-world-name'); veil = el.querySelector('.sc-veil');
+        W = H = 0; inst.prevWorldId = ''; compute(); size();
         stage.addEventListener('pointerdown', (e) => { const r = stage.getBoundingClientRect(); tip.classList.contains('on') && e.pointerType !== 'mouse' ? hideTip() : showTip(e.clientX - r.left); });
         stage.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { const r = stage.getBoundingClientRect(); showTip(e.clientX - r.left); } });
         stage.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hideTip(); });
@@ -731,6 +780,8 @@
   APP.on('level-up', (d) => { poseTimers.victoryUntil = performance.now() + VICTORY_MS; if (cur && cur.s3) cur.s3.pose('victory'); schedule(d && d.prof, true); });
   APP.on('universe', () => schedule(null));
   APP.on('hero', (d) => schedule(d && d.prof));
+  APP.on('rewards', (d) => schedule(d && d.prof));
+  APP.on('plan', (d) => schedule(d && d.prof));
   // Thème, accent, univers (attributs de <html>), préférence système, onglet caché : couleurs relues, animation suspendue
   const dirty = () => { if (cur && !isHidden() && !!cur.s3 !== want3d()) { cur.build(); return; } if (cur) { cur.tok = null; cur.cacheKey = ''; cur.pKey = ''; cur.redraw(); } };
   try { new MutationObserver(dirty).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-accent', 'data-universe', 'data-motion', 'class', 'style'] }); } catch (e) { /* rien */ }
