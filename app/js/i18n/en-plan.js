@@ -154,6 +154,8 @@
     'Version 2 min :': '2-min version:',
     'Aucune mission nouvelle à ajouter : tes habitudes actuelles couvrent déjà ces repères.': 'No new missions needed: your current habits already cover these targets.',
     'Plan enregistré · départ lundi !': 'Plan saved · starts Monday!',
+    'Plan personnalisé · vérifie-le puis valide': 'Plan customized · check it, then confirm',
+    "L'IA n'a pas pu personnaliser le plan": "The AI couldn't customize the plan",
     'Plan démarré · c\'est parti !': 'Plan started · let\'s go!',
     // Carte Maintenant, détail et Quêtes
     'Mon plan guidé': 'My guided plan',

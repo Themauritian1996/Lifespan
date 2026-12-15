@@ -282,7 +282,7 @@
     return new Date();
   };
   const reduced = () => { try { return !!(APP.reducedMotion && APP.reducedMotion()); } catch (e) { return true; } };
-  const hasPlanAi = () => !!(APP.planAi && (typeof APP.planAi === 'function' || typeof APP.planAi.open === 'function'));
+  const hasPlanAi = () => !!(APP.planAi && typeof APP.planAi.customize === 'function');
 
   /* ---------- Illustrations SVG simples et adaptées clair/sombre ---------- */
   const ILLUS = {
@@ -353,21 +353,24 @@
     }
   }
 
-  function invokePlanAi(prof, plan, answers, onUpdated) {
+  // P3 : APP.planAi.customize(prof, answers, plan) → promesse { ok, plan } ou { ok:false, error }. Rien n'est enregistré ici :
+  // le plan proposé n'est gardé que si la personne clique ensuite sur « Commencer le plan ».
+  function invokePlanAi(prof, plan, answers, onUpdated, btn) {
     if (!hasPlanAi()) return;
-    const cb = (nextPlan) => {
-      const clean = P.sanitize(nextPlan);
-      if (clean && typeof onUpdated === 'function') onUpdated(clean);
-    };
-    try {
-      const res = typeof APP.planAi === 'function'
-        ? APP.planAi(prof, plan, { answers, onPlan: cb })
-        : APP.planAi.open(prof, plan, { answers, onPlan: cb });
-      if (res && typeof res.then === 'function') res.then((p) => { if (p) cb(p); }).catch(() => {});
-      else if (plain(res) && res.steps) cb(res);
-    } catch (e) {
-      console.error('planAi', e);
-    }
+    if (btn) { btn.disabled = true; if (btn.setAttribute) btn.setAttribute('aria-busy', 'true'); }
+    const free = () => { if (btn && btn.isConnected !== false) { btn.disabled = false; if (btn.removeAttribute) btn.removeAttribute('aria-busy'); } };
+    let pr;
+    try { pr = Promise.resolve(APP.planAi.customize(prof, answers, plan)); } catch (e) { pr = Promise.resolve({ ok: false }); }
+    pr.then((res) => {
+      free();
+      const clean = res && res.ok ? P.sanitize(res.plan) : null;
+      if (clean) {
+        if (typeof onUpdated === 'function') onUpdated(clean);
+        if (APP.toast) APP.toast('Plan personnalisé · vérifie-le puis valide');
+      } else if (APP.toast && !(res && res.code === 'declined')) {
+        APP.toast(res && typeof res.error === 'string' && res.error ? res.error : "L'IA n'a pas pu personnaliser le plan");
+      }
+    }).catch(() => { free(); if (APP.toast) APP.toast("L'IA n'a pas pu personnaliser le plan"); });
   }
 
   /* ---------- Frise semaine par semaine (partagée entre l'aperçu et le détail) ---------- */
@@ -724,7 +727,7 @@
         invokePlanAi(prof, curPlan, draft, (updated) => {
           aiPlan = updated;
           if (document.body.contains(back)) draw('[data-wiz-start]');
-        });
+        }, btn);
         return;
       }
       if (d.wizStart != null) {
@@ -815,12 +818,8 @@
         return;
       }
       if (d.detAi != null) {
-        invokePlanAi(prof, plan, answersFromPlan(plan, prof), (updated) => {
-          P.save(prof, updated);
-          saveStore();
-          refreshPlanSlots(prof);
-          if (document.body.contains(back)) draw();
-        });
+        if (APP.closeSheet) APP.closeSheet();
+        openWizard(prof, answersFromPlan(plan, prof), true);
         return;
       }
       if (d.detStop != null) {

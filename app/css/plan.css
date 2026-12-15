@@ -8,6 +8,7 @@
   overflow: hidden;
 }
 
+.btn.plan-act-btn,
 .plan-act-btn {
   min-height: 44px;
   min-width: 44px;

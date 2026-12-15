@@ -276,7 +276,7 @@ function bootUI() {
   };
 }
 
-test('carte sans plan, questionnaire en 5 étapes, aperçu (avec et sans APP.planAi) et création du plan', () => {
+test('carte sans plan, questionnaire en 5 étapes, aperçu (avec et sans APP.planAi) et création du plan', async () => {
   const env = bootUI();
   const prof = makeProf();
   env.setProf(prof);
@@ -314,10 +314,11 @@ test('carte sans plan, questionnaire en 5 étapes, aperçu (avec et sans APP.pla
   // Retour par « Modifier », puis ajout de APP.planAi → bouton IA visible sur l'aperçu
   wizBox.dispatch('click', wizBox.querySelector('[data-wiz-modify]'));
   assert.match(wizBox.innerHTML, /Étape 1 sur 5/);
-  env.APP.planAi = (_p, pl) => Object.assign({}, pl, { from: 'ai' });
+  env.APP.planAi = { customize: async (_p, _a, pl) => ({ ok: true, plan: Object.assign({}, pl, { from: 'ai' }) }) };
   for (let i = 0; i < 5; i++) wizBox.dispatch('click', wizBox.querySelector('[data-wiz-next]'));
   assert.match(wizBox.innerHTML, /Personnaliser avec l'IA/);
   wizBox.dispatch('click', wizBox.querySelector('[data-wiz-ai]'));
+  await new Promise((r) => setTimeout(r, 0));
   assert.match(wizBox.innerHTML, /Personnalisé avec l'IA/);
 
   // Validation du plan
