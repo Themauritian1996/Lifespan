@@ -131,9 +131,17 @@
       outfit: eq && eq.outfit != null ? eq.outfit : null
     };
   }
+  // Coffre du jour (lu dans APP.rewards.state) pour le niveau 3D : { ready, opened } ou null, jamais d'exception.
+  function chestOf(prof, rewardsApi) {
+    if (!rewardsApi || typeof rewardsApi.state !== 'function') return null;
+    let rs = null;
+    try { rs = rewardsApi.state(prof); } catch (e) { return null; }
+    const c = rs && typeof rs === 'object' && rs.chest && typeof rs.chest === 'object' ? rs.chest : null;
+    return c ? { ready: !!c.ready, opened: !!c.opened } : null;
+  }
   LS.sceneLogic = {
     METAPHORS, normMetaphor, sceneState, sceneText, RANK_MAX, STREAK_MAX, SLOT_MAX,
-    timeOfDay, celestial, weatherOf, decorOf, poseOf, particleCount, P_MAX, worldOf, rewardsOf,
+    timeOfDay, celestial, weatherOf, decorOf, poseOf, particleCount, P_MAX, worldOf, rewardsOf, chestOf,
     hourOverride: null // pour les essais : une heure fixe (nombre) au lieu de l'heure locale
   };
 
@@ -534,7 +542,10 @@
       const reg = inst.worldName ? ' · ' + inst.worldName : '';
       let extra = '';
       const s = S3();
-      if (inst.s3 && s && s.logic) { try { extra = ' · ' + T(s.logic.decorLabel(s.logic.decor3d(inst.st.metaphor, inst.st.stage))); } catch (e) { extra = ''; } }
+      if (inst.s3 && s && s.logic) {
+        try { extra = ' · ' + T(s.logic.decorLabel(s.logic.decor3d(inst.st.metaphor, inst.st.stage))); } catch (e) { extra = ''; }
+        try { const lvl = s.logic.levelLabel ? s.logic.levelLabel(inst.st.done, inst.st.total) : ''; if (lvl) extra += ' · ' + T(lvl); } catch (e) { /* sans chemin */ }
+      }
       stage.setAttribute('aria-label', inst.text + reg + extra);
       stage.dataset.render = inst.s3 ? '3d' : '2d';
     }
@@ -543,7 +554,7 @@
       if (!inst.tok) { inst.tok = readTokens(); inst.tokAge = 0; }
       return Object.assign({}, inst.st, {
         hero: inst.hero, wx: inst.wx, fx: fxNow(), hour, tod, cel: celestial(hour),
-        world: inst.world, companion: rw.companion, boss: rw.boss, deco: rw.deco, outfit: rw.outfit,
+        world: inst.world, companion: rw.companion, boss: rw.boss, deco: rw.deco, outfit: rw.outfit, chest: chestOf(inst.prof, APP.rewards),
         colors: palette(inst.tok, inst.st.metaphor, tod, inst.wx)
       });
     }
@@ -775,9 +786,11 @@
       if (pulseNext) { pulseNext = false; if (!reduced() && !isHidden()) c.pulse(); }
     }, 0);
   }
-  APP.on('habit-done', (d) => { poseTimers.cheerUntil = performance.now() + CHEER_MS; if (cur && cur.s3) cur.s3.pose('cheer'); schedule(d && d.prof); });
+  // 3D : le héros saute vers le nœud suivant (détecté à la mise à jour) ; sinon petite joie sur place.
+  const celebrate3d = (kind, pose) => { if (!cur || !cur.s3) return; if (typeof cur.s3.celebrate === 'function') cur.s3.celebrate(kind); else cur.s3.pose(pose); };
+  APP.on('habit-done', (d) => { poseTimers.cheerUntil = performance.now() + CHEER_MS; celebrate3d('habit', 'cheer'); schedule(d && d.prof); });
   APP.on('xp', (d) => schedule(d && d.prof));
-  APP.on('level-up', (d) => { poseTimers.victoryUntil = performance.now() + VICTORY_MS; if (cur && cur.s3) cur.s3.pose('victory'); schedule(d && d.prof, true); });
+  APP.on('level-up', (d) => { poseTimers.victoryUntil = performance.now() + VICTORY_MS; celebrate3d('level', 'victory'); schedule(d && d.prof, true); });
   APP.on('universe', () => schedule(null));
   APP.on('hero', (d) => schedule(d && d.prof));
   APP.on('rewards', (d) => schedule(d && d.prof));

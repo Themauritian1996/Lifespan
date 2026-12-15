@@ -217,3 +217,37 @@ test('boss de la semaine et décor équipé V1 : affaiblissement avec hp/max, va
   assert.equal(r.boss.hp, 4);
   assert.equal(r.deco, 'lantern');
 });
+
+test('L1 niveau : caméra proche du héros sur téléphone, toute l\'île sur grand écran, poursuite plus forte sur téléphone', () => {
+  const LL = loadLS(['sources.js', 'app/level3d.js', 'app/scene.js', 'app/scene3d.js']).Scene3D.logic;
+  const phone = LL.levelCamera(360 / 220), wide = LL.levelCamera(1280 / 244);
+  const t = Math.tan((phone.fov / 2) * Math.PI / 180);
+  assert.ok(phone.dist * t * (360 / 220) >= 3.2, 'au moins 6,4 unités de large sur téléphone');
+  assert.ok(wide.dist * t * (1280 / 244) >= 8.8 / 2, 'toute l\'île visible sur grand écran');
+  assert.ok(phone.follow > wide.follow && phone.follow <= 0.5 && wide.follow > 0, 'poursuite légère');
+  assert.ok(phone.height > 0 && wide.dist >= 4.6);
+});
+
+test('L1 niveau : description du chemin dans l\'aria-label, traduisible, vide sans mission', () => {
+  const LL = loadLS(['sources.js', 'app/level3d.js', 'app/scene.js', 'app/scene3d.js']).Scene3D.logic;
+  assert.equal(LL.levelLabel(0, 0), '');
+  assert.equal(LL.levelLabel(2, 5), 'Chemin : étape 2 sur 5');
+  assert.equal(LL.levelLabel(5, 5), 'Chemin : drapeau atteint, 5 étapes franchies');
+  assert.equal(LL.levelLabel(1, 1), 'Chemin : drapeau atteint, 1 étape franchie');
+  assert.equal(L.levelLabel(2, 5), '', 'sans level3d.js : rien, sans erreur');
+  const EN = loadLS(['i18n-en.js', 'i18n/en-scene.js']);
+  const tEn = (s) => { let o = s; for (const [re, rep] of EN.I18N_EN_PATTERNS) o = o.replace(re, rep); return o; };
+  assert.equal(tEn('Chemin : étape 2 sur 5'), 'Path: step 2 of 5');
+  assert.equal(tEn('Chemin : drapeau atteint, 5 étapes franchies'), 'Path: flag reached, 5 steps cleared');
+  assert.equal(tEn('Chemin : drapeau atteint, 1 étape franchie'), 'Path: flag reached, 1 step cleared');
+});
+
+test('L1 niveau : coffre du jour lu sans erreur dans APP.rewards, 3D seulement avec level3d.js', () => {
+  const S = LS.sceneLogic;
+  assert.equal(S.chestOf({}, null), null);
+  assert.equal(S.chestOf({}, { state() { throw new Error('boom'); } }), null);
+  assert.equal(S.chestOf({}, { state: () => ({}) }), null);
+  assert.equal(JSON.stringify(S.chestOf({}, { state: () => ({ chest: { ready: 1, opened: 0, day: 'x' } }) })), '{"ready":true,"opened":false}');
+  assert.equal(typeof S3.logic.levelCamera, 'function');
+  assert.equal(S3.supported(), false, 'sans THREE ni Level3D : repli 2D');
+});
