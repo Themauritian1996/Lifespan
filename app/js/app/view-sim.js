@@ -146,10 +146,27 @@
         <div class="ctl-list">${vars.map((v) => ctlHTML(v, simState.values[v.id], prof.values[v.id], { p: base, values: simState.values, excluded: exc, target: isOn(v.id) && typeof goalT[v.id] === 'number' ? goalT[v.id] : null })).join('')}</div></details>`;
     };
     view.innerHTML = `
-      <div class="page-head"><div><h1>Simulateur</h1><p class="sub">Change une variable et regarde l'effet sur ta vie. Le trait gris marque ta valeur actuelle, le point rouge ta cible.</p></div>
+      <div class="page-head"><div><h1>Simulateur</h1><p class="sub">Change une habitude et vois l'effet tout de suite.</p></div>
         <div class="row"><button class="btn sm" id="sim-reset" type="button">Revenir à mes valeurs</button></div></div>
-      <div class="sim-sticky" aria-live="polite"><div><div class="k">Âge attendu</div><div class="v" data-o="dle">±0,0</div></div><div><div class="k">En santé</div><div class="v" data-o="dhale">±0,0</div></div><div><div class="k">Âge de risque</div><div class="v" data-o="drisk">±0,0</div></div></div>
+      <div class="sim-sticky" aria-live="polite">
+        <div><div class="k">Âge attendu</div><div class="v" data-o="dle">±0,0</div></div>
+        <div><div class="k">En santé</div><div class="v" data-o="dhale">±0,0</div></div>
+        <div><div class="k">Âge de risque</div><div class="v" data-o="drisk">±0,0</div></div>
+        <div class="sim-sticky-act" data-sim-sticky-act hidden><span class="xs muted" data-o="nchg">0 changement</span><button class="btn primary sm" id="sim-goal-quick" type="button">Définir l'objectif</button></div>
+      </div>
       <div class="presets" role="group" aria-label="Scénarios rapides">${PRESETS.filter((pr) => !pr.when || pr.when(base)).map((pr) => `<button class="btn sm" type="button" data-preset-sim="${pr.id}">${esc(pr.label)}</button>`).join('')}</div>
+      <div class="tile sim-goal-card" id="sim-goal-card">
+        <div class="tile-head"><h2>En faire un objectif</h2><span class="chip accent" data-o="nchg">0 changement</span></div>
+        <div class="sim-goal-summary" data-sim-summary></div>
+        <div class="sim-goal-row">
+          <span class="label">Échéance</span>
+          <div class="seg" role="group" aria-label="Échéance" id="sim-deadline">${[3, 6, 12, 24].map((m) => `<button type="button" data-m="${m}" aria-pressed="${m === (simState.months || 6)}">${m} mois</button>`).join('')}</div>
+        </div>
+        <div class="sim-goal-acts">
+          <button class="btn primary" id="sim-goal" type="button">Définir comme objectif</button>
+          <button class="btn" id="sim-goal-sheet" type="button">Choisir mes cibles</button>
+        </div>
+      </div>
       <div class="sim-layout" style="margin-top:12px">
         <div id="sim-ctls">${LS.DOMAINS.map(domHTML).join('')}</div>
         <div class="sim-panel">
@@ -161,12 +178,6 @@
             ${[['le', 'Âge attendu', 'ans'], ['hale', 'En bonne santé', 'ans'], ['risk', 'Âge de risque', 'ans'], ['m10', 'Décès à 10 ans', ''], ['happy', 'Bonheur', '/100'], ['stress', 'Stress', '/100']].map(([k, l]) => `<div class="dcell"><span class="label">${l}</span><span class="v" data-v="${k}">—</span><span class="delta" data-d="${k}">—</span></div>`).join('')}
           </div>
           <div class="tile"><div class="legend"><span style="color:var(--muted)"><i class="dash"></i>Aujourd'hui</span><span style="color:var(--accent)"><i></i>Simulé</span></div><div class="chart" id="sim-surv"></div></div>
-          <div class="tile">
-            <div class="tile-head"><h2>En faire un objectif</h2><span class="chip accent" data-o="nchg">0 changement</span></div>
-            <div class="row"><div class="seg" role="group" aria-label="Échéance" id="sim-deadline">${[3, 6, 12, 24].map((m) => `<button type="button" data-m="${m}" aria-pressed="${m === (simState.months || 6)}">${m} mois</button>`).join('')}</div></div>
-            <button class="btn primary" id="sim-goal" type="button">Définir comme objectif</button>
-            <p class="xs muted">Les effets sur la santé arrivent progressivement : la projection dans « Temps » tient compte du délai de chaque habitude.</p>
-          </div>
         </div>
       </div>`;
 
@@ -190,8 +201,15 @@
       set('stress', f0(ev.stress * 10), sign(d.stress, 0), deltaClass(-d.stress));
       const o = (k, t) => $$(`[data-o="${k}"]`).forEach((el) => (el.textContent = t));
       o('dle', sign(d.le)); o('dhale', sign(d.hale)); o('drisk', sign(d.risk));
-      const n = VARS.filter((v) => isOn(v.id) && simState.values[v.id] !== prof.values[v.id]).length;
+      const changed = VARS.filter((v) => isOn(v.id) && simState.values[v.id] !== prof.values[v.id] && v.id !== 'quit_years');
+      const n = changed.length;
       o('nchg', n + ' changement' + (n > 1 ? 's' : ''));
+      const sumEl = $('[data-sim-summary]');
+      if (sumEl) {
+        sumEl.innerHTML = n ? changed.slice(0, 4).map((v) => `<span class="chip">${esc(v.short || v.label)} : ${esc(fmtVal(v, simState.values[v.id], q))}</span>`).join('') + (n > 4 ? `<span class="chip">+${n - 4}</span>` : '') : '';
+      }
+      const stAct = $('[data-sim-sticky-act]');
+      if (stAct) stAct.hidden = n === 0;
       if (avB) avB.set(avatarParams(q, ev));
       clearTimeout(survTimer);
       survTimer = setTimeout(() => {
@@ -259,14 +277,28 @@
     });
     $('#sim-reset').addEventListener('click', () => { simState.values = Object.assign({}, prof.values); viewSim(view, prof); });
     $('#sim-deadline').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b) return; simState.months = +b.dataset.m; $$('#sim-deadline button').forEach((x) => x.setAttribute('aria-pressed', x === b)); });
-    $('#sim-goal').addEventListener('click', () => {
+    const collectTargets = () => {
       const t = {};
       VARS.forEach((v) => { if (isOn(v.id) && simState.values[v.id] !== prof.values[v.id] && v.id !== 'quit_years') t[v.id] = simState.values[v.id]; });
-      if (!Object.keys(t).length) { toast('Change au moins une variable pour créer un objectif'); return; }
+      return t;
+    };
+    const saveSimGoal = () => {
+      const t = collectTargets();
+      if (!Object.keys(t).length) {
+        if (APP.openGoalSheet) { APP.openGoalSheet(prof, { months: simState.months || 6 }); return; }
+        toast('Change au moins une variable pour créer un objectif'); return;
+      }
       if (prof.goal) prof.goal = null;
       addGoalTargets(prof, t, simState.months || 6);
       invalidate();
       toast('Objectif enregistré · vois ta projection dans Temps');
+    };
+    $('#sim-goal').addEventListener('click', saveSimGoal);
+    const qGoal = $('#sim-goal-quick');
+    if (qGoal) qGoal.addEventListener('click', saveSimGoal);
+    const gSheet = $('#sim-goal-sheet');
+    if (gSheet) gSheet.addEventListener('click', () => {
+      if (APP.openGoalSheet) APP.openGoalSheet(prof, { targets: collectTargets(), months: simState.months || 6 });
     });
   }
 

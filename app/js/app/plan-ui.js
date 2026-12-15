@@ -628,7 +628,10 @@
           </div>
         </div>`;
       }
+      const sb = back.querySelector('.sheet-body');
+      if (sb && !focusSel) sb.scrollTop = 0;
       if (focusSel) {
+        if (sb && (focusSel === '[data-wiz-next]' || focusSel === '[data-wiz-start]' || focusSel.startsWith('[data-wiz-jump'))) sb.scrollTop = 0;
         const f = rootEl.querySelector(focusSel);
         if (f && typeof f.focus === 'function') f.focus({ preventScroll: true });
       }
@@ -827,7 +830,7 @@
         confirmStop = true;
         draw();
         const yes = box.querySelector('[data-det-stop-yes]');
-        if (yes) yes.focus({ preventScroll: true });
+        if (yes) { yes.scrollIntoView({ block: 'center', behavior: 'instant' }); yes.focus({ preventScroll: true }); }
         return;
       }
       if (d.detStopNo != null) {
