@@ -173,6 +173,7 @@
   const reduced = () => { try { return !!APP.reducedMotion(); } catch (e) { return true; } };
   const metaphor = () => { try { return (APP.universe() || {}).metaphor || 'classic'; } catch (e) { return 'classic'; } };
   const soundOn = () => { try { return !!(LS.Prefs && LS.Prefs.get().sound === 'on'); } catch (e) { return false; } };
+  const bodyZoom = () => { try { return parseFloat(getComputedStyle(document.body).zoom) || 1; } catch (e) { return 1; } };
 
   let canvas = null, ctx = null, parts = [], raf = 0, last = 0, colors = null;
   const readColors = () => {
@@ -195,8 +196,9 @@
     if (canvas) return true;
     try {
       canvas = document.createElement('canvas'); canvas.className = 'fx-canvas'; canvas.setAttribute('aria-hidden', 'true');
-      const dpr = Math.min(2, window.devicePixelRatio || 1), w = window.innerWidth, h = window.innerHeight;
+      const dpr = Math.min(2, window.devicePixelRatio || 1), w = window.innerWidth, h = window.innerHeight, z = bodyZoom();
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      canvas.style.width = (w / z) + 'px'; canvas.style.height = (h / z) + 'px';
       ctx = canvas.getContext('2d'); if (!ctx) { canvas = null; return false; }
       ctx.scale(dpr, dpr); document.body.appendChild(canvas); return true;
     } catch (e) { canvas = ctx = null; return false; }
@@ -381,13 +383,13 @@
 
   function popXpText(x, y, label) {
     if (reduced()) return;
-    const vw = window.innerWidth || 360;
+    const vw = window.innerWidth || 360, z = bodyZoom();
     const d = document.createElement('div');
     d.className = 'fx-float fx-xp-pop';
     d.setAttribute('aria-hidden', 'true');
     d.textContent = label;
-    d.style.left = clamp(x, 52, vw - 52) + 'px';
-    d.style.top = Math.max(24, y - 16) + 'px';
+    d.style.left = (clamp(x, 52, vw - 52) / z) + 'px';
+    d.style.top = (Math.max(24, y - 16) / z) + 'px';
     document.body.appendChild(d);
     const cleanup = () => { if (d.parentNode) d.parentNode.removeChild(d); };
     if (d.animate) {
@@ -405,13 +407,14 @@
 
   function flyXpArc(fromPt, xpAmount) {
     if (reduced()) return;
-    const target = findXpTarget(fromPt);
+    const target = findXpTarget(fromPt), z = bodyZoom();
+    const fromZ = { x: fromPt.x / z, y: fromPt.y / z }, toZ = { x: target.x / z, y: target.y / z };
     const label = '+' + xpAmount + ' ' + APP.word('xp', 'XP');
     const orb = document.createElement('div');
     orb.className = 'fx-xp-orb';
     orb.setAttribute('aria-hidden', 'true');
-    orb.style.left = fromPt.x + 'px';
-    orb.style.top = fromPt.y + 'px';
+    orb.style.left = fromZ.x + 'px';
+    orb.style.top = fromZ.y + 'px';
     document.body.appendChild(orb);
 
     let popped = false;
@@ -432,7 +435,7 @@
     };
 
     if (orb.animate) {
-      const frames = xpArcFrames(fromPt, target, 68, 8);
+      const frames = xpArcFrames(fromZ, toZ, 68 / z, 8);
       const a = orb.animate(frames, { duration: 360, easing: 'cubic-bezier(.22, .88, .34, 1)', fill: 'forwards' });
       a.onfinish = arrive;
       a.oncancel = () => { if (orb.parentNode) orb.parentNode.removeChild(orb); };
@@ -550,11 +553,11 @@
     }
     if (!pt) pt = { x: (window.innerWidth || 360) / 2, y: (window.innerHeight || 640) * 0.42 };
 
-    const flash = document.createElement('div');
+    const flash = document.createElement('div'), z = bodyZoom();
     flash.className = 'fx-chest-burst';
     flash.setAttribute('aria-hidden', 'true');
-    flash.style.left = pt.x + 'px';
-    flash.style.top = pt.y + 'px';
+    flash.style.left = (pt.x / z) + 'px';
+    flash.style.top = (pt.y / z) + 'px';
     flash.innerHTML = '<i class="fx-chest-ring"></i><i class="fx-chest-rays"></i>';
     document.body.appendChild(flash);
     const rmFlash = () => { if (flash.parentNode) flash.parentNode.removeChild(flash); };
