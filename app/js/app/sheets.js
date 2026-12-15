@@ -75,7 +75,7 @@
     if (kind === 'profiles') return sheetProfiles(ds);
     if (kind === 'edit') return sheetEdit(ds && ds.new ? null : active());
   }
-  const SET_TABS = [['profiles', 'Profils'], ['account', 'Compte'], ['prefs', 'Préférences'], ['univ', 'Univers'], ['rem', 'Rappels'], ['ia', 'IA'], ['data', 'Données']];
+  const SET_TABS = [['profiles', 'Profils'], ['account', 'Compte'], ['prefs', 'Préférences'], ['univ', 'Univers'], ['rem', 'Rappels'], ['ia', 'IA'], ['sante', 'Santé'], ['data', 'Données']];
   let setTab = 'profiles';
   function sheetProfiles(ds) {
     if (ds && ds.tab) setTab = ds.tab === 'sec' ? 'data' : ds.tab;
@@ -134,6 +134,8 @@
       <div class="stack small muted"><span class="label">À propos</span><span>Lifespan 3.0 · outil d'éducation à la santé, pas un dispositif médical.</span><span>Code source ouvert : <a href="https://github.com/Themauritian1996/Lifespan" target="_blank" rel="noopener">github.com/Themauritian1996/Lifespan</a></span></div>`;
     } else if (setTab === 'univ') {
       body = '<div data-univ-panel></div>'; // rempli par APP.universePanel (univers.js, T6)
+    } else if (setTab === 'sante') {
+      body = '<div data-health-panel></div><hr class="hr" style="margin:18px 0"><div data-report-panel></div>'; // health.js (N1) et report.js (S1)
     } else if (setTab === 'ia') {
       body = '<div data-ai-panel></div>'; // rempli par APP.aiPanel (ai-ui.js)
     } else if (setTab === 'rem') {
@@ -160,6 +162,10 @@
     const again = () => { const y = back.querySelector('.sheet').scrollTop; sheetProfiles(); const sh = $('#sheet .sheet'); if (sh) sh.scrollTop = y; };
     const up = back.querySelector('[data-univ-panel]');
     if (up && APP.universePanel) APP.universePanel(up, again);
+    const hp = back.querySelector('[data-health-panel]');
+    if (hp) { try { if (APP.healthPanel) APP.healthPanel(hp, active()); else hp.innerHTML = '<p class="muted small">Module santé indisponible.</p>'; } catch (e) { console.error('health', e); } }
+    const rp = back.querySelector('[data-report-panel]');
+    if (rp && APP.reportButton) { try { APP.reportButton(rp, active()); } catch (e) { console.error('report', e); } }
     const aip = back.querySelector('[data-ai-panel]');
     if (aip) { if (APP.aiPanel) APP.aiPanel(aip, again); else aip.innerHTML = '<p class="muted small">Module IA indisponible.</p>'; }
     const codeForm = (mode) => {

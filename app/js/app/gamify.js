@@ -231,7 +231,7 @@
       let perm = await ln.checkPermissions();
       if (perm.display !== 'granted' && ask) perm = await ln.requestPermissions();
       const pend = await ln.getPending();
-      if (pend.notifications && pend.notifications.length) await ln.cancel({ notifications: pend.notifications.map((n) => ({ id: n.id })) });
+      if (pend.notifications && pend.notifications.length) { const mine = pend.notifications.filter((n) => !(n.id >= 9000 && n.id < 9100)); if (mine.length) await ln.cancel({ notifications: mine.map((n) => ({ id: n.id })) }); } // 9000–9099 : rappels intelligents (health.js)
       if (perm.display !== 'granted') return;
       const items = reminderItems();
       if (items.length) await ln.schedule({ notifications: items.map((it) => {
