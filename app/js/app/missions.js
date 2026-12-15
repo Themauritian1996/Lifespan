@@ -82,6 +82,26 @@
   };
   const valOk = (x) => num(x) != null || (typeof x === 'string' && x.length < 40);
 
+  // Plan guidé (LS.Plan, plan.js) : ses missions 'p:' + varId remplacent les propositions 'g:' de la même variable
+  function planIn(prof) {
+    if (!LS.Plan || !prof || typeof prof !== 'object' || !prof.game || typeof prof.game !== 'object') return null;
+    try { return LS.Plan.planOf(prof); } catch (e) { return null; }
+  }
+  function planVars(prof) {
+    const p = planIn(prof);
+    return new Set(p ? Object.keys(p.steps) : []);
+  }
+  function planToday(prof, d) {
+    const p = planIn(prof);
+    if (!p) return [];
+    let ms = [];
+    try { ms = LS.Plan.today(p, prof, d) || []; } catch (e) { ms = []; }
+    return ms.filter((m) => m && typeof m.id === 'string' && /^p:[a-z][a-z0-9_]{0,29}$/.test(m.id) && typeof m.title === 'string').map((m) => {
+      const xp = clamp(Math.round(num(m.xp) || XP_DEF), XP_MIN, XP_MAX);
+      return { id: m.id, title: m.title.slice(0, MAX_TITLE), varId: m.varId || null, amount: num(m.amount), unit: typeof m.unit === 'string' ? m.unit : null, days: Array.isArray(m.days) ? m.days.slice() : ALL.slice(), xp, from: 'plan', mini: typeof m.mini === 'string' ? m.mini : null, focus: !!m.focus };
+    });
+  }
+
   // Propositions de l'app : objectifs fixés d'abord, puis les meilleurs leviers (jusqu'à 6). opts.all : inclut acceptées et masquées.
   function propose(prof, lev, now, opts) {
     const out = [];
@@ -91,7 +111,7 @@
     const targets = goal && goal.targets && typeof goal.targets === 'object' ? goal.targets : {};
     const excluded = Array.isArray(prof.excluded) ? prof.excluded.filter((x) => typeof x === 'string') : [];
     const ms = read(prof), taken = new Set(ms.custom.map((m) => m.id)), hidden = new Set(ms.hidden);
-    const seen = new Set();
+    const seen = planVars(prof);
     const push = (id, cur, tgt, ramp, src) => {
       if (seen.has(id) || !validVar(id) || !own(T, id) || excluded.includes(id) || !valOk(tgt)) return;
       seen.add(id);
@@ -209,17 +229,18 @@
     const ms = read(prof), day = dow(d);
     const excluded = prof && Array.isArray(prof.excluded) ? prof.excluded.filter((x) => typeof x === 'string') : [];
     let fresh = null;
-    return ms.custom.filter((m) => !((m.varId && excluded.includes(m.varId)) || (m.id.startsWith('g:') && excluded.includes(m.id.slice(2))))).map((m) => {
+    const plan = planToday(prof, d), pv = planVars(prof);
+    return ms.custom.filter((m) => !((m.varId && excluded.includes(m.varId)) || (m.id.startsWith('g:') && excluded.includes(m.id.slice(2))) || (m.id.startsWith('g:') && pv.has(m.id.slice(2))))).map((m) => {
       if (m.auto && m.varId) {
         if (!fresh) { fresh = {}; propose(prof, lev, d, { all: true }).forEach((p) => { fresh[p.id] = p; }); }
         const p = fresh[m.id];
         if (p) m = Object.assign({}, m, { title: p.title, amount: p.amount, unit: p.unit, days: p.days });
       }
       return m;
-    }).filter((m) => m.days.includes(day)).map((m) => Object.assign({}, m, { key: 'm:' + m.id, label: labelOf(m) }));
+    }).filter((m) => m.days.includes(day)).concat(plan).map((m) => Object.assign({}, m, { key: 'm:' + m.id, label: labelOf(m) }));
   }
 
-  LS.missionsLogic = { propose, validate, read, store, add, remove, hide, unhideAll, list, today, labelOf, rampOf, spread, dow, TEMPLATES: T, XP_MIN, XP_MAX, MAX_TITLE };
+  LS.missionsLogic = { planToday, propose, validate, read, store, add, remove, hide, unhideAll, list, today, labelOf, rampOf, spread, dow, TEMPLATES: T, XP_MIN, XP_MAX, MAX_TITLE };
 
   if (!APP.slot) return; // contexte de test sans interface
 
