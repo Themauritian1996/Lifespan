@@ -11,8 +11,20 @@
   /* ---------- Gamification ---------- */
   const levelOf = (xp) => Math.floor(Math.sqrt(xp / 60)) + 1;
   const xpFor = (lvl) => 60 * Math.pow(lvl - 1, 2);
-  function streak(prof) {
-    let n = 0; const d = new Date();
+  function streak(prof, now) {
+    if (LS.Rewards) {
+      const d = now || todayKey();
+      if (prof && prof.game && prof.game.wallet && prof.game.wallet.freezes > 0) {
+        const fr = LS.Rewards.applyAutoFreezes(prof, d);
+        if (fr.applied.length) {
+          toast('Gel de série utilisé · ta série continue !');
+          if (APP.emit) APP.emit('rewards', { prof, kind: 'freeze', days: fr.applied });
+        }
+      }
+      return LS.Rewards.streak(prof, d);
+    }
+    if (!prof || !prof.checkins) return 0;
+    let n = 0; const d = now ? new Date(now) : new Date();
     if (!prof.checkins[todayKey(d)]) d.setDate(d.getDate() - 1);
     while (prof.checkins[todayKey(d)]) { n++; d.setDate(d.getDate() - 1); }
     return n;
@@ -56,7 +68,8 @@
     { id: 'reminder', name: 'Rappel activé', glyph: 'bell' },
     { id: 'secure', name: 'Coffre protégé', glyph: 'shield' },
     { id: 'backup', name: 'Données sauvegardées', glyph: 'save' },
-    { id: 'scientist', name: 'Curiosité scientifique', glyph: 'flask' }
+    { id: 'scientist', name: 'Curiosité scientifique', glyph: 'flask' },
+    { id: 'boss_slayer', name: 'Boss vaincu', glyph: 'trophy' }
   ];
   const GLYPHS = {
     person: ['0011100', '0011100', '0001000', '0111110', '0011100', '0010100', '0110110'],
@@ -78,7 +91,8 @@
     calendar: ['1111111', '1000001', '1111111', '1010101', '1000001', '1010101', '1111111'],
     bell: ['0001000', '0011100', '0111110', '0111110', '0111110', '1111111', '0001000'],
     shield: ['1111111', '1000001', '1001001', '1011101', '0101010', '0010100', '0001000'],
-    save: ['1111110', '1000011', '1111111', '1000001', '1011101', '1011101', '1111111']
+    save: ['1111110', '1000011', '1111111', '1000001', '1011101', '1011101', '1111111'],
+    trophy: ['1111111', '1011101', '1011101', '0111110', '0011100', '0011100', '0111110']
   };
   function glyphSvg(name, on) {
     const g = GLYPHS[name] || GLYPHS.check; let s = '<svg viewBox="0 0 70 70" aria-hidden="true">';
@@ -303,11 +317,151 @@
     tg: ['Moins de sucres rapides aujourd\'hui', 'Marche 10 min après le dîner'],
     _: ['Bois 1,5 L d\'eau', 'Marche 20 min dehors', '10 min dans la nature']
   };
-  function dailyQuests(prof, lev) {
-    const day = Math.floor(Date.now() / 864e5);
-    const ids = lev.list.map((l) => l.id).filter((id) => QUESTS[id]).slice(0, 3);
+  function dailyQuests(prof, lev, now) {
+    if (LS.Rewards) return LS.Rewards.dailyQuests(prof, now || todayKey(), { lev, QUESTS }).list;
+    const day = Math.floor((now ? new Date(now).getTime() : Date.now()) / 864e5);
+    const ids = ((lev && lev.list) || []).map((l) => l.id).filter((id) => QUESTS[id]).slice(0, 3);
     while (ids.length < 3) ids.push('_');
     return ids.map((id, i) => { const arr = QUESTS[id]; const text = arr[(day + i) % arr.length]; return { id: id + ':' + ((day + i) % arr.length) + ':' + i, lever: id, text }; });
+  }
+
+  /* ---------- Récompenses (G1 : pièces, boutique, gels, coffre, boss, rattrapage, compagnon) ---------- */
+  const emitRewards = (data) => { if (APP.emit) APP.emit('rewards', data); };
+  function rewardOpts(prof) {
+    let lev = null, universe = null;
+    try { if (APP.ctxFor && prof) lev = APP.ctxFor(prof).lev; } catch (e) { lev = null; }
+    try { if (APP.universe) universe = APP.universe(); } catch (e) { universe = null; }
+    return { lev, universe, QUESTS };
+  }
+  function settleRewards(prof, res) {
+    if (!res) return;
+    if (res.frozenDays && res.frozenDays.length) {
+      toast('Gel de série utilisé · ta série continue !');
+      emitRewards({ prof, kind: 'freeze', days: res.frozenDays });
+    }
+    if (res.boss && res.boss.defeatedNow && res.boss.reward) {
+      const r = res.boss.reward;
+      if (r.xp) addXP(prof, r.xp, 'Boss vaincu');
+      award(prof, 'boss_slayer');
+      toast('Boss de la semaine vaincu · +' + r.coins + ' pièces');
+      emitRewards({ prof, kind: 'boss', week: res.boss.boss.week, reward: r });
+    }
+    if (res.recovery && res.recovery.completedNow && res.recovery.reward) {
+      const r = res.recovery.reward;
+      if (r.xp) addXP(prof, r.xp, 'Ne jamais manquer 2 fois');
+      toast('Rattrapage réussi · +' + r.coins + ' pièces');
+      emitRewards({ prof, kind: 'recovery', day: res.recovery.day, reward: r });
+    }
+    if (res.perfectWeek && res.perfectWeek.completedNow && res.perfectWeek.reward) {
+      const r = res.perfectWeek.reward;
+      if (r.xp) addXP(prof, r.xp, 'Semaine parfaite');
+      award(prof, 'perfect_week');
+      toast('Semaine parfaite · +' + r.coins + ' pièces');
+      emitRewards({ prof, kind: 'perfect-week', week: res.perfectWeek.week, reward: r });
+    }
+  }
+  function reconcileCustomQuestCoins(prof, now) {
+    if (!LS.Rewards || !prof || !prof.game || !prof.game.wallet || !prof.game.wallet.coinLog) return;
+    const d = now || todayKey(), k = typeof d === 'string' ? d : todayKey(d), rec = prof.game.wallet.coinLog[k];
+    if (!rec || typeof rec !== 'object') return;
+    let changed = false;
+    Object.keys(rec).forEach((key) => {
+      if (!key.startsWith('q:')) return;
+      const qid = key.slice(2), q = (prof.quests || []).find((x) => x.id === qid);
+      if (!q || !qDone(q, d)) {
+        const back = LS.Rewards.actionCoin(prof, k, key, 0, false);
+        if (back) changed = true;
+      }
+    });
+    if (changed) {
+      settleRewards(prof, LS.Rewards.sync(prof, d, rewardOpts(prof)));
+      emitRewards({ prof, kind: 'revert' });
+    }
+  }
+  const rewards = LS.Rewards ? {
+    state(prof, now) {
+      const d = now || todayKey();
+      if (prof && prof.game && prof.game.wallet && prof.game.wallet.freezes > 0) {
+        const fr = LS.Rewards.applyAutoFreezes(prof, d);
+        if (fr.applied.length) {
+          toast('Gel de série utilisé · ta série continue !');
+          emitRewards({ prof, kind: 'freeze', days: fr.applied });
+        }
+      }
+      return LS.Rewards.state(prof, d, Object.assign({ autoFreeze: false }, rewardOpts(prof)));
+    },
+    sync(prof, now) {
+      const res = LS.Rewards.sync(prof, now || todayKey(), rewardOpts(prof));
+      settleRewards(prof, res);
+      return res;
+    },
+    action(prof, day, key, xp, checking) {
+      const k = day || todayKey();
+      const amt = checking ? LS.Rewards.coinsForXp(xp) : 0;
+      const delta = LS.Rewards.actionCoin(prof, k, key, amt, !!checking);
+      const res = LS.Rewards.sync(prof, k, rewardOpts(prof));
+      settleRewards(prof, res);
+      emitRewards({ prof, kind: checking ? 'earn' : 'revert', key, coins: delta });
+      return { coins: delta, sync: res };
+    },
+    buy(prof, id) {
+      const res = LS.Rewards.buy(prof, id);
+      if (res.ok) {
+        if (store && store.save) store.save();
+        toast('Objet obtenu · ' + res.item.name);
+        emitRewards({ prof, kind: 'buy', item: res.item });
+      }
+      return res;
+    },
+    equip(prof, id, slot) {
+      const res = id == null && slot ? LS.Rewards.unequip(prof, slot) : LS.Rewards.equip(prof, id);
+      if (res.ok) {
+        if (store && store.save) store.save();
+        emitRewards({ prof, kind: 'equip', item: res.item || null, slot: res.slot });
+      }
+      return res;
+    },
+    openChest(prof, day) {
+      const d = day || todayKey();
+      const res = LS.Rewards.openChest(prof, d, rewardOpts(prof));
+      if (res.ok) {
+        if (res.reward.xp > 0) addXP(prof, res.reward.xp, 'Coffre du jour');
+        if (store && store.save) store.save();
+        toast('Coffre ouvert · +' + res.reward.coins + ' pièces' + (res.reward.freeze ? ' · +1 gel de série' : ''));
+        emitRewards({ prof, kind: 'chest', day: res.day, reward: res.reward });
+      }
+      return res;
+    },
+    useFreeze(prof, day) {
+      const res = LS.Rewards.useFreeze(prof, day);
+      if (res.ok) {
+        if (store && store.save) store.save();
+        toast('Gel de série appliqué');
+        emitRewards({ prof, kind: 'freeze', day: res.day });
+      }
+      return res;
+    }
+  } : null;
+
+  if (APP.on && rewards) {
+    APP.on('checkin', ({ prof, day }) => {
+      if (!prof) return;
+      const k = day || todayKey();
+      const delta = LS.Rewards.actionCoin(prof, k, 'checkin', LS.Rewards.CHECKIN_COINS, true);
+      const res = LS.Rewards.sync(prof, k, rewardOpts(prof));
+      settleRewards(prof, res);
+      if (delta > 0) emitRewards({ prof, kind: 'earn', key: 'checkin', coins: delta });
+    });
+    APP.on('quest-done', ({ prof, quest }) => {
+      if (!prof || !quest || !quest.id || quest.daily || quest.mission) return;
+      const k = todayKey(), key = 'q:' + quest.id;
+      const rec = prof.game && prof.game.wallet && prof.game.wallet.coinLog && prof.game.wallet.coinLog[k];
+      if (rec && rec[key] && rec[key].a) return; // déjà traitée par habits.js
+      rewards.action(prof, k, key, quest.xp || 15, true);
+    });
+    APP.on('xp', ({ prof, n }) => {
+      if (prof && n < 0) reconcileCustomQuestCoins(prof);
+    });
   }
 
   function checkBadges(prof) {
@@ -332,5 +486,5 @@
     if (levelOf(prof.xp) >= 10) award(prof, 'level_10');
   }
 
-  Object.assign(APP, { levelOf, xpFor, streak, TITLES, titleOf, rankIdx, rankName, rankInfo, totalDone, maxQStreak, BADGES, GLYPHS, glyphSvg, award, addXP, burst, DOW, DOW_LONG, dowOf, qTarget, qCount, qDone, qEverDone, weekStart, qWeekDone, qScheduled, qDue, qStreak, freqText, perfectDay, perfectStreak, QTPL, capCore, isNative, nativeLN, reminderItems, syncReminders, checkWebReminders, icsText, downloadFile, QUESTS, dailyQuests, checkBadges });
+  Object.assign(APP, { levelOf, xpFor, streak, TITLES, titleOf, rankIdx, rankName, rankInfo, totalDone, maxQStreak, BADGES, GLYPHS, glyphSvg, award, addXP, burst, DOW, DOW_LONG, dowOf, qTarget, qCount, qDone, qEverDone, weekStart, qWeekDone, qScheduled, qDue, qStreak, freqText, perfectDay, perfectStreak, QTPL, capCore, isNative, nativeLN, reminderItems, syncReminders, checkWebReminders, icsText, downloadFile, QUESTS, dailyQuests, checkBadges, rewards });
 })();
