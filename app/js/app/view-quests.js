@@ -134,6 +134,7 @@
             <div class="actions"><a class="btn" href="#sim">Ajuster dans le simulateur</a><button class="btn danger" type="button" id="goal-del">Supprimer l'objectif</button></div><div id="goal-confirm"></div>`
             : `<p class="small muted">Pas encore d'objectif. Ouvre le simulateur, change une ou plusieurs habitudes, puis « Définir comme objectif ».</p><a class="btn primary" href="#sim">Ouvrir le simulateur</a>`}
         </div>
+        <div class="tile span-2 c6 w12" data-challenges-panel></div>
       </div>
       <div class="section-title"><h2>Badges</h2><span class="label">${Object.keys(prof.badges).filter((k) => BADGES.some((b) => b.id === k)).length} / ${BADGES.length}</span></div>
       <div class="badges">${BADGES.map(badgeCard).join('')}</div>`;
@@ -186,6 +187,8 @@
       if (q) APP.toggleDaily(prof, q, b);
       rerender();
     }));
+    const cp = $('[data-challenges-panel]');
+    if (cp) { try { if (APP.challengesPanel) APP.challengesPanel(cp, prof); else cp.remove(); } catch (e) { console.error('challenges', e); } }
     const del = $('#goal-del');
     if (del) del.addEventListener('click', () => {
       $('#goal-confirm').innerHTML = `<div class="confirm">Supprimer l'objectif et sa projection ? <button class="btn sm danger" type="button" id="goal-del-yes">Supprimer</button><button class="btn sm" type="button" id="goal-del-no">Annuler</button></div>`;

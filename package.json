@@ -17,6 +17,8 @@
     "@capacitor/core": "^7.0.0",
     "@capacitor/local-notifications": "^7.0.0",
     "@capacitor/preferences": "^7.0.0",
-    "@kiwi-health/capacitor-health-connect": "0.0.43"
+    "@kiwi-health/capacitor-health-connect": "0.0.43",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/share": "^7.0.0"
   }
 }
