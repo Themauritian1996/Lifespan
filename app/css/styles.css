@@ -318,7 +318,9 @@ main#view { padding-inline: 16px; padding-block: 16px calc(var(--tabbar) + 28px 
 .data-table { width: 100%; border-collapse: collapse; font-size: var(--fs-2); font-variant-numeric: tabular-nums; }
 .data-table th, .data-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
 .data-table th { font-family: var(--f-mono); font-size: var(--fs-1); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
-.scroll-x { overflow-x: auto; }
+/* Tableaux larges : le défilement reste dans le bloc, jamais dans la page (Temps, 1280 px, sombre) */
+.scroll-x { overflow-x: auto; max-width: 100%; min-width: 0; }
+main, details { min-width: 0; max-width: 100%; }
 
 /* ---------- Simulateur ---------- */
 .sim-layout { display: grid; gap: var(--s-4); }

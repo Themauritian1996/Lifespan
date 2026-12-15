@@ -226,7 +226,7 @@ test('weekStats : taux de réussite à partir des coches m:p:…', () => {
   }
   const full = P.weekStats(prof, prof.game.plan, wk);
   assert.equal(full.done, full.total); assert.equal(full.rate, 1);
-  prof.game.days['2026-06-08'] = [];
+  prof.game.days['2026-06-11'] = []; // jeudi : le plan (créé le mercredi) existe déjà
   const part = P.weekStats(prof, prof.game.plan, wk);
   assert.ok(part.rate < 1 && part.rate > 0.5);
   assert.deepEqual(J(P.weekStats(prof, prof.game.plan, 'n\'importe quoi')), { done: 0, total: 0, rate: 0 });

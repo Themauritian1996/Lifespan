@@ -165,7 +165,9 @@
       const fd = new FormData(e.target), rec = {};
       ['steps', 'active', 'sleep', 'drinks', 'cigs', 'stress', 'mood'].forEach((k) => { const v = fd.get(k); rec[k] = v === null || v === '' ? null : parseFloat(String(v).replace(',', '.')); });
       if (rec.cigs == null && !smoker) rec.cigs = 0;
-      const first = !prof.checkins[tk];
+      const prev = prof.checkins[tk];
+      // un check-in rempli uniquement par Health Connect ne compte pas comme un premier check-in manuel
+      const first = !prev || (Array.isArray(prev.auto) && prev.auto.length > 0 && !Object.keys(prev).some((f) => f !== 'auto' && f !== 'quests' && prev[f] != null && prev[f] !== '' && !prev.auto.includes(f)) && !(prev.quests || []).length);
       rec.quests = (prof.checkins[tk] && prof.checkins[tk].quests) || [];
       prof.checkins[tk] = rec;
       APP.emit('checkin', { prof, day: tk });

@@ -109,6 +109,8 @@
     'Garder le même rythme': 'Keep the same pace',
     'Ralentir un peu': 'Slow down a bit',
     'Refaire cette semaine': 'Repeat this week',
+    'Objectifs adoucis suite à ton dernier bilan.': 'Targets eased after your last review.',
+    'Semaine refaite : tes repères reviennent au palier précédent.': 'Week repeated: your targets go back to the previous step.',
     'Tes objectifs de la semaine prochaine montent d\'un petit cran, sans jamais dépasser les seuils sûrs.': 'Next week\'s targets step up slightly, while staying strictly within safe limits.',
     'La progression prévue continue telle quelle : régularité avant tout.': 'Your planned progression continues as is: consistency comes first.',
     'Les paliers suivants sont adoucis pour rester confortables et réalistes.': 'Upcoming steps are softened so they remain comfortable and realistic.',

@@ -256,7 +256,17 @@
         <pre class="ai-pre" data-notr tabindex="0" aria-label="Données envoyées">${esc(JSON.stringify(data, null, 2))}</pre>
         <div class="ai-acts"><button type="button" class="btn sm primary" data-ok>J'accepte et j'envoie</button><button type="button" class="btn sm" data-no>Annuler</button></div></div>`;
       const done = (v) => { document.removeEventListener('keydown', onKey, true); box.remove(); if (prev && prev.focus) { try { prev.focus(); } catch (e) { /* rien */ } } resolve(v); };
-      const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); done(false); } };
+      const onKey = (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); done(false); return; }
+        if (e.key !== 'Tab') return;
+        // piège du focus : Tab / Maj+Tab restent dans la fenêtre
+        const f = Array.from(box.querySelectorAll('button,[tabindex="0"],[tabindex="-1"]')).filter((n) => !n.disabled);
+        if (!f.length) return;
+        const first = f[0], last = f[f.length - 1], cur = document.activeElement;
+        if (!box.contains(cur)) { e.preventDefault(); first.focus(); }
+        else if (e.shiftKey && cur === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
+      };
       box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.hasAttribute('data-ok')) done(true); else if ((b && b.hasAttribute('data-no')) || e.target === box) done(false); });
       document.addEventListener('keydown', onKey, true);
       document.body.appendChild(box);
