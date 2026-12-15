@@ -70,6 +70,12 @@
     'Le fournisseur met trop de temps à répondre. Réessaie.': 'The provider is taking too long to answer. Try again.',
     'Demande annulée.': 'Request cancelled.',
     'Aucune clé enregistrée. Ajoute ta clé dans Réglages → IA.': 'No key saved. Add your key in Settings → AI.',
-    "L'IA n'a pas renvoyé de missions valables. Réessaie.": 'The AI did not return valid missions. Try again.'
+    "L'IA n'a pas renvoyé de missions valables. Réessaie.": 'The AI did not return valid missions. Try again.',
+    // Plan guidé avec l'IA
+    "L'IA n'a pas renvoyé de réponse valable pour le plan. Réessaie.": 'The AI did not return a valid answer for the plan. Try again.',
+    "L'IA est désactivée. Active-la dans Réglages → IA.": 'The AI is off. Turn it on in Settings → AI.',
+    "Une demande à l'IA est déjà en cours. Patiente un instant.": 'An AI request is already in progress. Please wait a moment.',
+    "Envoi annulé : rien n'a été envoyé.": 'Sending cancelled: nothing was sent.',
+    "Il n'y a pas encore de plan à envoyer.": 'There is no plan to send yet.'
   });
 })(window);
