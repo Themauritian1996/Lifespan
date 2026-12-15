@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/lw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:padding="12dp"
+    android:background="@drawable/lifespan_widget_bg">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="Lifespan" android:textColor="#B8B8C2" android:textSize="12sp" />
+    <TextView android:id="@+id/lw_streak" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="0" android:textColor="#F5F5F7" android:textSize="28sp" android:textStyle="bold" />
+    <TextView android:id="@+id/lw_streak_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="jours de série" android:textColor="#D0D0D8" android:textSize="12sp" />
+    <TextView android:id="@+id/lw_missions" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:text="0 / 0 missions" android:textColor="#F5F5F7" android:textSize="14sp" />
+    <TextView android:id="@+id/lw_freezes" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="0 gels" android:textColor="#9FD8FF" android:textSize="13sp" />
+</LinearLayout>

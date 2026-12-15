@@ -3,7 +3,7 @@ name: Application Android
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'capacitor.config.json', 'package.json', '.github/workflows/android.yml']
+    paths: ['app/**', 'android-extra/**', 'capacitor.config.json', 'package.json', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -31,6 +31,8 @@ jobs:
           cp assets/icon-only.png assets/icon-foreground.png
           npx --yes sharp-cli -i app/assets/icon-maskable.svg -o assets/icon-background.png resize 1024 1024
           npx --yes @capacitor/assets generate --android --iconBackgroundColor '#0a0a0b' --splashBackgroundColor '#0a0a0b'
+      - name: Widget, Health Connect et MainActivity (android-extra)
+        run: node android-extra/patch-android.mjs
       - name: Autoriser les notifications et alarmes
         run: |
           M=android/app/src/main/AndroidManifest.xml
@@ -56,6 +58,7 @@ jobs:
           name: Lifespan-android
           path: Lifespan.apk
       - name: Publier dans Releases
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

@@ -1,1 +1,12 @@
 /* Lifespan — rapport, défis, santé (N1/S1). Contrat : docs/CONTRATS-GAMIFICATION-PLAN.md */
+
+/* ---- N1 : carte « Santé et rappels » (app/js/app/health.js) ---- */
+.hl-card { display: flex; flex-direction: column; gap: 14px; }
+.hl-title { margin: 0; font-size: 17px; font-weight: 600; color: var(--text); }
+.hl-sec { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.hl-h { margin: 0; font-size: 15px; font-weight: 600; color: var(--text); }
+.hl-sec p { margin: 0; overflow-wrap: anywhere; }
+.hl-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.hl-acts .btn { min-height: 44px; min-width: 44px; }
+.hl-msg:empty { display: none; }
+/* ---- fin N1 ---- */

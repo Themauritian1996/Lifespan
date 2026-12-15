@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifespan_widget_label">Lifespan : ma série</string>
+    <string name="lifespan_widget_desc">Ta série, tes missions du jour et tes gels de série.</string>
+</resources>
