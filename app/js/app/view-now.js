@@ -51,6 +51,9 @@
         <div class="actions"><button class="btn" data-open="edit" type="button">Modifier mes valeurs</button><a class="btn primary" href="#sim">${icon('sim')} Simuler un changement</a></div>
       </div>
       <div data-slot="scene"></div>
+      <div data-slot="plan-review"></div>
+      <div data-slot="plan-card"></div>
+      <div data-slot="rewards-bar"></div>
       <div data-slot="habits-today"></div>
       <div data-slot="ai-coach"></div>
       <div class="grid">
