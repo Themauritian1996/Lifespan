@@ -885,3 +885,6 @@
   .plan-moods { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .plan-moods > .plan-mood-btn, .plan-moods > .plan-mood-btn:nth-child(4):nth-last-child(2), .plan-moods > .plan-mood-btn:nth-child(5):last-child { grid-column: auto; }
 }
+
+/* Coordinateur : sur téléphone, « Étape n sur 5 » et la barre suffisent */
+@media (max-width: 560px) { .plan-step-pills { display: none; } }

@@ -124,7 +124,7 @@
         </form>
         <div class="tile span-2 c6 w5">
           <div class="tile-head"><h2>${esc(APP.word('challenge', 'Défi') === 'Défi' ? 'Défis' : APP.word('challenge', 'Défi'))} du jour</h2><span class="label">+15 XP · tirés de tes leviers</span></div>
-          <div>${qs.map((q) => `<div class="quest"><button class="chk" type="button" data-quest="${esc(q.id)}" aria-pressed="${leverDone(q)}" aria-label="Marquer comme fait">${leverDone(q) ? icon('check') : ''}</button><div><div>${esc(q.text)}</div><div class="xs muted">Levier : ${esc(q.lever === '_' ? 'bien-être général' : VAR[q.lever].short)} · <button class="btn ghost sm" type="button" data-qadopt="${esc(q.text)}" data-dom="${q.lever === '_' ? 'mind' : VAR[q.lever].dom}">Garder chaque jour</button></div></div><span class="xp">+15</span></div>`).join('')}</div>
+          <div>${qs.map((q) => `<div class="quest"><button class="chk" type="button" data-quest="${esc(q.id)}" aria-pressed="${leverDone(q)}" aria-label="Marquer comme fait">${leverDone(q) ? icon('check') : ''}</button><div><div>${esc(q.text)}</div><div class="xs muted">Levier : ${esc(q.lever === '_' ? 'bien-être général' : VAR[q.lever].short)} <button class="btn ghost sm" type="button" data-qadopt="${esc(q.text)}" data-dom="${q.lever === '_' ? 'mind' : VAR[q.lever].dom}">Garder chaque jour</button></div></div><span class="xp">+15</span></div>`).join('')}</div>
         </div>
         ${APP.weeklyHtml ? APP.weeklyHtml(prof) : ''}
         <div class="tile span-2 c6 w12">

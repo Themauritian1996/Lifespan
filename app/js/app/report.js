@@ -124,8 +124,8 @@
 .rp-doc th,.rp-doc td{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top}
 .rp-doc th{background:#eef2f0;font-weight:600}
 .rp-doc tr{break-inside:avoid}
-.rp-doc .rp-kpis{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
-.rp-doc .rp-kpi{border:1px solid #bbb;border-radius:4px;padding:6px 10px;min-width:38mm}
+.rp-doc .rp-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,38mm),1fr));gap:8px;margin:6px 0}
+.rp-doc .rp-kpi{border:1px solid #bbb;border-radius:4px;padding:6px 10px;min-width:0}
 .rp-doc .rp-kpi b{display:block;font-size:18px;color:#0b3b2e}
 .rp-doc .rp-kpi span{font-size:11px;color:#444}
 .rp-doc ol,.rp-doc ul{margin:4px 0;padding-left:20px}

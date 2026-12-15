@@ -162,6 +162,8 @@
     const again = () => { const y = back.querySelector('.sheet').scrollTop; sheetProfiles(); const sh = $('#sheet .sheet'); if (sh) sh.scrollTop = y; };
     const up = back.querySelector('[data-univ-panel]');
     if (up && APP.universePanel) APP.universePanel(up, again);
+    const at = back.querySelector('[data-settab][aria-pressed="true"]');
+    if (at && at.scrollIntoView) { try { at.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (e) { /* ancien navigateur */ } }
     const hp = back.querySelector('[data-health-panel]');
     if (hp) { try { if (APP.healthPanel) APP.healthPanel(hp, active()); else hp.innerHTML = '<p class="muted small">Module santé indisponible.</p>'; } catch (e) { console.error('health', e); } }
     const rp = back.querySelector('[data-report-panel]');
