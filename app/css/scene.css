@@ -7,21 +7,21 @@
 .sc-stage canvas.sc-3d { touch-action: pan-y; }
 .sc-stage:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 /* Badge de la région nommée (V1) et voile doux de transition entre régions */
-.sc-world { position: absolute; top: 10px; left: 10px; z-index: 2; max-width: calc(100% - 112px); display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 84%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: var(--text); border: 1px solid var(--line-strong, var(--line)); font-family: var(--f-mono); font-size: 11.5px; font-weight: 500; line-height: 1.25; pointer-events: none; transition: transform 0.28s ease, opacity 0.28s ease; }
+.sc-world { position: absolute; top: 10px; left: 10px; z-index: 2; max-width: calc(100% - 112px); display: inline-flex; align-items: center; gap: var(--s-2); padding: 5px 11px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--surface) 84%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: var(--text); border: 1px solid var(--line-strong, var(--line)); font-family: var(--f-mono); font-size: var(--fs-1); font-weight: 500; line-height: 1.25; pointer-events: none; transition: transform 0.28s ease, opacity 0.28s ease; }
 .sc-world[hidden] { display: none; }
 .sc-world.sc-world-swap { transform: translateY(-2px) scale(1.03); }
 .sc-world-dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--accent); }
 .sc-world-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-veil { position: absolute; inset: 0; z-index: 1; background: var(--surface); opacity: 0; pointer-events: none; transition: opacity 0.36s ease; }
 .sc-veil.on { opacity: 0.42; }
-.sc-tip { position: absolute; z-index: 2; bottom: 10px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 12px); width: max-content; padding: 8px 12px; border-radius: 999px; background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong, var(--line)); font-family: var(--f-mono); font-size: 12px; line-height: 1.35; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.sc-tip { position: absolute; z-index: 2; bottom: 10px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 12px); width: max-content; padding: 8px 12px; border-radius: var(--r-chip); background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong, var(--line)); font-family: var(--f-mono); font-size: var(--fs-2); line-height: 1.35; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 .sc-tip.on { opacity: 1; }
-.sc-tools { position: absolute; z-index: 2; top: 4px; right: 4px; display: flex; gap: 4px; }
+.sc-tools { position: absolute; z-index: 2; top: 4px; right: 4px; display: flex; gap: var(--s-1); }
 .sc-btn { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--surface) 72%, transparent); color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .sc-btn:hover, .sc-btn:focus-visible { background: var(--surface); }
 .sc-btn:focus-visible, .sc-show:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sc-collapsed { display: flex; justify-content: flex-end; margin-bottom: var(--gap); }
-.sc-show { min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sc-show { min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: var(--fs-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .sc-show:hover { color: var(--text); }
 @media (min-width: 420px) { .sc-stage canvas { height: 244px; } }
 @media (prefers-reduced-motion: reduce) { .sc-tip, .sc-world, .sc-veil { transition: none; } .sc-world.sc-world-swap { transform: none; } }
