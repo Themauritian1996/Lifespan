@@ -3,6 +3,9 @@
   "appName": "Lifespan",
   "webDir": "app",
   "backgroundColor": "#0a0a0b",
-  "android": { "backgroundColor": "#0a0a0b" },
+  "android": {
+    "backgroundColor": "#0a0a0b",
+    "adjustMarginsForEdgeToEdge": "force"
+  },
   "ios": { "contentInset": "never", "backgroundColor": "#0a0a0b" }
 }

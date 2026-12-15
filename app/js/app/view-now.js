@@ -175,7 +175,7 @@
       if (s) { const c = ctxFor(prof), id = s.dataset.simLever; simState.forId = null; ensureSim(prof); simState.values[id] = E.leverValue(c.p, VAR[id]); if (id === 'smoke') simState.values.quit_years = 0; location.hash = '#sim'; }
       if (g) {
         const id = g.dataset.goalLever, c = ctxFor(prof), t = E.leverValue(c.p, VAR[id]);
-        addGoalTargets(prof, { [id]: t }, 6);
+        openGoalSheet(prof, { targets: { [id]: t }, focusId: id });
       }
       if (pr) { simState.forId = null; ensureSim(prof); simState.pendingPreset = pr.dataset.preset; }
     });
@@ -195,6 +195,157 @@
     store.save();
   }
 
+  // Parcours Objectif santé : choix des cibles → réglage juste sous la cible choisie → échéance → barre d'actions collante
+  function openGoalSheet(prof, opts) {
+    prof = prof || active();
+    if (!prof || !APP.sheet) return null;
+    opts = opts || {};
+    const c = ctxFor(prof), p = c.p, base = prof.values;
+    const isEx = (id) => APP.isExcluded && APP.isExcluded(prof, id);
+    const hasExisting = !!(prof.goal && prof.goal.targets && Object.keys(prof.goal.targets).length);
+    const existing = hasExisting ? Object.assign({}, prof.goal.targets) : {};
+    const draftTargets = {};
+    Object.keys(existing).forEach((id) => { if (!isEx(id) && VAR[id] && id !== 'quit_years') draftTargets[id] = existing[id]; });
+    if (opts.targets) {
+      Object.keys(opts.targets).forEach((id) => { if (!isEx(id) && VAR[id] && id !== 'quit_years') draftTargets[id] = opts.targets[id]; });
+    }
+    const leverMap = {};
+    c.lev.list.forEach((l) => { leverMap[l.id] = l; });
+    // Liste ordonnée : cibles déjà sélectionnées en premier, puis principaux leviers disponibles
+    const ids = [];
+    const pushId = (id) => { if (id && VAR[id] && id !== 'quit_years' && !isEx(id) && !ids.includes(id)) ids.push(id); };
+    if (opts.focusId) pushId(opts.focusId);
+    Object.keys(draftTargets).forEach(pushId);
+    c.lev.list.slice(0, 7).forEach((l) => pushId(l.id));
+    if (!Object.keys(draftTargets).length && ids.length) {
+      const firstId = ids[0];
+      draftTargets[firstId] = leverMap[firstId] ? leverMap[firstId].to : E.leverValue(p, VAR[firstId]);
+    }
+    let months = opts.months || 6;
+    if (!opts.months && prof.goal && prof.goal.deadline) {
+      const mDiff = Math.max(1, Math.round((new Date(prof.goal.deadline) - new Date()) / (30.4 * 864e5)));
+      months = [3, 6, 12, 24].reduce((best, m) => (Math.abs(m - mDiff) < Math.abs(best - mDiff) ? m : best), 6);
+    }
+    let confirmDel = false;
+    const back = APP.sheet(hasExisting ? 'Mon objectif santé' : 'Définir un objectif', '<div class="goal-sheet" data-goal-sheet></div>');
+    const box = back.querySelector('[data-goal-sheet]');
+    const gainOf = () => {
+      const keys = Object.keys(draftTargets);
+      if (!keys.length) return 0;
+      const q = Object.assign({}, p, draftTargets);
+      if (q.smoke === 'former' && p.smoke === 'current') q.quit_years = 0;
+      return E.core(q).leTotal - c.ev.leTotal;
+    };
+    const modControl = (id) => {
+      const v = VAR[id], val = draftTargets[id];
+      if (!v) return '';
+      if (v.kind === 'select') {
+        return `<div class="opt-btns" role="group" aria-label="${esc(v.label)}">${v.options.map((o) => `<button type="button" data-gset="${id}" data-val='${JSON.stringify(o[0])}' aria-pressed="${o[0] === val}">${esc(o[1])}</button>`).join('')}</div>`;
+      }
+      if (v.kind === 'bool') {
+        return `<label class="row small" for="g-b-${id}"><span class="toggle"><input type="checkbox" id="g-b-${id}" data-gbool="${id}" ${val ? 'checked' : ''}><span></span></span>${val ? 'Oui' : 'Non'}</label>`;
+      }
+      const u = APP.U ? APP.U(id) : null, st = u ? u.step : v.step;
+      const toUi = APP.toUi || ((_, x) => x);
+      const snap = APP.snapStep || ((x) => x);
+      const pctP = ((val - v.min) / (v.max - v.min)) * 100;
+      const rid = 'g-r-' + id;
+      const txt = fmtVal(v, val, Object.assign({}, p, { [id]: val }));
+      return `<div class="ctl-top"><span class="xs muted">Cible souhaitée</span><span class="ctl-val"><b data-gout="${id}">${esc(txt)}</b></span></div>
+        <div class="range-row"><button type="button" class="nudge" data-nudge="-1" data-for="${rid}"><span aria-hidden="true">−</span><span class="sr-only">Diminuer : ${esc(v.label)}</span></button>
+        <div class="range-wrap"><input type="range" id="${rid}" data-grange="${id}" min="${snap(toUi(id, v.min), st, 'floor')}" max="${snap(toUi(id, v.max), st, 'ceil')}" step="${st}" value="${toUi(id, val)}" style="--p:${pctP}%" class="changed" aria-valuetext="${esc(txt)}"></div>
+        <button type="button" class="nudge" data-nudge="1" data-for="${rid}"><span aria-hidden="true">+</span><span class="sr-only">Augmenter : ${esc(v.label)}</span></button></div>`;
+    };
+    const updateBanner = () => {
+      const n = Object.keys(draftTargets).length, g = gainOf();
+      const cntEl = box.querySelector('[data-goal-cnt]'), gainEl = box.querySelector('[data-goal-gain]');
+      if (cntEl) cntEl.textContent = n + ' cible' + (n > 1 ? 's' : '');
+      if (gainEl) gainEl.textContent = (g >= 0.05 ? '+' + f1(g) : '±0,0') + ' ans';
+    };
+    const draw = () => {
+      const n = Object.keys(draftTargets).length, g = gainOf();
+      const picks = ids.length ? ids.map((id) => {
+        const v = VAR[id], on = Object.prototype.hasOwnProperty.call(draftTargets, id);
+        const defT = leverMap[id] ? leverMap[id].to : E.leverValue(p, v);
+        const curVal = on ? draftTargets[id] : defT;
+        const fromTxt = fmtVal(v, base[id], p), toTxt = fmtVal(v, curVal, Object.assign({}, p, { [id]: curVal }));
+        const lGain = leverMap[id] ? `+${f1(leverMap[id].dLE)} ans` : '';
+        return `<div class="goal-pick ${on ? 'is-on' : ''}">
+          <button type="button" class="goal-pick-btn" data-gtoggle="${id}" aria-pressed="${on}">
+            <span class="goal-pick-chk" aria-hidden="true">${on ? icon('check') : ''}</span>
+            <span class="goal-pick-txt"><b>${esc(v.label)}</b><span class="xs muted"><span>${esc(fromTxt)}</span> → <span>${esc(toTxt)}</span>${lGain ? ` · <span>${esc(lGain)}</span>` : ''}</span></span>
+          </button>
+          ${on ? `<div class="goal-pick-mod">${modControl(id)}</div>` : ''}
+        </div>`;
+      }).join('') : '<p class="small muted">Tes habitudes sont déjà optimales. Tu peux explorer d\'autres scénarios dans le simulateur.</p>';
+      box.innerHTML = `
+        <div class="goal-banner">
+          <div><span class="label">Effet estimé à terme</span><div class="big s" data-goal-gain>${g >= 0.05 ? '+' + f1(g) : '±0,0'} ans</div></div>
+          <span class="chip accent" data-goal-cnt>${n} cible${n > 1 ? 's' : ''}</span>
+        </div>
+        <div class="field">
+          <span class="label">1. Échéance</span>
+          <div class="seg goal-dl" role="group" aria-label="Échéance" data-gdeadline>${[3, 6, 12, 24].map((m) => `<button type="button" data-gm="${m}" aria-pressed="${m === months}">${m} mois</button>`).join('')}</div>
+        </div>
+        <div class="field">
+          <span class="label">2. Cibles et valeurs souhaitées</span>
+          <div class="goal-picks">${picks}</div>
+        </div>
+        <p class="small" data-gerr role="alert" aria-live="polite" style="color:var(--bad)"></p>
+        ${confirmDel ? '<div class="confirm" role="alert">Supprimer ton objectif et sa projection ? <button class="btn sm danger" type="button" data-gdel-yes>Supprimer</button><button class="btn sm" type="button" data-gdel-no>Annuler</button></div>' : ''}
+        <div class="sheet-foot">
+          ${hasExisting ? '<button class="btn danger" type="button" data-gdel>Supprimer</button>' : '<button class="btn ghost" type="button" data-close>Annuler</button>'}
+          <div class="row">
+            <a class="btn" href="#sim">Simulateur</a>
+            <button class="btn primary" type="button" data-gsave>${hasExisting ? 'Enregistrer' : 'Définir l\'objectif'}</button>
+          </div>
+        </div>`;
+    };
+    if (APP.bindNudge) APP.bindNudge(back);
+    box.addEventListener('input', (e) => {
+      const r = e.target.closest('[data-grange]'); if (!r) return;
+      const id = r.dataset.grange, v = VAR[id], val = APP.fromUi ? APP.fromUi(id, parseFloat(r.value)) : parseFloat(r.value);
+      draftTargets[id] = val;
+      r.style.setProperty('--p', ((val - v.min) / (v.max - v.min)) * 100 + '%');
+      const txt = fmtVal(v, val, Object.assign({}, p, { [id]: val }));
+      const out = box.querySelector(`[data-gout="${id}"]`); if (out) out.textContent = txt;
+      r.setAttribute('aria-valuetext', txt);
+      updateBanner();
+    });
+    box.addEventListener('change', (e) => {
+      const b = e.target.closest('[data-gbool]');
+      if (b) { draftTargets[b.dataset.gbool] = b.checked; draw(); }
+    });
+    box.addEventListener('click', (e) => {
+      const t = e.target;
+      const tog = t.closest('[data-gtoggle]');
+      if (tog) {
+        const id = tog.dataset.gtoggle;
+        if (Object.prototype.hasOwnProperty.call(draftTargets, id)) delete draftTargets[id];
+        else draftTargets[id] = leverMap[id] ? leverMap[id].to : E.leverValue(p, VAR[id]);
+        draw(); return;
+      }
+      const gs = t.closest('[data-gset]');
+      if (gs) { draftTargets[gs.dataset.gset] = JSON.parse(gs.dataset.val); draw(); return; }
+      const gm = t.closest('[data-gm]');
+      if (gm) { months = +gm.dataset.gm; box.querySelectorAll('[data-gm]').forEach((b) => b.setAttribute('aria-pressed', String(b === gm))); return; }
+      if (t.closest('[data-gdel]')) { confirmDel = true; draw(); return; }
+      if (t.closest('[data-gdel-no]')) { confirmDel = false; draw(); return; }
+      if (t.closest('[data-gdel-yes]')) { prof.goal = null; store.save(); APP.invalidate(); APP.closeSheet(); APP.render(); toast('Objectif supprimé'); return; }
+      if (t.closest('[data-gsave]')) {
+        const keys = Object.keys(draftTargets);
+        const err = box.querySelector('[data-gerr]');
+        if (!keys.length) { if (err) err.textContent = 'Choisis au moins une cible pour définir ton objectif.'; return; }
+        if (prof.goal) prof.goal = null;
+        addGoalTargets(prof, draftTargets, months);
+        APP.invalidate(); APP.closeSheet(); APP.render();
+        toast('Objectif enregistré · vois ta projection dans Temps');
+      }
+    });
+    draw();
+    return back;
+  }
+
   APP.views.now = viewNow;
-  Object.assign(APP, { viewNow, leversHTML, bindLevers, addGoalTargets });
+  Object.assign(APP, { viewNow, leversHTML, bindLevers, addGoalTargets, openGoalSheet });
 })();

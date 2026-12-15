@@ -74,3 +74,29 @@ test('D1 : check-in et boutique en deux colonnes sur téléphone', () => {
 test('D1 : étapes du profil avec zone tactile 44 px', () => {
   assert.match(css, /\.steps button::before \{[^}]*max\(100%, 44px\)/);
 });
+
+// M1 — mobile tactile, Android bord à bord et feuilles avec barre d'actions collante
+const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..');
+const planCss = readFileSync(join(cssDir, 'plan.css'), 'utf8').replace(/\r\n/g, '\n');
+const onbCss = readFileSync(join(cssDir, 'onboarding.css'), 'utf8').replace(/\r\n/g, '\n');
+
+test('M1 : barres d\'actions collantes en bas des feuilles au-dessus de --sab', () => {
+  assert.match(css, /\.sheet-foot \{[^}]*position:\s*sticky[^}]*bottom:\s*0[^}]*var\(--sab\)/s);
+  assert.match(planCss, /\.plan-wiz-foot \{[^}]*position:\s*sticky[^}]*bottom:\s*0[^}]*var\(--sab\)/s);
+  assert.match(onbCss, /\.onb-actions \{[^}]*position:\s*sticky[^}]*bottom:\s*0[^}]*var\(--sab\)/s);
+});
+
+test('M1 : pas de 100vh seul ni 92vh dans les feuilles, et --sab utilisé partout', () => {
+  assert.doesNotMatch(planCss, /(?:min|max)-height:\s*(?:100|92|88)vh\b/);
+  assert.doesNotMatch(css, /\.sheet\s*\{[^}]*(?:100|92|88)vh\b/s);
+  assert.match(css, /\.tabbar \{[^}]*var\(--sab\)/s);
+  assert.match(css, /main#view \{[^}]*var\(--sab\)/s);
+  assert.match(css, /\.sheet-body \{[^}]*var\(--sab\)/s);
+  assert.match(css, /\.toast \{[^}]*var\(--sab\)/s);
+  assert.match(css, /\.toast\.out \{[^}]*pointer-events:\s*none/);
+});
+
+test('M1 : réglage Android bord à bord présent dans capacitor.config.json', () => {
+  const cap = JSON.parse(readFileSync(join(rootDir, 'capacitor.config.json'), 'utf8'));
+  assert.equal(cap.android && cap.android.adjustMarginsForEdgeToEdge, 'force');
+});

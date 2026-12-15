@@ -249,8 +249,9 @@
   function consentDialog(provider, data) {
     return new Promise((resolve) => {
       const prev = document.activeElement, box = document.createElement('div');
-      box.setAttribute('style', 'position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.55)');
-      box.innerHTML = `<div class="ai-box" role="dialog" aria-modal="true" aria-labelledby="ai-plan-h" style="max-width:560px;width:100%;max-height:90vh;overflow:auto;background:var(--surface,var(--card,#fff));color:var(--text,inherit);padding:16px;border-radius:12px">
+      box.className = 'ai-modal-back';
+      box.setAttribute('data-ai-consent-modal', '1');
+      box.innerHTML = `<div class="ai-box ai-modal" role="dialog" aria-modal="true" aria-labelledby="ai-plan-h">
         <h3 class="ai-h3" id="ai-plan-h" tabindex="-1">Avant l'envoi</h3>
         <p class="small"><span>Voici exactement les données envoyées à</span> <span>${esc(P[provider].label)}</span><span>, avec une consigne de coach. Le fournisseur facture la demande sur ton compte. Ni nom, ni e-mail, ni identifiant.</span></p>
         <pre class="ai-pre" data-notr tabindex="0" aria-label="Données envoyées">${esc(JSON.stringify(data, null, 2))}</pre>

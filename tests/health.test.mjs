@@ -128,6 +128,7 @@ test('manifeste Android : permissions Health Connect en lecture seule, widget, i
   assert.match(once, /ACTION_SHOW_PERMISSIONS_RATIONALE[\s\S]*<\/activity>/);
   assert.match(once, /VIEW_PERMISSION_USAGE/);
   assert.match(once, /<receiver[\s\S]*LifespanWidgetProvider[\s\S]*@xml\/lifespan_widget_info[\s\S]*<\/receiver>\s*<\/application>/);
+  assert.match(once, /android:windowSoftInputMode="adjustResize"/, 'clavier tactile redimensionne la vue');
   assert.equal(patchManifest(once), once, 'idempotent');
   assert.equal(patchVariables('ext {\n    minSdkVersion = 23\n}'), 'ext {\n    minSdkVersion = 26\n}');
   assert.equal(patchVariables('    minSdkVersion = 28'), '    minSdkVersion = 28');

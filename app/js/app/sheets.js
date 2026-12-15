@@ -33,9 +33,10 @@
      FEUILLES : profils, édition, réglages, export
      ========================================================= */
   // Feuille modale : focus piégé dedans, Échap pour fermer, reste de la page inerte, focus rendu à l'élément d'origine.
-  let opener = null;
+  let opener = null, unbindVV = null;
   const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
   function removeSheet() {
+    if (unbindVV) { unbindVV(); unbindVV = null; }
     const s = $('#sheet'); if (s) s.remove();
     document.removeEventListener('keydown', escClose);
     const app = document.getElementById('app'); if (app) { app.inert = false; app.removeAttribute('aria-hidden'); }
@@ -68,6 +69,19 @@
     const app = document.getElementById('app'); if (app) { app.inert = true; app.setAttribute('aria-hidden', 'true'); }
     back.addEventListener('click', (e) => { if (e.target === back || e.target.closest('[data-close]')) closeSheet(); });
     document.addEventListener('keydown', escClose);
+    // Suivi du clavier virtuel (visualViewport) : garde la feuille et sa barre d'actions au-dessus du clavier
+    if (window.visualViewport) {
+      const vv = window.visualViewport;
+      const syncVV = () => {
+        if (!back.isConnected) return;
+        back.style.setProperty('--sheet-vh', Math.round(vv.height) + 'px');
+        back.style.setProperty('--sheet-vtop', Math.round(vv.offsetTop) + 'px');
+      };
+      syncVV();
+      vv.addEventListener('resize', syncVV);
+      vv.addEventListener('scroll', syncVV);
+      unbindVV = () => { vv.removeEventListener('resize', syncVV); vv.removeEventListener('scroll', syncVV); };
+    }
     const f = back.querySelector('input:not([type="hidden"]):not([hidden]), button:not([data-close])'); if (f) f.focus({ preventScroll: true });
     return back;
   }
@@ -159,7 +173,7 @@
         <div data-wipe-io></div>`;
     }
     const back = sheet('Profil et réglages', tabs + `<div class="set-body" style="margin-top:14px">${body}</div>`);
-    const again = () => { const y = back.querySelector('.sheet').scrollTop; sheetProfiles(); const sh = $('#sheet .sheet'); if (sh) sh.scrollTop = y; };
+    const again = () => { const sc = back.querySelector('.sheet-body') || back.querySelector('.sheet'); const y = sc ? sc.scrollTop : 0; sheetProfiles(); const sh = $('#sheet .sheet-body') || $('#sheet .sheet'); if (sh) sh.scrollTop = y; };
     const up = back.querySelector('[data-univ-panel]');
     if (up && APP.universePanel) APP.universePanel(up, again);
     const at = back.querySelector('[data-settab][aria-pressed="true"]');
@@ -415,7 +429,7 @@
     if (isNew) draft.values.weight = 65;
     const steps = [{ id: 'id', label: 'Identité' }].concat(LS.DOMAINS.map((d) => ({ id: d.id, label: d.label })));
     let step = 0, countryQ = '';
-    const back = sheet(isNew ? 'Nouveau profil' : 'Modifier le profil', '<div class="steps" role="group" aria-label="Étapes"></div><div data-step-body></div><div class="sheet-foot"><button class="btn" type="button" data-prev>Précédent</button><div class="row"><button class="btn" type="button" data-next>Suivant</button><button class="btn primary" type="button" data-save>Enregistrer</button></div></div><p class="small" data-err aria-live="polite" style="color:var(--bad)"></p>');
+    const back = sheet(isNew ? 'Nouveau profil' : 'Modifier le profil', '<div class="steps" role="group" aria-label="Étapes"></div><div data-step-body></div><p class="small" data-err aria-live="polite" style="color:var(--bad)"></p><div class="sheet-foot"><button class="btn" type="button" data-prev>Précédent</button><div class="row"><button class="btn" type="button" data-next>Suivant</button><button class="btn primary" type="button" data-save>Enregistrer</button></div></div>');
     const body = back.querySelector('[data-step-body]');
     const isEx = (id) => draft.excluded.includes(id);
     const setEx = (id, on) => { draft.excluded = draft.excluded.filter((x) => x !== id); if (on) draft.excluded.push(id); };
@@ -507,10 +521,11 @@
       if (b) { draft.values[b.dataset.bool] = b.checked; }
     });
     back.addEventListener('click', (e) => {
-      const st = e.target.closest('[data-step]'); if (st) { step = +st.dataset.step; draw(); body.scrollIntoView({ block: 'nearest' }); }
+      const scrollTop = () => { const sb = back.querySelector('.sheet-body'); if (sb) sb.scrollTop = 0; };
+      const st = e.target.closest('[data-step]'); if (st) { step = +st.dataset.step; draw(); scrollTop(); }
       const set = e.target.closest('[data-set]'); if (set) { draft.values[set.dataset.set] = JSON.parse(set.dataset.val); redraw(); }
-      if (e.target.closest('[data-prev]')) { step = Math.max(0, step - 1); draw(); }
-      if (e.target.closest('[data-next]')) { step = Math.min(steps.length - 1, step + 1); draw(); }
+      if (e.target.closest('[data-prev]')) { step = Math.max(0, step - 1); draw(); scrollTop(); }
+      if (e.target.closest('[data-next]')) { step = Math.min(steps.length - 1, step + 1); draw(); scrollTop(); }
       if (e.target.closest('[data-save]')) {
         const err = back.querySelector('[data-err]');
         const name = (draft.name || '').trim();

@@ -113,6 +113,13 @@
           ${later.length ? `<details><summary class="small muted" style="cursor:pointer">Autres quêtes (${later.length}) : pas prévues aujourd'hui ou quota atteint</summary><div>${later.map(qRow).join('')}</div></details>` : ''}
           <div class="actions"><button class="btn" type="button" data-qnew>${icon('plus')} Créer une quête</button><button class="btn ghost" type="button" data-open="profiles" data-tab="rem">Régler mes rappels</button></div>
         </div>
+        <div class="tile span-2 c6 w12">
+          <div class="tile-head"><h2>Objectif santé</h2>${g ? `<span class="chip accent">${sign(goalGain)} ans à terme</span>` : ''}</div>
+          ${g ? `<div class="xs muted">Échéance : ${new Date(g.deadline).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })} · ${Math.max(0, dayDiff(new Date(), g.deadline))} jours restants</div>
+            <div class="grid" style="margin-top:4px">${Object.entries(g.targets).filter(([id]) => !(APP.isExcluded && APP.isExcluded(prof, id))).map(([id, t]) => `<div class="span-2 c3 w6">${goalRow(prof, id, t)}</div>`).join('')}</div>
+            <div class="actions"><button class="btn primary" type="button" id="goal-open">Modifier l'objectif</button><a class="btn" href="#sim">Simulateur</a><button class="btn danger" type="button" id="goal-del">Supprimer l'objectif</button></div><div id="goal-confirm"></div>`
+            : `<p class="small muted">Choisis une ou plusieurs habitudes à améliorer et une échéance en deux touches.</p><div class="actions"><button class="btn primary" type="button" id="goal-open">${icon('plus')} Définir un objectif</button><a class="btn" href="#sim">Simulateur</a></div>`}
+        </div>
         <form class="tile span-2 c6 w7" id="checkin" autocomplete="off">
           <div class="tile-head"><h2>Check-in du jour</h2><span class="label">${now.toLocaleDateString(LOC, { day: 'numeric', month: 'short' })}</span></div>
           <div class="checkin-grid">
@@ -127,13 +134,6 @@
           <div>${qs.map((q) => `<div class="quest"><button class="chk" type="button" data-quest="${esc(q.id)}" aria-pressed="${leverDone(q)}" aria-label="Marquer comme fait">${leverDone(q) ? icon('check') : ''}</button><div><div>${esc(q.text)}</div><div class="xs muted">Levier : ${esc(q.lever === '_' ? 'bien-être général' : VAR[q.lever].short)} <button class="btn ghost sm" type="button" data-qadopt="${esc(q.text)}" data-dom="${q.lever === '_' ? 'mind' : VAR[q.lever].dom}">Garder chaque jour</button></div></div><span class="xp">+15</span></div>`).join('')}</div>
         </div>
         ${APP.weeklyHtml ? APP.weeklyHtml(prof) : ''}
-        <div class="tile span-2 c6 w12">
-          <div class="tile-head"><h2>Objectif santé</h2>${g ? `<span class="chip accent">${sign(goalGain)} ans à terme</span>` : ''}</div>
-          ${g ? `<div class="xs muted">Échéance : ${new Date(g.deadline).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })} · ${Math.max(0, dayDiff(new Date(), g.deadline))} jours restants</div>
-            <div class="grid" style="margin-top:4px">${Object.entries(g.targets).filter(([id]) => !(APP.isExcluded && APP.isExcluded(prof, id))).map(([id, t]) => `<div class="span-2 c3 w6">${goalRow(prof, id, t)}</div>`).join('')}</div>
-            <div class="actions"><a class="btn" href="#sim">Ajuster dans le simulateur</a><button class="btn danger" type="button" id="goal-del">Supprimer l'objectif</button></div><div id="goal-confirm"></div>`
-            : `<p class="small muted">Pas encore d'objectif. Ouvre le simulateur, change une ou plusieurs habitudes, puis « Définir comme objectif ».</p><a class="btn primary" href="#sim">Ouvrir le simulateur</a>`}
-        </div>
         <div class="tile span-2 c6 w12" data-challenges-panel></div>
       </div>
       <div class="section-title"><h2>Badges</h2><span class="label">${Object.keys(prof.badges).filter((k) => BADGES.some((b) => b.id === k)).length} / ${BADGES.length}</span></div>
@@ -191,6 +191,8 @@
     }));
     const cp = $('[data-challenges-panel]');
     if (cp) { try { if (APP.challengesPanel) APP.challengesPanel(cp, prof); else cp.remove(); } catch (e) { console.error('challenges', e); } }
+    const gOpen = $('#goal-open');
+    if (gOpen && APP.openGoalSheet) gOpen.addEventListener('click', () => APP.openGoalSheet(prof));
     const del = $('#goal-del');
     if (del) del.addEventListener('click', () => {
       $('#goal-confirm').innerHTML = `<div class="confirm">Supprimer l'objectif et sa projection ? <button class="btn sm danger" type="button" id="goal-del-yes">Supprimer</button><button class="btn sm" type="button" id="goal-del-no">Annuler</button></div>`;
@@ -207,9 +209,11 @@
     const body = back.querySelector('[data-qbody]');
     const draw = () => {
       body.innerHTML = `
-        ${isNew ? `<span class="label">Modèles</span><div class="tpl-grid" style="margin:8px 0 16px">${QTPL.map((t, i) => `<button class="tpl" type="button" data-tpl="${i}"><b style="font-weight:500">${esc(t.title)}</b><span class="xs muted">${esc(freqText(t))} · +${t.xp} XP</span></button>`).join('')}</div><hr class="hr" style="margin-bottom:14px">` : ''}
         <div class="form-grid">
           <div class="field" style="grid-column:1/-1"><label for="q-title">Nom de la quête</label><input type="text" id="q-title" maxlength="60" value="${esc(d.title)}" placeholder="Ex. Marcher après le déjeuner"></div>
+        </div>
+        ${isNew ? `<div class="field" style="margin-top:12px"><span class="label">Modèles rapides</span><div class="tpl-strip">${QTPL.map((t, i) => `<button class="tpl" type="button" data-tpl="${i}"><b style="font-weight:500">${esc(t.title)}</b><span class="xs muted">${esc(freqText(t))} · +${t.xp} XP</span></button>`).join('')}</div></div>` : ''}
+        <div class="form-grid" style="margin-top:14px">
           <div class="field"><label for="q-dom">Catégorie</label><select id="q-dom">${LS.DOMAINS.map((x) => `<option value="${esc(x.id)}" ${d.dom === x.id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></div>
           <div class="field"><span class="lab">Type</span><div class="seg" data-kind>${[['check', 'Case à cocher'], ['count', 'Compteur']].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${d.kind === k}">${l}</button>`).join('')}</div></div>
           ${d.kind === 'count' ? `<div class="field"><label for="q-target">Objectif par jour</label><input type="number" id="q-target" min="1" max="100" step="1" value="${esc(d.target)}"></div><div class="field"><label for="q-unit">Unité</label><input type="text" id="q-unit" maxlength="16" value="${esc(d.unit || '')}" placeholder="verres, portions, pages…"></div>` : ''}
@@ -221,8 +225,8 @@
         <div class="field" style="margin-top:14px"><span class="lab">Difficulté (XP gagnée)</span><div class="seg" data-xp>${[[10, 'Facile · 10'], [20, 'Moyen · 20'], [35, 'Difficile · 35']].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${d.xp === k}">${l}</button>`).join('')}</div></div>
         <div class="set-row" style="margin-top:14px"><label class="row" for="q-rem-on"><span class="toggle"><input type="checkbox" id="q-rem-on" ${d.reminder ? 'checked' : ''}><span></span></span>Rappel</label>${d.reminder ? `<input type="time" id="q-rem" value="${esc(d.reminder)}">` : '<span class="xs muted">Une notification à l\'heure choisie les jours prévus</span>'}</div>
         <p class="small" data-err style="color:var(--bad)"></p>
-        <div class="sheet-foot">${isNew ? '<span></span>' : '<button class="btn danger" type="button" data-qdel>Supprimer</button>'}<div class="row"><button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="button" data-qsave>${isNew ? 'Créer la quête' : 'Enregistrer'}</button></div></div>
-        <div data-qconfirm></div>`;
+        <div data-qconfirm></div>
+        <div class="sheet-foot">${isNew ? '<span></span>' : '<button class="btn danger" type="button" data-qdel>Supprimer</button>'}<div class="row"><button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="button" data-qsave>${isNew ? 'Créer la quête' : 'Enregistrer'}</button></div></div>`;
     };
     const readInputs = () => {
       const v = (id) => { const el = body.querySelector('#' + id); return el ? el.value : null; };
