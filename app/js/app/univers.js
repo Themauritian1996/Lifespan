@@ -35,12 +35,40 @@
   // Palettes : mêmes valeurs que app/css/univers.css (vérifié par tests/univers.test.mjs). Classique = styles.css.
   const pal = (bg, surface, s2, s3, line, lineStrong, text, text2, muted, faint, accent, ink, soft, mode) =>
     ({ bg, 'bg-dot': DOT[mode], surface, 'surface-2': s2, 'surface-3': s3, line, 'line-strong': lineStrong, text, 'text-2': text2, muted, faint, accent, 'accent-ink': ink, 'accent-soft': soft });
+  // Régions 3D nommées par univers : 5 régions couvrant les rangs 1–11 sans trou (1–2, 3–4, 5–6, 7–8, 9–11).
+  const WORLD_SPANS = [[1, 2], [3, 4], [5, 6], [7, 8], [9, 11]];
+  const mkWorld = (uid, idx, name, en, mood, biome, props, sky, fog, palette) => ({
+    id: uid + '-' + (idx + 1), index: idx, ranks: WORLD_SPANS[idx].slice(), minRank: WORLD_SPANS[idx][0], maxRank: WORLD_SPANS[idx][1],
+    name, en, mood, biome, props: props.slice(), sky: Object.assign({}, sky), fog: Object.assign({}, fog), palette: Object.assign({}, palette)
+  });
+  const cloneWorld = (w) => ({
+    id: w.id, index: w.index, ranks: w.ranks.slice(), minRank: w.minRank, maxRank: w.maxRank,
+    name: w.name, en: w.en, mood: w.mood, biome: w.biome, props: w.props.slice(),
+    sky: Object.assign({}, w.sky), fog: Object.assign({}, w.fog), palette: Object.assign({}, w.palette)
+  });
   const PRESETS = [
     {
       id: 'classic', name: 'Classique', metaphor: 'classic', role: 'Scientifique de ta propre vie', decor: 'Laboratoire sobre, matrice de points',
       fx: { particles: 'bubbles', intensity: 1 },
       words: { xp: 'XP', level: 'Niveau', rank: 'Titre', quest: 'Quête', quests: 'Quêtes', streak: 'Série', badge: 'Badge', challenge: 'Défi', perfect_day: 'Journée parfaite', habit: 'Habitude', progress: 'Niveau' },
       ranks: ['Éveil', 'Initié·e', 'Explorateur·rice', 'Régulier·ère', 'Athlète du quotidien', 'Stratège', 'Architecte de vie', 'Maître du temps', 'Légende', 'Légende vivante'],
+      worlds: [
+        mkWorld('classic', 0, 'Clairière des Premiers Relevés', 'First-Survey Clearing', 'Matin clair sur les tables de mesure', 'clearing', ['pillars', 'desk', 'grass', 'prism'],
+          { top: '#5d9ce6', bot: '#d7ecff', tint: '#ffe3b3', clouds: 3 }, { color: '#cde4f8', near: 15, far: 44 },
+          { ground: '#78b874', groundDeep: '#3d6d47', rock: '#98a6b8', foliage: '#56c271', accent: '#ff5247', water: '#53b8e8' }),
+        mkWorld('classic', 1, 'Terrasse des Cadrans Solaires', 'Sundial Terrace', 'Dalles blanches et ombres dorées', 'terrace', ['pillars', 'sundial', 'pool', 'arches'],
+          { top: '#3f87de', bot: '#f4e4c8', tint: '#ffd28a', clouds: 2 }, { color: '#eadcc6', near: 16, far: 46 },
+          { ground: '#d8d2c5', groundDeep: '#8c857a', rock: '#b9b3a8', foliage: '#64b878', accent: '#ff5a36', water: '#49b6e6' }),
+        mkWorld('classic', 2, 'Verrière des Équilibres', 'Equilibrium Conservatory', 'Coupoles claires et jardins suspendus', 'conservatory', ['pillars', 'dome', 'shrubs', 'rings'],
+          { top: '#2f8fa8', bot: '#c9f0e8', tint: '#a8f0dc', clouds: 3 }, { color: '#bde8e0', near: 14, far: 42 },
+          { ground: '#5fa882', groundDeep: '#2e5e48', rock: '#95b4b0', foliage: '#45cc8a', accent: '#ff4f5e', water: '#44c8d8' }),
+        mkWorld('classic', 3, 'Promontoire des Méridiens', 'Meridian Overlook', 'Grand vent pur au-dessus des nuages', 'overlook', ['pillars', 'astrolabe', 'rings', 'cliffs'],
+          { top: '#2c56b8', bot: '#f2c59b', tint: '#ffb36b', clouds: 4 }, { color: '#e2be9e', near: 15, far: 48 },
+          { ground: '#9694a8', groundDeep: '#504e63', rock: '#75738a', foliage: '#68b588', accent: '#ff6240', water: '#589ce0' }),
+        mkWorld('classic', 4, 'Citadelle du Temps Clair', 'Clear-Time Citadel', 'Phare cristallin entre ciel et horizon', 'citadel', ['pillars', 'dome', 'rings', 'beacon', 'pool'],
+          { top: '#1f3f98', bot: '#ffe0a8', tint: '#ffd46b', clouds: 2 }, { color: '#eed3ab', near: 17, far: 52 },
+          { ground: '#e4dfd6', groundDeep: '#8e8896', rock: '#c4bfd0', foliage: '#5ec996', accent: '#ff3b30', water: '#5cc8ff' })
+      ],
       palette: {
         dark: pal('#0a0a0b', '#141415', '#1d1d1f', '#262629', '#2a2a2d', '#3a3a3e', '#f3f3f0', '#c9c9c6', '#8c8c92', '#55555b', '#ff3b30', '#0a0a0b', 'rgba(255, 59, 48, 0.14)', 'dark'),
         light: pal('#e9e9e6', '#fafaf8', '#f0f0ec', '#e4e4df', '#d6d6d1', '#bdbdb7', '#0c0c0d', '#2e2e31', '#66666b', '#a3a3a0', '#c72018', '#ffffff', 'rgba(199, 32, 24, 0.1)', 'light')
@@ -51,6 +79,23 @@
       fx: { particles: 'sparks', intensity: 1 },
       words: { xp: 'Gloire', level: 'Palier', rank: 'Grade', quest: 'Mission', quests: 'Missions', streak: 'Veille', badge: 'Blason', challenge: 'Épreuve', perfect_day: 'Journée héroïque', habit: 'Serment', progress: 'Étage' },
       ranks: ['Écuyer·ère', 'Page', 'Sentinelle', 'Garde du donjon', 'Chevalier·ère', 'Chevalier·ère errant·e', 'Gardien·ne de la tour', 'Champion·ne', 'Seigneur·e des remparts', 'Paladin', 'Légende de la Tour'],
+      worlds: [
+        mkWorld('knight', 0, 'Pré des Écuyers', "Squires' Meadow", 'Herbe fraîche au pied des vieilles pierres', 'meadow', ['grass', 'fence', 'targets', 'trees'],
+          { top: '#5396e0', bot: '#d5ebff', tint: '#ffe3a8', clouds: 3 }, { color: '#c6dff4', near: 15, far: 44 },
+          { ground: '#6cb862', groundDeep: '#366838', rock: '#8e8a9c', foliage: '#48a852', accent: '#e2b450', water: '#4fa8dc' }),
+        mkWorld('knight', 1, 'Gué des Bannières', 'Banner Ford', 'Rivière vive et fanions claquant au vent', 'ford', ['stream', 'bridge', 'banners', 'rocks'],
+          { top: '#4384d6', bot: '#c9e8f4', tint: '#ffd996', clouds: 3 }, { color: '#bddce8', near: 14, far: 43 },
+          { ground: '#63ab6b', groundDeep: '#315c3c', rock: '#828296', foliage: '#3e9c5c', accent: '#e6b84c', water: '#38a8e8' }),
+        mkWorld('knight', 2, 'Courtine des Veilleurs', "Watchers' Curtain Wall", 'Remparts dorés par la lueur des braseros', 'rampart', ['walls', 'torches', 'banners', 'pines'],
+          { top: '#4b4ea8', bot: '#e8b896', tint: '#ffae68', clouds: 3 }, { color: '#d8ae98', near: 14, far: 44 },
+          { ground: '#7c768c', groundDeep: '#423c52', rock: '#9890a8', foliage: '#3c7d54', accent: '#e8b84b', water: '#4c7cc0' }),
+        mkWorld('knight', 3, 'Crête des Hauts Vents', 'Highwind Crest', 'Pics bleutés et nuages rapides', 'crest', ['peaks', 'banners', 'torches', 'arches'],
+          { top: '#2e58b8', bot: '#cfe0f8', tint: '#ffe0b2', clouds: 4 }, { color: '#c2d4ee', near: 15, far: 48 },
+          { ground: '#8c92a8', groundDeep: '#484d63', rock: '#aeb6cc', foliage: '#4b8c72', accent: '#eab848', water: '#5ca4e6' }),
+        mkWorld('knight', 4, "Belvédère de la Couronne d'Or", 'Golden-Crown Belvedere', 'Sommet radieux au-dessus de la mer de brume', 'belvedere', ['walls', 'arches', 'torches', 'banners', 'spire'],
+          { top: '#2b2678', bot: '#f8d28c', tint: '#ffe27a', clouds: 3 }, { color: '#ecc892', near: 16, far: 52 },
+          { ground: '#c8c0d4', groundDeep: '#685e7a', rock: '#e4dcf0', foliage: '#5ca878', accent: '#f2c44e', water: '#6cb8f0' })
+      ],
       palette: {
         dark: pal('#0d0b14', '#17141f', '#211d2b', '#2b2637', '#2f2a3b', '#433b52', '#f1ede4', '#cdc6b8', '#9b94a7', '#5a5368', '#e2b450', '#1a1305', 'rgba(226, 180, 80, 0.14)', 'dark'),
         light: pal('#e7e3ec', '#fbfaf7', '#f1eef4', '#e5e0ea', '#d5cfdc', '#bbb3c5', '#16121d', '#352f40', '#605a6c', '#a49cae', '#6b46b0', '#ffffff', 'rgba(107, 70, 176, 0.1)', 'light')
@@ -61,6 +106,23 @@
       fx: { particles: 'dust', intensity: 1 },
       words: { xp: 'Pépites', level: 'Relais', rank: 'Réputation', quest: 'Contrat', quests: 'Contrats', streak: 'Chevauchée', badge: 'Étoile', challenge: 'Duel', perfect_day: 'Journée de légende', habit: 'Routine du ranch', progress: 'Borne' },
       ranks: ['Pied-tendre', 'Garçon·ne d\'écurie', 'Convoyeur·se', 'Éclaireur·se', 'Cavalier·ère', 'Pisteur·se', 'Adjoint·e du shérif', 'Shérif', 'Ranger', 'Pionnier·ère', 'Légende de l\'Ouest'],
+      worlds: [
+        mkWorld('cowboy', 0, 'Plaine des Premiers Pas', 'First-Step Prairie', 'Herbes blondes sous un grand ciel ouvert', 'prairie', ['grass', 'camp', 'fence', 'trees'],
+          { top: '#4a98dc', bot: '#f5dfa8', tint: '#ffd685', clouds: 3 }, { color: '#ead3a2', near: 15, far: 44 },
+          { ground: '#cfa85c', groundDeep: '#7d5f2c', rock: '#b58454', foliage: '#82a84a', accent: '#ec8a45', water: '#4ca6d8' }),
+        mkWorld('cowboy', 1, 'Canyon des Roches Rouges', 'Red-Rock Canyon', "Parois d'ocre chaud et ombre fraîche", 'canyon', ['mesas', 'cactus', 'rocks', 'campfire'],
+          { top: '#3c7cc8', bot: '#f4b484', tint: '#ff9c59', clouds: 2 }, { color: '#e6a87c', near: 14, far: 43 },
+          { ground: '#cc6e44', groundDeep: '#7c3820', rock: '#b84e2c', foliage: '#5ca058', accent: '#f08a3c', water: '#46a0c8' }),
+        mkWorld('cowboy', 2, 'Vallée des Deux Rivières', 'Two-Rivers Valley', 'Eau claire bordée de pins et de cabanes', 'river_valley', ['river', 'cabins', 'pines', 'bridge'],
+          { top: '#3d90d8', bot: '#d4eef0', tint: '#ffe2a4', clouds: 3 }, { color: '#c4e2e4', near: 15, far: 45 },
+          { ground: '#7ea85c', groundDeep: '#466432', rock: '#987c64', foliage: '#3b8c4e', accent: '#e6863e', water: '#32b2dc' }),
+        mkWorld('cowboy', 3, 'Plateau du Vent Cuivré', 'Copper-Wind Mesa', 'Hautes terres baignées de lumière ambrée', 'mesa', ['mesas', 'windmill', 'cabins', 'cactus'],
+          { top: '#4e4490', bot: '#f4a268', tint: '#ff8c42', clouds: 3 }, { color: '#e49866', near: 14, far: 46 },
+          { ground: '#b87642', groundDeep: '#6b3d1e', rock: '#9e542c', foliage: '#689448', accent: '#f59842', water: '#4b92be' }),
+        mkWorld('cowboy', 4, "Cime de l'Étoile du Soir", 'Evening-Star Summit', "Horizon infini couronné de neige et d'or", 'summit', ['peaks', 'cabins', 'watchtower', 'flag', 'pines'],
+          { top: '#273878', bot: '#f5c488', tint: '#ffd278', clouds: 2 }, { color: '#e6bc8a', near: 16, far: 50 },
+          { ground: '#9c866c', groundDeep: '#544638', rock: '#8a7e86', foliage: '#3a7c52', accent: '#f6a84c', water: '#58a8dc' })
+      ],
       palette: {
         dark: pal('#120c08', '#1c1510', '#261d16', '#30251c', '#352a20', '#4a3b2d', '#f5ece0', '#d8c8b4', '#a8957f', '#66553f', '#ec8a45', '#1a0d03', 'rgba(236, 138, 69, 0.14)', 'dark'),
         light: pal('#ede3d3', '#fbf7f0', '#f3ebdf', '#e8dccb', '#dccdb8', '#c4b096', '#1e140b', '#3d2f21', '#6b5945', '#ad9a82', '#a3440e', '#ffffff', 'rgba(163, 68, 14, 0.1)', 'light')
@@ -71,6 +133,23 @@
       fx: { particles: 'stars', intensity: 2 },
       words: { xp: 'Énergie', level: 'Palier de vol', rank: 'Grade', quest: 'Mission', quests: 'Missions', streak: 'Propulsion', badge: 'Insigne', challenge: 'Manœuvre', perfect_day: 'Mission parfaite', habit: 'Protocole', progress: 'Orbite' },
       ranks: ['Cadet·te', 'Recrue', 'Pilote', 'Navigateur·rice', 'Spécialiste de mission', 'Commandant·e de bord', 'Capitaine', 'Explorateur·rice lointain·e', 'Amiral·e', 'Pionnier·ère des étoiles', 'Légende galactique'],
+      worlds: [
+        mkWorld('space', 0, "Quai d'Envol Orbital", 'Orbital Launch Quay', 'Rampe éclairée face à la courbure bleue', 'launch_quay', ['pad', 'beacons', 'antennas', 'rocks'],
+          { top: '#09122e', bot: '#1e4a88', tint: '#5cc8ff', clouds: 0 }, { color: '#18386a', near: 36, far: 110 },
+          { ground: '#6d7c9c', groundDeep: '#36405a', rock: '#8a98b8', foliage: '#54d2d2', accent: '#5cc8ff', water: '#3aa6ff' }),
+        mkWorld('space', 1, 'Ceinture des Récifs Stellaires', 'Star-Reef Belt', 'Astéroïdes flottants aux cristaux turquoise', 'asteroid_belt', ['asteroids', 'crystals', 'modules', 'panels'],
+          { top: '#081a30', bot: '#1b5c74', tint: '#5ef2d6', clouds: 0 }, { color: '#16495c', near: 34, far: 108 },
+          { ground: '#5c788a', groundDeep: '#2b3e4c', rock: '#7a96a8', foliage: '#4ef0c8', accent: '#4ce0d8', water: '#3cc8e8' }),
+        mkWorld('space', 2, 'Vallée de la Lune Opale', 'Opal-Moon Valley', 'Cratères nacrés sous une géante annelée', 'opal_moon', ['craters', 'crystals', 'domes', 'rovers'],
+          { top: '#141038', bot: '#4c3b8a', tint: '#b896ff', clouds: 0 }, { color: '#3b2e6e', near: 34, far: 108 },
+          { ground: '#8c82b4', groundDeep: '#48406b', rock: '#afa6d4', foliage: '#72e4ff', accent: '#82b8ff', water: '#66a8ff' }),
+        mkWorld('space', 3, "Nébuleuse des Voiles d'Ambre", 'Amber-Sail Nebula', 'Nuées cosmiques chaudes et relais solaires', 'nebula', ['sails', 'asteroids', 'orbits', 'relays'],
+          { top: '#1e0e34', bot: '#7e3660', tint: '#ff9e68', clouds: 0 }, { color: '#622b50', near: 32, far: 105 },
+          { ground: '#866888', groundDeep: '#46324a', rock: '#a884a6', foliage: '#ffb866', accent: '#ffa85c', water: '#5cc8ff' }),
+        mkWorld('space', 4, 'Phare du Zénith Galactique', 'Galactic-Zenith Lighthouse', "Arche stellaire baignée d'aurores célestes", 'zenith', ['arch', 'orbits', 'crystals', 'beacon', 'sails'],
+          { top: '#081432', bot: '#266c8e', tint: '#7af5d8', clouds: 0 }, { color: '#1e5472', near: 36, far: 115 },
+          { ground: '#94a8c8', groundDeep: '#465675', rock: '#bfd0ea', foliage: '#6cf5d4', accent: '#5cc8ff', water: '#58e0ff' })
+      ],
       palette: {
         dark: pal('#05070f', '#0c1020', '#141a2e', '#1c233b', '#222a44', '#323d5e', '#eef2ff', '#c3cbe6', '#8b95b8', '#4b5475', '#5cc8ff', '#031420', 'rgba(92, 200, 255, 0.14)', 'dark'),
         light: pal('#e2e7f3', '#f8faff', '#edf1fa', '#e0e6f3', '#cfd7e8', '#b2bdd6', '#0b1020', '#283152', '#535d7c', '#9aa4c0', '#1f5fd1', '#ffffff', 'rgba(31, 95, 209, 0.1)', 'light')
@@ -81,13 +160,49 @@
       fx: { particles: 'petals', intensity: 1 },
       words: { xp: 'Graines', level: 'Saison', rank: 'Voie', quest: 'Intention', quests: 'Intentions', streak: 'Floraison', badge: 'Fleur', challenge: 'Pratique', perfect_day: 'Journée en harmonie', habit: 'Rituel', progress: 'Pousse' },
       ranks: ['Graine', 'Germe', 'Pousse', 'Bourgeon', 'Feuille', 'Fleur', 'Bonsaï', 'Arbre', 'Bosquet', 'Forêt calme', 'Maître du jardin'],
+      worlds: [
+        mkWorld('garden', 0, 'Cour du Sable Calme', 'Quiet-Sand Courtyard', 'Galets polis et premières pousses tendres', 'sand_court', ['stones', 'bamboo', 'sprouts', 'rake_lines'],
+          { top: '#6aa8d8', bot: '#e8efd8', tint: '#ffe6b8', clouds: 2 }, { color: '#dce4cc', near: 15, far: 44 },
+          { ground: '#d6cfb8', groundDeep: '#8c856e', rock: '#8c928c', foliage: '#6ebd6e', accent: '#78c888', water: '#5eb8c8' }),
+        mkWorld('garden', 1, 'Sentier des Bambous Chantants', 'Singing-Bamboo Path', 'Feuilles vert tendre filtrant la lumière', 'bamboo_grove', ['bamboo', 'grass', 'lantern', 'stepping_stones'],
+          { top: '#52a4c8', bot: '#d4f0d8', tint: '#c8f5be', clouds: 3 }, { color: '#c4e6ca', near: 14, far: 42 },
+          { ground: '#6db86a', groundDeep: '#36683a', rock: '#849086', foliage: '#48b85c', accent: '#8fd19e', water: '#4cb8c4' }),
+        mkWorld('garden', 2, 'Bassin des Nénuphars Clairs', 'Clear-Lily Pond', "Miroir d'eau fraîche et fleurs flottantes", 'lily_pond', ['pond', 'lilies', 'bridge', 'trees', 'flowers'],
+          { top: '#4898d4', bot: '#cef0ec', tint: '#ffd6e0', clouds: 3 }, { color: '#c0e6e2', near: 14, far: 44 },
+          { ground: '#62b074', groundDeep: '#306240', rock: '#7e8e8c', foliage: '#44aa68', accent: '#f29cb8', water: '#38b6d4' }),
+        mkWorld('garden', 3, 'Colline des Cerisiers au Vent', 'Wind-Blossom Hill', 'Pétales roses dans la brise dorée', 'blossom_hill', ['blossom_trees', 'flowers', 'lantern', 'torii', 'grass'],
+          { top: '#5a8cd8', bot: '#fbe0e6', tint: '#ffc4d6', clouds: 3 }, { color: '#f0d2da', near: 15, far: 46 },
+          { ground: '#78bc72', groundDeep: '#3d6b3e', rock: '#8e8892', foliage: '#f49cbb', accent: '#e05a68', water: '#54b4d8' }),
+        mkWorld('garden', 4, "Sanctuaire des Brumes d'Émeraude", 'Emerald-Mist Sanctuary', "Harmonie parfaite entre l'eau, l'arbre et le ciel", 'sanctuary', ['pond', 'blossom_trees', 'torii', 'pavilion', 'lantern', 'lilies'],
+          { top: '#2e7898', bot: '#d8f4e4', tint: '#ffe2a8', clouds: 3 }, { color: '#c8ead8', near: 15, far: 48 },
+          { ground: '#5ca876', groundDeep: '#2b5a3c', rock: '#8a948e', foliage: '#66cc8a', accent: '#8fd19e', water: '#40c4cc' })
+      ],
       palette: {
         dark: pal('#0a0f0c', '#121914', '#1a231d', '#222e26', '#26322a', '#364639', '#eef3ec', '#c7d3c6', '#8fa192', '#4f5f52', '#8fd19e', '#0a1f10', 'rgba(143, 209, 158, 0.14)', 'dark'),
         light: pal('#e6ebe2', '#fafcf7', '#eff3ea', '#e2e9dc', '#d1dbc9', '#b5c4aa', '#101a12', '#2d3a2f', '#56675a', '#9fae9f', '#2c7442', '#ffffff', 'rgba(44, 116, 66, 0.1)', 'light')
       }
     }
   ];
-  const PRESET = {}; PRESETS.forEach((p) => { PRESET[p.id] = p; });
+  const PRESET = {}, BY_METAPHOR = {};
+  PRESETS.forEach((p) => { PRESET[p.id] = p; BY_METAPHOR[p.metaphor] = p; });
+  // Régions d'un univers (préréglage, métaphore ou univers personnalisé qui hérite de sa métaphore).
+  function presetForWorlds(u) {
+    if (typeof u === 'string') return PRESET[u] || BY_METAPHOR[u] || PRESET.classic;
+    if (u && typeof u === 'object') {
+      if (!u.custom && typeof u.id === 'string' && PRESET[u.id]) return PRESET[u.id];
+      if (typeof u.metaphor === 'string' && BY_METAPHOR[u.metaphor]) return BY_METAPHOR[u.metaphor];
+      if (typeof u.base === 'string' && (PRESET[u.base] || BY_METAPHOR[u.base])) return PRESET[u.base] || BY_METAPHOR[u.base];
+    }
+    return PRESET.classic;
+  }
+  const worldsOf = (u) => presetForWorlds(u).worlds.map(cloneWorld);
+  // Région pour un rang 1..11 (1-indexé : rangs 1–2, 3–4, 5–6, 7–8, 9–11).
+  function worldAt(u, rank1) {
+    const list = presetForWorlds(u).worlds, v = +rank1;
+    const r = isFinite(v) ? Math.max(1, Math.min(11, Math.floor(v))) : 1;
+    return cloneWorld(list.find((w) => r >= w.minRank && r <= w.maxRank) || list[0]);
+  }
+  const worldForRankIdx = (u, rankIdx) => { const v = +rankIdx; return worldAt(u, (isFinite(v) ? Math.max(0, Math.floor(v)) : 0) + 1); };
 
   /* =========================================================
      COULEURS : format, luminance, contraste (WCAG 2.x), mélange
@@ -241,13 +356,13 @@
   function resolve(state, id) {
     const want = id || state.active;
     const c = state.custom.find((u) => u.id === want);
-    if (c) return { id: c.id, custom: true, name: c.name, role: c.role || '', decor: c.decor || '', metaphor: c.metaphor, fx: fxClean(c.fx, c.metaphor), accent: c.accent, bg: c.bg, words: Object.assign({}, c.words), ranks: c.ranks.slice(), base: c.base };
+    if (c) return { id: c.id, custom: true, name: c.name, role: c.role || '', decor: c.decor || '', metaphor: c.metaphor, fx: fxClean(c.fx, c.metaphor), accent: c.accent, bg: c.bg, words: Object.assign({}, c.words), ranks: c.ranks.slice(), worlds: worldsOf(c), base: c.base };
     const p = PRESET[want] || PRESET.classic;
-    return { id: p.id, custom: false, name: p.name, role: p.role, decor: p.decor, metaphor: p.metaphor, fx: fxClean(p.fx, p.metaphor), accent: p.palette.dark.accent, bg: p.palette.dark.bg, words: Object.assign({}, p.words), ranks: p.ranks.slice() };
+    return { id: p.id, custom: false, name: p.name, role: p.role, decor: p.decor, metaphor: p.metaphor, fx: fxClean(p.fx, p.metaphor), accent: p.palette.dark.accent, bg: p.palette.dark.bg, words: Object.assign({}, p.words), ranks: p.ranks.slice(), worlds: worldsOf(p) };
   }
   const paletteOf = (u, mode) => (u.custom ? derivePalettes(u.accent, u.bg)[mode] : PRESET[u.id].palette[mode]);
 
-  LS.Univers = { FX_PARTICLES, FX_PARTICLE_LABELS, FX_INTENSITY_LABELS, fxDefault, fxClean, KEYS, KEY_LABELS, METAPHORS, METAPHOR_LABELS, LIMITS, TOKENS, PRESETS, PRESET, isHex, lum, contrast, mix, derivePalette, derivePalettes, NOTE_TEXT, cleanText, validateUniverse, parseImport, exportText, stateOf, resolve, paletteOf };
+  LS.Univers = { FX_PARTICLES, FX_PARTICLE_LABELS, FX_INTENSITY_LABELS, fxDefault, fxClean, KEYS, KEY_LABELS, METAPHORS, METAPHOR_LABELS, LIMITS, TOKENS, WORLD_SPANS, PRESETS, PRESET, worldsOf, worldAt, worldForRankIdx, isHex, lum, contrast, mix, derivePalette, derivePalettes, NOTE_TEXT, cleanText, validateUniverse, parseImport, exportText, stateOf, resolve, paletteOf };
 
   /* =========================================================
      INTERFACE (navigateur seulement)
@@ -266,7 +381,7 @@
     if (m) { const i = +m[1]; return i >= 1 && u.ranks.length ? u.ranks[Math.min(i, u.ranks.length) - 1] : null; }
     return u.words[key] || null;
   });
-  APP.setUniverseProvider(() => { const u = current(); return { id: u.id, metaphor: u.metaphor || 'custom', name: u.name, role: u.role, decor: u.decor, ranks: u.ranks, custom: u.custom, fx: u.fx }; });
+  APP.setUniverseProvider(() => { const u = current(); return { id: u.id, metaphor: u.metaphor || 'custom', name: u.name, role: u.role, decor: u.decor, ranks: u.ranks, worlds: u.worlds, custom: u.custom, fx: u.fx }; });
   // Rang n° i (0 = premier) de l'univers actif ; null pour Classique (le module de gamification garde ses titres).
   APP.universeRank = (i) => { const u = current(); if (u.id === 'classic') return null; return u.ranks[Math.max(0, Math.min(u.ranks.length - 1, i | 0))] || null; };
 
