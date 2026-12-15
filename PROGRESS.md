@@ -33,3 +33,13 @@
 | 2026-12-14 | S Scène 3D temps réel (Three.js r149 local) avec repli 2D | claude | opus | — | ✅ vérifié (Chrome, pas de vrai téléphone) | Themauritian1996/scene-3d |
 | 2026-12-14 | M Animations d'interface (cascade, chiffres, pop 3D, effets en profondeur) | claude | sonnet | — | ✅ vérifié | Themauritian1996/motion-ui |
 | 2026-12-14 | QA Revue croisée qa-guard | claude (session neuve) | opus | Antigravity non utilisé (demande) | ✅ 1 bloquant + contraste corrigés | — |
+| 2026-12-15 | P1 Moteur du plan guidé et bilan du dimanche | claude | opus | — | ✅ vérifié | Themauritian1996/plan-moteur |
+| 2026-12-15 | G1 Moteur des récompenses (pièces, boutique, gel, coffre, boss, compagnon) | antigravity | gemini-4-neon-high | — | ✅ vérifié | Themauritian1996/recompenses |
+| 2026-12-15 | V1 Mondes 3D nommés, style cartoon | antigravity → claude | gemini-4-carbon-high → opus | quota Gemini puis Claude Antigravity épuisés | ✅ vérifié | Themauritian1996/mondes-3d |
+| 2026-12-15 | N1 Health Connect, widget Android, rappels intelligents | claude | opus | — | ✅ vérifié (build Actions, pas de téléphone) | Themauritian1996/natif-android |
+| 2026-12-15 | P2 Écrans du plan et du bilan du dimanche | antigravity → claude | gemini-4-carbon-medium → sonnet | quotas Antigravity épuisés | ✅ vérifié | Themauritian1996/plan-ecrans |
+| 2026-12-15 | P3 Plan avec l'IA | claude | sonnet | — | ✅ vérifié (réponses simulées) | Themauritian1996/plan-ia |
+| 2026-12-15 | G2 Écrans des récompenses | antigravity → claude | gemini-4-neon-medium → sonnet | quotas Antigravity épuisés | ✅ vérifié | Themauritian1996/recompenses-ecrans |
+| 2026-12-15 | S1 Rapport soignant et défis entre amis | claude | sonnet | — | ✅ vérifié | Themauritian1996/rapport-defis |
+| 2026-12-15 | D1 Passe de design professionnelle | claude | opus | — | ✅ vérifié | Themauritian1996/design-pro |
+| 2026-12-15 | QA Revue croisée qa-guard + corrections | claude (session neuve) | opus / sonnet | Gemini hors quota | ✅ 3 importants + 6 mineurs corrigés | Themauritian1996/corrections-revue |
