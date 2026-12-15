@@ -50,15 +50,17 @@
 
   // Qualité : 1 = normale (densité de pixels ≤ 2), 0 = réduite (densité 1, moitié moins de particules et sans contours secondaires).
   const QUALITY = [{ name: 'low', dprCap: 1, particles: 0.5, grass: 0.5, outlines: false }, { name: 'high', dprCap: 2, particles: 1, grass: 1, outlines: true }];
-  const SLOW_MS = 33, SLOW_RUN = 8, PAUSE_MS = 250;
+  const SLOW_MS = 33, SLOW_RUN = 8, PAUSE_MS = 250, LONG_PAUSE_MS = 1000;
   function pixelRatioFor(level, dpr) {
     const q = QUALITY[clamp(Math.floor(+level || 0), 0, QUALITY.length - 1)], d = +dpr > 0 ? +dpr : 1;
     return Math.min(q.dprCap, d, 2);
   }
-  function perfStep(p, frameMs) {
+  // continuous : images enchaînées sans pause d'onglet (la boucle repart de zéro après une pause) ; alors une image
+  // très lente (jusqu'à 1 s) compte bien comme lente, pour que la qualité baisse aussi sur un appareil très ralenti.
+  function perfStep(p, frameMs, continuous) {
     const q = { level: p && p.level != null ? p.level : QUALITY.length - 1, slow: (p && p.slow) || 0, changed: false };
     const ms = +frameMs;
-    if (!(ms > 0) || ms > PAUSE_MS) return q;
+    if (!(ms > 0) || ms > (continuous ? LONG_PAUSE_MS : PAUSE_MS)) return q;
     q.slow = ms > SLOW_MS ? q.slow + 1 : 0;
     if (q.slow >= SLOW_RUN && q.level > 0) { q.level -= 1; q.slow = 0; q.changed = true; }
     return q;
@@ -95,7 +97,7 @@
     const fogNear = metaphor === 'space' ? 40 : veil ? 7 + (1 - veil) * 9 : 16, fogFar = metaphor === 'space' ? 120 : veil ? 24 + (1 - veil) * 14 : 48;
     return { body: cel.body, p: cel.p, tod, dir, key: Math.round(key * 1000) / 1000, ambient: Math.round(ambient * 1000) / 1000, rim, golden, veil, fogNear, fogFar, night: tod === 'night' || metaphor === 'space', space: metaphor === 'space' };
   }
-  const FOV = 36;
+  const FOV = 36, BOSS_BAR_K = 1.18;
   function cameraFit(aspect) {
     const a = +aspect > 0 ? +aspect : 16 / 9, t = Math.tan((FOV / 2) * Math.PI / 180);
     return { fov: FOV, dist: Math.round(clamp(3.9 / (t * a), 6.4, 14) * 100) / 100 };
@@ -105,10 +107,61 @@
     return { x: Math.sin(s * 0.21) * 0.25 + x * 0.6, y: Math.sin(s * 0.17 + 1) * 0.12 - y * 0.3, z: Math.sin(s * 0.13) * 0.15 };
   }
   // Caméra du niveau : assez proche du héros sur téléphone (poursuite), toute l'île sur grand écran.
+  // Pose de la caméra du niveau (pure) : légère poursuite du héros (hx), parallaxe px (−1..1).
+  function levelPose(fit, hx, px) {
+    const f = fit || levelCamera(16 / 9), x = (+hx || 0) * f.follow + f.cx + clamp(+px || 0, -1, 1) * 0.18;
+    return { pos: [x + 0.1, f.height, f.dist], look: [x, f.ly, -0.45] };
+  }
+  // Projection d'un point en coordonnées normalisées de l'écran (−1..1) pour une pose et un rapport largeur/hauteur.
+  function projectNdc(pose, aspect, q) {
+    const P = pose.pos, L = pose.look, t = Math.tan((FOV / 2) * Math.PI / 180);
+    let fx = L[0] - P[0], fy = L[1] - P[1], fz = L[2] - P[2]; const fl = Math.hypot(fx, fy, fz); fx /= fl; fy /= fl; fz /= fl;
+    let rx = -fz, rz = fx; const rl = Math.hypot(rx, rz); rx /= rl; rz /= rl; // droite = avant × haut
+    const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy; // haut = droite × avant
+    const dx = q[0] - P[0], dy = q[1] - P[1], dz = q[2] - P[2];
+    const x = dx * rx + dz * rz, y = dx * ux + dy * uy + dz * uz, z = dx * fx + dy * fy + dz * fz;
+    return { x: x / (z * t * aspect), y: y / (z * t), z };
+  }
+  // Points qui doivent toujours rester à l'écran : héros sur chaque point du chemin, portail et drapeau, boss et sa barre de PV.
+  function levelKeyPoints() {
+    const LV = LS.Level3D; if (!LV) return { heroes: [], fixed: [], bar: [] };
+    const lay = LV.layout(LV.MAX_NODES, 0), g = lay.portal, b = lay.boss, barY = b.y + BOSS_BAR_K * 1.3 + 0.05;
+    return {
+      heroes: lay.points.map((p) => [[p.x - 0.35, p.y, p.z], [p.x + 0.35, p.y, p.z], [p.x, p.y + 1.3, p.z]]),
+      fixed: [[g.x - 0.5, g.y + 1.15, g.z], [g.x + 0.5, g.y, g.z], [g.x + 0.9, g.y + 0.95, g.z + 0.12], [b.x - 0.7, b.y, b.z], [b.x + 0.75, b.y + 0.7, b.z], [b.x, b.y + 1.6, b.z]],
+      bar: [[b.x - 0.45, barY + 0.3, b.z], [b.x + 0.45, barY + 0.3, b.z], [b.x + 0.45, barY - 0.06, b.z]]
+    };
+  }
+  // Le cadrage tient si tout est à 10 % des bords au moins (parallaxe comprise) et si la barre de PV
+  // ne passe pas sous les boutons en haut à droite de la scène (écrans étroits).
+  function levelFits(fit, aspect) {
+    const K = levelKeyPoints(), LV = LS.Level3D; if (!LV) return true;
+    const lay = LV.layout(LV.MAX_NODES, 0), lim = 0.9;
+    const ok = (pose, q, isBar) => { const n = projectNdc(pose, aspect, q); if (!(n.z > 0) || Math.abs(n.x) > lim || Math.abs(n.y) > lim) return false; return !(isBar && aspect < 3 && n.x > 0.3 && n.y > 0.45); };
+    for (const hp of lay.points) for (const px of [-1, 0, 1]) {
+      const pose = levelPose(fit, hp.x, px);
+      for (const h of K.heroes) for (const q of h) if (!ok(pose, q)) return false;
+      for (const q of K.fixed) if (!ok(pose, q)) return false;
+      for (const q of K.bar) if (!ok(pose, q, true)) return false;
+    }
+    return true;
+  }
+  // Caméra du niveau : la plus proche possible qui garde héros, prochain nœud, portail, boss et barre de PV dans le cadre.
+  const camCache = new Map();
   function levelCamera(aspect) {
-    const a = +aspect > 0 ? +aspect : 16 / 9, t = Math.tan((FOV / 2) * Math.PI / 180);
-    const hw = clamp(1.5 + 1.1 * a, 3.3, 5.6), dist = Math.max(4.8, hw / (t * a));
-    return { fov: FOV, dist: Math.round(dist * 100) / 100, follow: Math.round(clamp(((5.6 - hw) / 2.3) * 0.6, 0.12, 0.5) * 100) / 100, height: Math.round(dist * 0.46 * 100) / 100 };
+    const a = +aspect > 0 ? +aspect : 16 / 9, key = Math.round(a * 100);
+    if (camCache.has(key)) return camCache.get(key);
+    const follow = a < 2.2 ? 0.12 : 0.06;
+    let fit = null;
+    search: for (let d = 5; d <= 20; d += 0.1) {
+      for (const ly of [0.75, 1.05, 1.35, 1.65]) for (const hk of [0.5, 0.42, 0.58]) for (const cx of [0.25, 0.5, 0]) {
+        const f = { fov: FOV, dist: Math.round(d * 100) / 100, height: Math.round(d * hk * 100) / 100, ly, cx, follow };
+        if (!fit) fit = f;
+        if (levelFits(f, a)) { fit = f; break search; }
+      }
+    }
+    camCache.set(key, fit);
+    return fit;
   }
   // Phrase décrivant la progression sur le chemin (traduite par en-scene.js) : complète l'aria-label de la scène.
   function levelLabel(done, total) {
@@ -220,7 +273,7 @@
 
   const logic = {
     METAPHORS, RANK_MAX, TOON_TONES, QUALITY, SLOW_MS, SLOW_RUN, P3_MAX, COMPANION_SPECIES,
-    rendererChoice, decor3d, decorLabel, pixelRatioFor, perfStep, particles3d, celestial, timeOfDay, lightOf, cameraFit, cameraSway, markerLayout, levelCamera, levelLabel,
+    rendererChoice, decor3d, decorLabel, pixelRatioFor, perfStep, particles3d, celestial, timeOfDay, lightOf, cameraFit, cameraSway, markerLayout, levelCamera, levelLabel, levelPose, projectNdc, levelKeyPoints, levelFits,
     normCompanion, normBoss, normDeco, worldRecipe, transitionStep
   };
 
@@ -978,7 +1031,7 @@
       lv.gmat.opacity = 0.5 + 0.18 * Math.sin(t * 3);
       const target = self.targetIdx == null ? 0 : self.targetIdx, nx = Math.min(n + 1, (self.heroIdx || 0) + 1);
       const p = lv.lay.points[nx];
-      if (p && (self.heroIdx || 0) <= n) {
+      if (n > 0 && p && (self.heroIdx || 0) <= n) {
         lv.next.visible = true;
         const k = 1 + Math.sin(t * 4) * 0.08;
         lv.next.position.set(p.x, p.y + (p.kind === 'goal' ? 0.13 : 0.16), p.z); lv.next.scale.set(0.36 * k, 0.36 * k, 0.4);
@@ -1399,7 +1452,7 @@
         // Barre de PV toujours face à la caméra
         let bar = null;
         if (b.active) {
-          bar = new T3.Group(); bar.position.set(bx, gy + 1.22 * sc + 0.1, bz); world.add(bar);
+          bar = new T3.Group(); bar.position.set(bx, gy + BOSS_BAR_K * sc + 0.05, bz); bar.name = 'dyn'; world.add(bar);
           mesh(G.box, M([24, 18, 34], { basic: 1, nofog: 1 }), 0, 0, 0, 0.84, 0.11, 0.01, bar);
           mesh(G.box, M([70, 40, 60], { basic: 1, nofog: 1 }), 0, 0, 0.005, 0.78, 0.065, 0.01, bar);
           const fc = r > 0.5 ? mix([255, 90, 90], P.warn, 0.2) : r > 0.25 ? P.warn : [255, 70, 70];
@@ -1579,6 +1632,7 @@
     }
 
     function buildParticles(st, P, W, L) {
+      if (particles && particles.mat) particles.mat.dispose();
       if (fxGroup) { scene.remove(fxGroup); disposeTree(fxGroup); }
       fxGroup = new T3.Group(); scene.add(fxGroup); particles = null;
       const fx = st.fx || {};
@@ -1625,7 +1679,11 @@
 
     /* ---- Construction / libération ---- */
     function disposeTree(g) {
-      g.traverse((obj) => { if (obj.geometry && !obj.isSprite && !Object.values(G).includes(obj.geometry)) obj.geometry.dispose(); });
+      const shared = Object.values(G);
+      g.traverse((obj) => {
+        if (obj.isInstancedMesh) obj.dispose(); // libère les tampons d'instances (matrices, couleurs)
+        if (obj.geometry && !obj.isSprite && !shared.includes(obj.geometry)) obj.geometry.dispose();
+      });
     }
     function disposeWorld() {
       if (world) { scene.remove(world); disposeTree(world); }
@@ -1670,7 +1728,7 @@
         if (companion) bake(companion.body, [companion.wingL, companion.wingR, companion.tail, companion.halo].filter(Boolean));
         if (bossObj && bossObj.kind === 'active') bake(bossObj.rig, [bossObj.mouth].concat(bossObj.shards));
         if (lv && lv.chest) { bake(lv.chest.lid); bake(lv.chest.g, [lv.chest.lid]); }
-        const skip = [hero && hero.root, companion && companion.root, bossObj && bossObj.root, lv && lv.chest && lv.chest.g].filter(Boolean);
+        const skip = [hero && hero.root, companion && companion.root, bossObj && bossObj.root, bossObj && bossObj.bar, lv && lv.chest && lv.chest.g].filter(Boolean);
         const dyn = dynamicOf(world).concat(skip, lv ? lv.gems.concat([lv.ring, lv.core, lv.next]) : []);
         bake(world, dyn);
       });
@@ -1707,12 +1765,12 @@
       const dt = dt0 == null ? 1 : dt0, fit = self.fit || levelCamera(16 / 9), hp = self.heroPos || { x: -3.35, y: 0, z: 0.95 };
       self.px += (self.tx - self.px) * 0.06; self.py += (self.ty - self.py) * 0.06;
       const s = cameraSway(self.t, self.px, self.py);
-      // Poursuite légère du héros, bornée à l'île
-      const want = clamp(hp.x * fit.follow, -2.6, 2.6), wantZ = clamp(hp.z * 0.35, -0.5, 0.5), kk = Math.min(1, dt * 2.2);
-      self.cx = self.cx == null ? want : self.cx + (want - self.cx) * kk;
-      self.cz = self.cz == null ? wantZ : self.cz + (wantZ - self.cz) * kk;
-      let px = self.cx + 0.25 + s.x * 0.7, py = fit.height + s.y + hp.y * 0.35, pz = fit.dist + self.cz + s.z;
-      let lx = self.cx + 0.15 + self.px * 0.15, ly = 0.3 + hp.y * 0.5, lz = self.cz - 0.45;
+      // Poursuite légère du héros : la pose garde tout le niveau dans le cadre (levelFits)
+      const kk = Math.min(1, dt * 2.2);
+      self.cx = self.cx == null ? hp.x : self.cx + (hp.x - self.cx) * kk;
+      const pose = levelPose(fit, self.cx, self.px), sw = 0.25;
+      let px = pose.pos[0] + (s.x - self.px * 0.6) * sw, py = pose.pos[1] + s.y * sw, pz = pose.pos[2] + s.z * sw;
+      let lx = pose.look[0], ly = pose.look[1], lz = pose.look[2];
       if (self.orbit) {
         const k = clamp(self.orbit.t / LV.ORBIT_DUR, 0, 1), O = LV.orbitCam(k, { x: hp.x, y: hp.y + 0.55, z: hp.z }, { x: px, y: py, z: pz });
         px = O.x; py = O.y; pz = O.z;
@@ -1755,7 +1813,7 @@
     function advance(i) {
       const n = lv ? lv.lay.points.length - 1 : LV.nodeCount(self.st && self.st.total) + 1, to = clamp(Math.floor(+i || 0), 0, n);
       self.cheerAt = 0;
-      if (isStill()) { self.hop = null; self.heroIdx = to; return; }
+      if (isStill()) { self.hop = null; self.heroIdx = to; if (self.alive && !self.lost) { try { stepAll(self.t, 0); render(0); } catch (e) { fail(); } } return; }
       if (self.hop) {
         const hp = self.hop, cur = hp.plan[hp.k][1];
         hp.plan = hp.plan.slice(0, hp.k + 1).concat(LV.hopPlan(cur, to));
@@ -1785,9 +1843,9 @@
       self.raf = 0;
       if (!running()) { self.last = 0; return; }
       if (!el.isConnected) { api.destroy(); return; }
-      const ms = self.last ? now - self.last : 16; self.last = now;
-      self.perf = perfStep(self.perf, ms);
-      if (ms < PAUSE_MS) { self.frameMs = self.frameMs * 0.9 + ms * 0.1; self.frames++; }
+      const cont = !!self.last, ms = cont ? now - self.last : 16; self.last = now;
+      self.perf = perfStep(self.perf, ms, cont);
+      if (ms < (cont ? LONG_PAUSE_MS : PAUSE_MS)) { self.frameMs = self.frameMs * 0.9 + ms * 0.1; self.frames++; }
       if (self.perf.changed) {
         size();
         if (self.st) build(self.st);
@@ -1819,6 +1877,7 @@
       canvas.removeEventListener('webglcontextlost', onLost, false);
       try {
         disposeWorld();
+        if (particles && particles.mat) particles.mat.dispose(); particles = null;
         if (fxGroup) { disposeTree(fxGroup); scene.remove(fxGroup); fxGroup = null; }
         Object.values(G).forEach((g) => g.dispose());
         dotTex.dispose(); toonTex.dispose(); if (skyTex) skyTex.dispose();
