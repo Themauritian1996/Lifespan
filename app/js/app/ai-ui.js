@@ -240,5 +240,79 @@
     }
   }
   APP.slot('ai-coach', (el, prof) => renderCoach(el, prof));
+
+  /* ---------- Plan guidé avec l'IA : APP.planAi (promesses) ----------
+     Chaque appel : IA activée + clé, un seul envoi à la fois (verrou commun avec le coach), accord du fournisseur
+     (fenêtre avec l'aperçu EXACT des données si l'accord manque), erreurs sous forme { ok:false, code, error }.
+     Rien n'est enregistré ici : customize() et adjust() renvoient une proposition ; l'écran la valide puis appelle
+     LS.Plan.save(prof, res.plan) ou LS.Plan.applyReview(prof, weekKey, res.review). */
+  function consentDialog(provider, data) {
+    return new Promise((resolve) => {
+      const prev = document.activeElement, box = document.createElement('div');
+      box.setAttribute('style', 'position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.55)');
+      box.innerHTML = `<div class="ai-box" role="dialog" aria-modal="true" aria-labelledby="ai-plan-h" style="max-width:560px;width:100%;max-height:90vh;overflow:auto;background:var(--surface,var(--card,#fff));color:var(--text,inherit);padding:16px;border-radius:12px">
+        <h3 class="ai-h3" id="ai-plan-h" tabindex="-1">Avant l'envoi</h3>
+        <p class="small"><span>Voici exactement les données envoyées à</span> <span>${esc(P[provider].label)}</span><span>, avec une consigne de coach. Le fournisseur facture la demande sur ton compte. Ni nom, ni e-mail, ni identifiant.</span></p>
+        <pre class="ai-pre" data-notr tabindex="0" aria-label="Données envoyées">${esc(JSON.stringify(data, null, 2))}</pre>
+        <div class="ai-acts"><button type="button" class="btn sm primary" data-ok>J'accepte et j'envoie</button><button type="button" class="btn sm" data-no>Annuler</button></div></div>`;
+      const done = (v) => { document.removeEventListener('keydown', onKey, true); box.remove(); if (prev && prev.focus) { try { prev.focus(); } catch (e) { /* rien */ } } resolve(v); };
+      const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); done(false); } };
+      box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.hasAttribute('data-ok')) done(true); else if ((b && b.hasAttribute('data-no')) || e.target === box) done(false); });
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(box);
+      const h = box.querySelector('#ai-plan-h'); if (h) h.focus();
+    });
+  }
+  const fail = (code) => ({ ok: false, code, error: AI.errorText(code) });
+  async function planCall(kind, data, extra) {
+    const s0 = AI.load();
+    if (!s0.on) return fail('off');
+    const tok = flight.enter();
+    if (!tok) return fail('inflight'); // une seule demande, une seule facturation
+    try {
+      const s = AI.load(), provider = s.provider;
+      if (!s.keys[provider]) return fail('nokey');
+      if (!AI.hasConsent(s, provider)) {
+        if (!(await consentDialog(provider, data))) return fail('declined');
+        AI.setConsent(provider, true);
+      }
+      const { key } = await readKey(s, provider);
+      if (!key) return fail('nokey');
+      const r = await AI.ask(Object.assign({ provider, model: s.models[provider], key, kind, data, lang: lang() }, extra));
+      return r.ok ? r : fail(r.code);
+    } finally { flight.leave(tok); }
+  }
+  const P3 = () => LS.Plan;
+  const answersFor = (a, plan) => (a && typeof a === 'object' ? a : plan || {});
+  APP.planAi = {
+    // Questionnaire + plan des règles → plan personnalisé (from:'ai', repassé dans les bornes) + missions + explication
+    async customize(prof, answers, plan) {
+      const P = P3();
+      if (!P) return fail('request');
+      const base = P.sanitize(plan) || (prof ? P.build(answers, prof, new Date()) : null);
+      if (!base || !prof) return fail('noplan');
+      const data = AI.planData({ prof, answers: answersFor(answers, base), plan: base });
+      const r = await planCall('plan-custom', data, { plan: base });
+      return r.ok ? { ok: true, plan: r.plan, missions: r.missions, explanation: r.explanation, clamped: !!r.clamped } : r;
+    },
+    // Texte court en langage simple
+    async explain(prof, plan) {
+      const P = P3(), base = P ? P.sanitize(plan) : null;
+      if (!base || !prof) return fail('noplan');
+      const r = await planCall('plan-explain', AI.planData({ prof, plan: base }), {});
+      return r.ok ? { ok: true, text: r.text, blocks: AI.blocks(r.text), truncated: !!r.truncated } : r;
+    },
+    // Bilan du dimanche → décision proposée + conseils ; à valider par la personne avant LS.Plan.applyReview
+    async adjust(prof, weekKey, stats) {
+      const P = P3(), base = prof && P && P.planOf ? P.planOf(prof) : null;
+      if (!base || !P.weekMonday(weekKey)) return fail('noplan');
+      const st = Object.assign({}, P.weekStats(prof, base, weekKey), stats && typeof stats === 'object' ? stats : {});
+      const data = AI.planData({ prof, plan: base, week: { key: weekKey, stats: st } });
+      const r = await planCall('plan-adjust', data, { stats: st });
+      if (!r.ok) return r;
+      const review = P.review(base, st, { mood: st.mood, focus: st.focus, decision: r.decision });
+      return { ok: true, weekKey, decision: review.decision, proposed: r.proposed, tips: r.tips, review };
+    }
+  };
   // Les réponses sont gardées par identifiant de profil : un autre profil ne voit jamais la réponse du précédent.
 })();
