@@ -106,7 +106,11 @@
   // Habitudes du jour : leviers principaux + quêtes perso prévues aujourd'hui
   function todayItems(prof) {
     const now = new Date(), g = G(prof), items = [];
+    // Un plan actif qui couvre une variable remplace le levier du jour de cette variable (mission p:<var>)
+    let covered = new Set();
+    try { const pl = LS.Plan && prof && prof.game ? LS.Plan.planOf(prof) : null; if (pl && pl.steps) covered = new Set(Object.keys(pl.steps)); } catch (e) { covered = new Set(); }
     APP.dailyQuests(prof, APP.ctxFor(prof).lev).forEach((q) => {
+      if (covered.has(q.lever)) return;
       items.push({ type: 'lever', key: lvKey(q), q, label: q.text, xp: LEVER_XP, done: leverDone(prof, q), streak: keyStreak(g.days, lvKey(q), now) });
     });
     (prof.quests || []).filter((q) => APP.qDue(q, now)).forEach((q) => {

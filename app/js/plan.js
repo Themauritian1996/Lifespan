@@ -381,8 +381,13 @@
     if (!p || !mon) return { done: 0, total: 0, rate: 0 };
     const days = prof && plain(prof.game) && plain(prof.game.days) ? prof.game.days : {};
     let done = 0, total = 0;
+    // Premier jour réellement vécu : le plus tardif entre le début du plan et sa création (plan créé un mardi)
+    const cd = typeof p.created === 'string' ? new Date(p.created) : null;
+    const from = cd && !isNaN(cd) && dk(cd) > p.start ? dk(cd) : p.start;
     for (let i = 0; i < 7; i++) {
-      const d = addDays(mon, i), k = dk(d), checked = Array.isArray(days[k]) ? days[k] : [];
+      const d = addDays(mon, i), k = dk(d);
+      if (k < from) continue; // le plan n'existait pas encore ce jour-là
+      const checked = Array.isArray(days[k]) ? days[k] : [];
       missionsOn(p, prof, d).forEach((m) => { total++; if (checked.includes('m:' + m.id)) done++; });
     }
     const week = clamp(Math.floor((mon - parseDay(p.start)) / (7 * DAY) + 1e-9), 0, p.weeks - 1);

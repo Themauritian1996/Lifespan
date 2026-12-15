@@ -249,9 +249,16 @@
     if (q.freq === 'once') return q.date ? dayStr === q.date : true;
     return true;
   }
+  // Check-in rempli seulement par Health Connect (aucun champ saisi à la main)
+  function autoOnly(ci) {
+    if (!isPlain(ci) || !Array.isArray(ci.auto) || !ci.auto.length) return false;
+    const manual = Object.keys(ci).some((f) => f !== 'auto' && f !== 'quests' && ci[f] != null && ci[f] !== '' && !ci.auto.includes(f));
+    const hasQuests = Array.isArray(ci.quests) && ci.quests.length > 0;
+    return !manual && !hasQuests;
+  }
   function isDayActive(prof, dayStr) {
     if (!isPlain(prof) || !isDayKey(dayStr)) return false;
-    if (isPlain(prof.checkins) && own(prof.checkins, dayStr) && prof.checkins[dayStr]) return true;
+    if (isPlain(prof.checkins) && own(prof.checkins, dayStr) && prof.checkins[dayStr] && !autoOnly(prof.checkins[dayStr])) return true;
     const days = isPlain(prof.game) && isPlain(prof.game.days) ? prof.game.days : null;
     if (days && own(days, dayStr) && Array.isArray(days[dayStr]) && days[dayStr].length > 0) return true;
     if (Array.isArray(prof.quests) && prof.quests.some((q) => qDoneOn(q, dayStr))) return true;
@@ -260,7 +267,7 @@
   function hasActivityBefore(prof, dayStr) {
     if (!isPlain(prof) || !isDayKey(dayStr)) return false;
     if (isPlain(prof.checkins)) {
-      for (const k of Object.keys(prof.checkins)) if (isDayKey(k) && k < dayStr && prof.checkins[k]) return true;
+      for (const k of Object.keys(prof.checkins)) if (isDayKey(k) && k < dayStr && prof.checkins[k] && !autoOnly(prof.checkins[k])) return true;
     }
     const days = isPlain(prof.game) && isPlain(prof.game.days) ? prof.game.days : null;
     if (days) {
@@ -551,6 +558,13 @@
         else total += 7;
       });
     }
+    // Missions du plan guidé (p:) : une par jour prévu, sur les 7 jours de la semaine
+    try {
+      if (LS.Plan && isPlain(prof) && isPlain(prof.game)) {
+        const pl = LS.Plan.planOf(prof);
+        if (pl) for (let i = 0; i < 7; i++) total += (LS.Plan.today(pl, prof, addDays(start, i)) || []).length;
+      }
+    } catch (e) { /* plan illisible : on ignore */ }
     const ms = isPlain(prof) && isPlain(prof.game) && isPlain(prof.game.missions) && Array.isArray(prof.game.missions.custom)
       ? prof.game.missions.custom
       : [];

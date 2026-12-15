@@ -273,6 +273,7 @@
   if (!APP || !APP.slot || !LS.Plan) return;
   const P = LS.Plan;
   const esc = (s) => (APP.esc ? APP.esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
+  const trn = (s) => (LS.i18n && LS.i18n.t ? LS.i18n.t(s) : s);
   const w = (k, fr) => (APP.word ? APP.word(k, fr) : fr);
   const nowOf = () => {
     if (APP.planNow != null) {
@@ -931,6 +932,14 @@
       segs += `<i class="${!monWait && i < wkIdx ? 'past' : ''} ${!monWait && i === wkIdx ? 'now' : ''}"></i>`;
     }
 
+    // Dernier bilan « ralentir » ou « refaire » : une phrase courte explique pourquoi les repères ont baissé
+    let lowerNote = '';
+    try {
+      const rv = plan.reviews || {}, ks = Object.keys(rv).sort(), last = ks.length ? rv[ks[ks.length - 1]] : null;
+      if (last && (last.decision === 'down' || last.decision === 'repeat')) {
+        lowerNote = `<p class="xs muted plan-lower-note" data-plan-lower="${esc(last.decision)}">${esc(last.decision === 'down' ? 'Objectifs adoucis suite à ton dernier bilan.' : 'Semaine refaite : tes repères reviennent au palier précédent.')}</p>`;
+      }
+    } catch (e) { lowerNote = ''; }
     el.innerHTML = `<section class="tile plan-card" aria-labelledby="plan-card-h">
       <div class="tile-head">
         <div>
@@ -954,12 +963,13 @@
           <i style="width:${pct}%"></i>
         </div>
       </div>
+      ${lowerNote}
 
       <div class="plan-today-list" role="group" aria-label="Missions du plan aujourd'hui">
         ${ms.length ? ms.map((m, idx) => {
           const isDone = doneList.includes('m:' + m.id);
           return `<div class="plan-m-row ${isDone ? 'is-done' : ''}">
-            <button type="button" class="chk plan-m-chk" data-plan-m="${idx}" aria-pressed="${isDone}" aria-label="${esc((isDone ? 'Décocher : ' : 'Cocher : ') + m.title)}">${isDone ? APP.icon('check') : ''}</button>
+            <button type="button" class="chk plan-m-chk" data-plan-m="${idx}" aria-pressed="${isDone}" aria-label="${esc((isDone ? trn('Décocher : ') : trn('Cocher : ')) + trn(m.title))}">${isDone ? APP.icon('check') : ''}</button>
             <div class="plan-m-body">
               <div class="plan-m-title-line">
                 <span class="plan-m-title">${esc(m.title)}</span>

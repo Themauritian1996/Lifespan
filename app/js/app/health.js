@@ -163,7 +163,7 @@
       const days = applyDays(prof, byDay);
       hs.at = new Date().toISOString();
       save();
-      days.forEach((day) => APP.emit('checkin', { prof, day }));
+      days.forEach((day) => APP.emit('health-sync', { prof, day })); // pas une action de la personne : aucune récompense
       return days;
     })();
     try { return await syncing; } finally { syncing = null; }
