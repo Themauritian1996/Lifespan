@@ -731,6 +731,8 @@
 
     function build() {
       unmount3d();
+      // Anciens observateurs toujours déconnectés avant d'en créer de nouveaux (bascule 2D/3D, préférence de mouvement)
+      if (inst.ro) { inst.ro.disconnect(); inst.ro = null; } if (inst.io) { inst.io.disconnect(); inst.io = null; }
       if (isHidden()) {
         el.innerHTML = `<div class="sc-collapsed"><button type="button" class="sc-show" data-sc-toggle>${esc(T('Afficher la scène'))}</button></div>`;
         stage = cv = tip = wBadge = wBadgeName = veil = g = null; inst.cache = null; inst.parts = []; inst.pKey = '';

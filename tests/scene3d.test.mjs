@@ -251,3 +251,37 @@ test('L1 niveau : coffre du jour lu sans erreur dans APP.rewards, 3D seulement a
   assert.equal(typeof S3.logic.levelCamera, 'function');
   assert.equal(S3.supported(), false, 'sans THREE ni Level3D : repli 2D');
 });
+
+test('L1 cadrage : héros (sur tout le chemin), prochain nœud, portail, boss et barre de PV restent à l\'écran (|ndc| ≤ 0,95)', () => {
+  const LS2 = loadLS(['sources.js', 'app/level3d.js', 'app/scene.js', 'app/scene3d.js']), LL = LS2.Scene3D.logic, LV = LS2.Level3D;
+  for (const [w, h] of [[360, 220], [412, 240], [1280, 260]]) {
+    const a = w / h, fit = LL.levelCamera(a), K = LL.levelKeyPoints();
+    assert.ok(K.heroes.length >= 3 && K.fixed.length >= 4 && K.bar.length >= 2);
+    for (const total of [0, 1, 5, 8, 12]) {
+      for (let done = 0; done <= total; done++) {
+        const lay = LV.layout(total, done), hp = lay.points[lay.hero.index], next = lay.points[Math.min(lay.points.length - 1, lay.hero.index + 1)];
+        for (const px of [-1, 0, 1]) {
+          const pose = LL.levelPose(fit, hp.x, px);
+          const pts = [[hp.x, hp.y, hp.z], [hp.x, hp.y + 1.25, hp.z], [next.x, next.y + 0.5, next.z], ...K.fixed, ...K.bar];
+          for (const q of pts) {
+            const n = LL.projectNdc(pose, a, q);
+            assert.ok(n.z > 0 && Math.abs(n.x) <= 0.95 && Math.abs(n.y) <= 0.95, `${w}×${h} ${done}/${total} point ${q.map((v) => v.toFixed(2))} → ${n.x.toFixed(2)}, ${n.y.toFixed(2)}`);
+          }
+          if (a < 3) for (const q of K.bar) { const n = LL.projectNdc(pose, a, q); assert.ok(!(n.x > 0.3 && n.y > 0.45), 'barre de PV hors des boutons en haut à droite'); }
+        }
+      }
+    }
+  }
+});
+
+test('L1 qualité : sur un appareil très lent (images de 300 ms enchaînées), la qualité baisse ; une pause d\'onglet ne compte pas', () => {
+  let p = { level: 1, slow: 0 };
+  for (let i = 0; i < L.SLOW_RUN; i++) p = L.perfStep(p, 300, true);
+  assert.equal(p.level, 0);
+  let q = { level: 1, slow: 0 };
+  for (let i = 0; i < 20; i++) q = L.perfStep(q, 300);
+  assert.equal(q.level, 1, 'sans enchaînement continu : traité comme une pause');
+  let r = { level: 1, slow: 0 };
+  for (let i = 0; i < 20; i++) r = L.perfStep(r, 5000, true);
+  assert.equal(r.level, 1, 'une très longue image (veille) ne compte pas');
+});
