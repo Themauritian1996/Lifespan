@@ -578,12 +578,10 @@
           : '<p class="small muted">Aucune mission nouvelle à ajouter : tes habitudes actuelles couvrent déjà ces repères.</p>'}
         </section>
 
-        <div class="plan-wiz-foot">
-          <button type="button" class="btn" data-wiz-modify>Modifier</button>
-          <div class="plan-wiz-foot-r">
-            ${hasPlanAi() ? '<button type="button" class="btn" data-wiz-ai>Personnaliser avec l\'IA</button>' : ''}
-            <button type="button" class="btn primary" data-wiz-start>Commencer le plan</button>
-          </div>
+        <div class="plan-wiz-foot plan-prev-foot">
+          <button type="button" class="btn ghost plan-sec-btn" data-wiz-modify>Modifier</button>
+          ${hasPlanAi() ? '<button type="button" class="btn ghost plan-sec-btn" data-wiz-ai aria-label="Personnaliser avec l\'IA" title="Personnaliser avec l\'IA"><span class="plan-ai-short" aria-hidden="true">IA</span><span class="plan-ai-full">Personnaliser avec l\'IA</span></button>' : ''}
+          <button type="button" class="btn primary plan-main-btn" data-wiz-start>Commencer le plan</button>
         </div>
       </div>`;
     }

@@ -336,6 +336,7 @@ main, details { min-width: 0; max-width: 100%; }
   border: 1px solid var(--line);
 }
 .sim-sticky-act { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding-top: var(--s-2); border-top: 1px solid var(--line); }
+.sim-sticky-act .btn { min-height: 44px; }
 .sim-goal-card { margin-top: var(--s-3); gap: var(--s-3); padding: 14px 16px; }
 .sim-goal-summary { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-2); }
 .sim-goal-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
@@ -492,6 +493,8 @@ textarea { min-height: 140px; font-family: var(--f-mono); font-size: var(--fs-2)
 @media (min-width: 760px) {
   .sheet-foot { padding-bottom: 16px; }
 }
+#sheet.kb-open { --sab: 0px; }
+#sheet.kb-open .sheet-foot { padding-bottom: 12px; }
 .profile-list { display: flex; flex-direction: column; gap: var(--s-2); }
 .profile-item { display: flex; align-items: center; gap: var(--s-3); padding: 10px 12px; border-radius: var(--r-card); background: var(--surface-2); border: 1px solid transparent; }
 .profile-item.active { border-color: var(--text); }
@@ -700,4 +703,4 @@ html { scroll-padding-top: calc(var(--sat) + 76px); scroll-padding-bottom: calc(
   .seg button { padding-inline: 10px; }
 }
 .sim-goal-card .seg, .goal-dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; border-radius: var(--r-card); }
-.sim-goal-card .seg button, .goal-dl button { padding-inline: 4px; white-space: nowrap; text-align: center; }
+.sim-goal-card .seg button, .goal-dl button { padding-inline: 4px; white-space: nowrap; text-align: center; min-height: 44px; }

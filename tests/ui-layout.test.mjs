@@ -100,3 +100,47 @@ test('M1 : réglage Android bord à bord présent dans capacitor.config.json', (
   const cap = JSON.parse(readFileSync(join(rootDir, 'capacitor.config.json'), 'utf8'));
   assert.equal(cap.android && cap.android.adjustMarginsForEdgeToEdge, 'force');
 });
+
+// FIX-UI — corrections revue qa-guard mobile (zoom, cibles 44 px, aperçu du plan, clavier, effets fixes)
+const appJsDir = join(rootDir, 'app', 'js', 'app');
+const sheetsJs = readFileSync(join(appJsDir, 'sheets.js'), 'utf8').replace(/\r\n/g, '\n');
+const viewSimJs = readFileSync(join(appJsDir, 'view-sim.js'), 'utf8').replace(/\r\n/g, '\n');
+const fxJs = readFileSync(join(appJsDir, 'fx.js'), 'utf8').replace(/\r\n/g, '\n');
+const motionJs = readFileSync(join(appJsDir, 'motion.js'), 'utf8').replace(/\r\n/g, '\n');
+
+test('FIX-UI : syncVV divise --sheet-vh et --sheet-vtop par le zoom du body et bascule kb-open', () => {
+  assert.match(sheetsJs, /parseFloat\(getComputedStyle\(document\.body\)\.zoom\)\s*\|\|\s*1/);
+  assert.match(sheetsJs, /setProperty\('--sheet-vh',\s*Math\.round\(vv\.height\s*\/\s*z\)\s*\+\s*'px'\)/);
+  assert.match(sheetsJs, /setProperty\('--sheet-vtop',\s*Math\.round\(vv\.offsetTop\s*\/\s*z\)\s*\+\s*'px'\)/);
+  assert.match(sheetsJs, /classList\.toggle\('kb-open',\s*vv\.height\s*<\s*window\.innerHeight\s*-\s*100\)/);
+  // Vérification arithmétique aux 3 tailles de texte (1, 1.1, 1.22) sur un écran 740 px
+  for (const [z, expected] of [[1, 740], [1.1, 673], [1.22, 607]]) {
+    assert.equal(Math.round(740 / z), expected, 'zoom ' + z);
+  }
+});
+
+test('FIX-UI : #sim-goal-quick et boutons d\'échéance .goal-dl ont min-height 44 px', () => {
+  assert.doesNotMatch(viewSimJs, /class="btn primary sm"[^>]*id="sim-goal-quick"/);
+  assert.match(css, /\.sim-sticky-act \.btn \{[^}]*min-height:\s*44px/);
+  assert.match(css, /\.sim-goal-card \.seg button,\s*\.goal-dl button \{[^}]*min-height:\s*44px/);
+});
+
+test('FIX-UI : barre d\'actions de l\'aperçu du plan sur une seule ligne à 360 px', () => {
+  assert.match(planCss, /\.plan-prev-foot \{[^}]*flex-wrap:\s*nowrap/s);
+  assert.match(planCss, /\.plan-prev-foot \.plan-sec-btn \{[^}]*min-height:\s*44px/s);
+  assert.match(planCss, /\.plan-prev-foot \.plan-main-btn \{[^}]*flex:\s*1\s+1\s+auto/s);
+});
+
+test('FIX-UI : clavier ouvert retire --sab dans les feuilles', () => {
+  assert.match(css, /#sheet\.kb-open \{[^}]*--sab:\s*0px/);
+  assert.match(css, /#sheet\.kb-open \.sheet-foot \{[^}]*padding-bottom:\s*12px/);
+  assert.match(planCss, /#sheet\.kb-open \.plan-wiz-foot \{[^}]*padding-bottom:\s*12px/);
+});
+
+test('FIX-UI : effets position:fixed (fx.js et motion.js) compensent le zoom du body', () => {
+  assert.match(fxJs, /bodyZoom\s*=\s*\(\)\s*=>/);
+  assert.match(fxJs, /d\.style\.left\s*=\s*\(clamp\(x,\s*52,\s*vw - 52\)\s*\/\s*z\)/);
+  assert.match(fxJs, /flash\.style\.left\s*=\s*\(pt\.x\s*\/\s*z\)/);
+  assert.match(motionJs, /bodyZoom\s*=\s*\(\)\s*=>/);
+  assert.match(motionJs, /d\.style\.left\s*=\s*\(e\.clientX\s*\/\s*z\)/);
+});

@@ -152,7 +152,7 @@
         <div><div class="k">Âge attendu</div><div class="v" data-o="dle">±0,0</div></div>
         <div><div class="k">En santé</div><div class="v" data-o="dhale">±0,0</div></div>
         <div><div class="k">Âge de risque</div><div class="v" data-o="drisk">±0,0</div></div>
-        <div class="sim-sticky-act" data-sim-sticky-act hidden><span class="xs muted" data-o="nchg">0 changement</span><button class="btn primary sm" id="sim-goal-quick" type="button">Définir l'objectif</button></div>
+        <div class="sim-sticky-act" data-sim-sticky-act hidden><span class="xs muted" data-o="nchg">0 changement</span><button class="btn primary" id="sim-goal-quick" type="button">Définir l'objectif</button></div>
       </div>
       <div class="presets" role="group" aria-label="Scénarios rapides">${PRESETS.filter((pr) => !pr.when || pr.when(base)).map((pr) => `<button class="btn sm" type="button" data-preset-sim="${pr.id}">${esc(pr.label)}</button>`).join('')}</div>
       <div class="tile sim-goal-card" id="sim-goal-card">

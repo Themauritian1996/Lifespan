@@ -74,8 +74,10 @@
       const vv = window.visualViewport;
       const syncVV = () => {
         if (!back.isConnected) return;
-        back.style.setProperty('--sheet-vh', Math.round(vv.height) + 'px');
-        back.style.setProperty('--sheet-vtop', Math.round(vv.offsetTop) + 'px');
+        const z = parseFloat(getComputedStyle(document.body).zoom) || 1;
+        back.style.setProperty('--sheet-vh', Math.round(vv.height / z) + 'px');
+        back.style.setProperty('--sheet-vtop', Math.round(vv.offsetTop / z) + 'px');
+        back.classList.toggle('kb-open', vv.height < window.innerHeight - 100);
       };
       syncVV();
       vv.addEventListener('resize', syncVV);

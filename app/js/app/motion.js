@@ -522,12 +522,13 @@
   window.addEventListener('blur', clearTilt);
 
   /* 6. Reflet de pression tactile et rebond (squash & stretch) à la coche */
+  const bodyZoom = () => { try { return parseFloat(getComputedStyle(document.body).zoom) || 1; } catch (e) { return 1; } };
   const PRESS = '.btn, button.chk, .gm-hb, .tile.tap, a.tile, [role="button"], .tab, .rw-mini-card, .rw-chest-card.ready';
   document.addEventListener('pointerdown', (e) => {
     try {
       if (reduced() || (e.button != null && e.button > 0) || !e.target.closest || !e.target.closest(PRESS)) return;
-      const d = document.createElement('span'); d.className = 'mo-ripple'; d.setAttribute('aria-hidden', 'true');
-      d.style.left = e.clientX + 'px'; d.style.top = e.clientY + 'px'; document.body.appendChild(d);
+      const d = document.createElement('span'), z = bodyZoom(); d.className = 'mo-ripple'; d.setAttribute('aria-hidden', 'true');
+      d.style.left = (e.clientX / z) + 'px'; d.style.top = (e.clientY / z) + 'px'; document.body.appendChild(d);
       const a = d.animate([
         { opacity: 0.45, transform: 'translate3d(-50%, -50%, 0) scale3d(0.2, 0.2, 1)' },
         { opacity: 0, transform: 'translate3d(-50%, -50%, 0) scale3d(1.55, 1.55, 1)' }
