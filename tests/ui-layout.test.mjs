@@ -41,3 +41,36 @@ test('boutons : trois variantes et requête de conteneur sur .tile', () => {
   assert.match(css, /\.tile \{ container-type: inline-size/);
   assert.match(css, /@container tile \(max-width: 359px\)/);
 });
+
+// D1 — système de design : jetons partagés et corrections téléphone
+const cssDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'app', 'css');
+const D1_FILES = ['styles', 'gamify', 'missions', 'units', 'motion', 'fx', 'hero', 'onboarding', 'ai', 'wellbeing', 'univers', 'plan', 'rewards', 'extras', 'scene'];
+const allCss = D1_FILES.map((f) => readFileSync(join(cssDir, f + '.css'), 'utf8').replace(/\r\n/g, '\n')).join('\n');
+
+test('D1 : jetons d\'espacement, de texte, de rayon, d\'ombre et de bordure définis', () => {
+  for (let i = 1; i <= 6; i++) assert.match(css, new RegExp('--s-' + i + ':\\s*\\d+px'), '--s-' + i);
+  for (let i = 1; i <= 5; i++) assert.match(css, new RegExp('--fs-' + i + ':\\s*\\d+px'), '--fs-' + i);
+  for (const t of ['--r-tile', '--r-btn', '--r-chip', '--r-card', '--sh-1', '--sh-2', '--bw']) assert.match(css, new RegExp(t + ':'), t);
+});
+
+test('D1 : texte courant limité à l\'échelle de 5 tailles (seuls chiffres d\'affichage, logo, graphiques et onglets en px)', () => {
+  const lit = [...allCss.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].map((m) => +m[1]);
+  // < 18 px : uniquement 10/10.5 (graphiques SVG, barre d'onglets) et 14 (logo) ; le reste passe par --fs-1…5
+  const small = lit.filter((v) => v < 18 && ![10, 10.5, 14].includes(v));
+  assert.deepEqual(small, [], 'tailles hors échelle : ' + small.join(', '));
+  const used = (allCss.match(/var\(--fs-[1-5]\)/g) || []).length;
+  assert.ok(used >= 100, 'jetons --fs utilisés ' + used);
+});
+
+test('D1 : titres de section qui passent à la ligne au lieu de se couper', () => {
+  assert.match(css, /\.section-title \{[^}]*flex-wrap: wrap/);
+});
+
+test('D1 : check-in et boutique en deux colonnes sur téléphone', () => {
+  assert.match(css, /\.checkin-grid \{ grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, 128px\), 1fr\)\)/);
+  assert.match(allCss, /\.rw-shop-grid \{ grid-template-columns: repeat\(auto-fill, minmax\(min\(100%, 140px\), 1fr\)\)/);
+});
+
+test('D1 : étapes du profil avec zone tactile 44 px', () => {
+  assert.match(css, /\.steps button::before \{[^}]*max\(100%, 44px\)/);
+});

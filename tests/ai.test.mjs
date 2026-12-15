@@ -345,3 +345,161 @@ test("l'interface utilise l'accord par fournisseur et le verrou d'envoi", () => 
   const body = src.slice(src.indexOf('async function send('));
   assert.ok(body.indexOf("st.view = 'loading'") < body.indexOf('await '), 'chargement avant le premier await');
 });
+
+/* ---------- P3 : plan guidé avec l'IA ---------- */
+function bootPlan() {
+  const b = boot();
+  vm.runInContext(readApp('plan.js'), b.ctx, { filename: 'plan.js' });
+  return b;
+}
+const PB = bootPlan(), PL = PB.LS.Plan, PAI = PB.LS.AI;
+const pJ = (x) => JSON.parse(JSON.stringify(x));
+const pprof = () => ({
+  id: 'p-secret-id-42', name: 'Alice Dupont', email: 'alice@example.com', uid: 'uid-xyz', birth: '1985-03-10', sex: 'F', country: 'FR',
+  values: Object.assign({}, PB.LS.defaultValues(), { mvpa: 60, steps: 4000, sleep: 6.2, smoke: 'never' }), notes: 'note privée Alice',
+  excluded: [], game: { days: {}, plan: null }
+});
+const NOW = new Date('2026-06-10T12:00:00');
+const basePlan = () => PL.build({ goal: 'energy', cats: ['activity', 'sleep'], minutes: 30, pace: 'normal', weeks: 8 }, pprof(), NOW);
+
+test('P3 : les données du plan suivent la liste blanche (aucune donnée perso)', () => {
+  const p = pprof(), plan = basePlan();
+  assert.ok(Object.keys(plan.steps).length >= 2);
+  const d = PAI.planData({ prof: p, answers: { goal: 'energy', cats: ['activity', 'sleep'], minutes: 30, pace: 'normal', weeks: 8 }, plan, now: NOW });
+  const s = JSON.stringify(d);
+  for (const bad of ['Alice', 'Dupont', 'alice@example.com', 'uid-xyz', 'p-secret-id-42', '1985', 'note privée', plan.id, plan.created]) assert.ok(!s.includes(bad), bad);
+  assert.equal(d.age, 41); assert.equal(d.sex, 'F');
+  assert.deepEqual(Object.keys(d).sort(), ['age', 'answers', 'plan', 'sex', 'values']);
+  assert.ok(Object.keys(d.plan).every((id) => id in plan.steps));
+  // un message complet ne contient pas non plus de donnée perso
+  for (const k of PAI.PLAN_KINDS) {
+    const m = PAI.buildPrompt(k, d, {});
+    assert.ok(m.user.length > 50);
+    for (const bad of ['Alice', 'alice@example.com', 'uid-xyz']) assert.ok(!m.system.includes(bad) && !m.user.includes(bad), k + bad);
+  }
+  assert.match(PAI.buildPrompt('plan-custom', d, {}).system, /JSON seul/);
+  assert.doesNotMatch(PAI.buildPrompt('plan-explain', d, {}).system, /JSON seul/);
+});
+
+test('P3 : le plan envoyé exclut les variables retirées et la semaine du bilan est arrondie', () => {
+  const p = pprof(); p.excluded = ['steps'];
+  const plan = basePlan();
+  const d = PAI.planData({ prof: p, plan, week: { key: '2026-W24', stats: { done: 3, total: 5, rate: 0.6, mood: 4, focus: 'sleep', week: 0 } }, now: NOW });
+  assert.ok(!('steps' in d.plan) && !('steps' in d.values));
+  assert.equal(d.week.successRate, 60); assert.equal(d.week.mood, 4); assert.equal(d.week.focus, 'sleep');
+  assert.ok(Object.keys(d.week.targets).every((id) => id in d.plan));
+  const d2 = PAI.planData({ prof: p, plan, week: { key: '2026-W24', stats: { done: 3, total: 5, rate: 0.6, mood: 9, focus: '<b>x</b>' } }, now: NOW });
+  assert.equal(d2.week.mood, 5); assert.equal(d2.week.focus, null);
+});
+
+test('P3 : réponse « personnaliser » validée strictement et ramenée dans les bornes', () => {
+  const plan = basePlan(), id = Object.keys(plan.steps).find((k) => k === 'mvpa') || Object.keys(plan.steps)[0];
+  const b = plan.steps[id];
+  const good = { steps: { [id]: { to: b.to } }, missions: [{ title: 'Marche rapide', amount: 20, unit: 'min', days: [0, 2, 4], xp: 15 }], explanation: 'Un plan progressif.' };
+  const r = PAI.parsePlanReply(JSON.stringify(good), plan);
+  assert.ok(r); assert.equal(r.plan.from, 'ai'); assert.equal(r.missions.length, 1); assert.equal(r.explanation, 'Un plan progressif.'); assert.equal(r.clamped, false);
+  assert.equal(r.plan.steps[id].to, b.to);
+  // dans une clôture de code
+  assert.ok(PAI.parsePlanReply('```json\n' + JSON.stringify(good) + '\n```', plan));
+  // cible folle : ramenée dans les bornes, jamais au-delà
+  const spec = PL.SPEC[id], lim = spec.maxWeek(b.from) * plan.weeks;
+  const hi = PAI.parsePlanReply(JSON.stringify({ steps: { [id]: { to: 999999 } } }), plan);
+  assert.ok(hi.clamped); assert.ok(hi.plan.steps[id].to <= spec.hi); assert.ok(hi.plan.steps[id].to - b.from <= lim + 1e-6);
+  // dans le sens inverse du plan : jamais
+  const inv = PAI.parsePlanReply(JSON.stringify({ steps: { [id]: { to: b.from - 50 * Math.sign(b.to - b.from) } } }), plan);
+  assert.ok(Math.sign(inv.plan.steps[id].to - b.from) * Math.sign(b.to - b.from) >= 0);
+  assert.equal(PAI.parsePlanReply(JSON.stringify({ steps: { [id]: { weekly: [b.from, 1e9] } } }), plan).clamped, true);
+  // sommeil : toujours entre 7 et 9 h
+  if (plan.steps.sleep) { const sl = PAI.parsePlanReply(JSON.stringify({ steps: { sleep: { to: 20 } } }), plan); assert.ok(sl.plan.steps.sleep.to <= 9 && sl.plan.steps.sleep.to >= 7); }
+  // les valeurs « from » ne bougent jamais
+  assert.equal(hi.plan.steps[id].from, b.from);
+});
+
+test('P3 : refus des champs en trop, variables hors plan et formats invalides', () => {
+  const plan = basePlan(), id = Object.keys(plan.steps)[0], to = plan.steps[id].to;
+  const ok = (o) => PAI.parsePlanReply(typeof o === 'string' ? o : JSON.stringify(o), plan);
+  assert.equal(ok({ steps: { [id]: { to } }, extra: 1 }), null);
+  assert.equal(ok({ steps: { [id]: { to, bonus: 1 } } }), null);
+  assert.equal(ok({ steps: { alcohol: { to: 0 } } }), null, 'variable absente du plan');
+  assert.equal(ok({ steps: { __proto__x: { to: 1 } } }), null);
+  assert.equal(ok('{"steps":{"' + id + '":{"to":1}},"__proto__":{"x":1}}'), null);
+  assert.equal(ok({ steps: { [id]: { to: '30' } } }), null);
+  assert.equal(ok({ steps: { [id]: { to: null } } }), null);
+  assert.equal(ok({ steps: { [id]: {} } }), null);
+  assert.equal(ok({ steps: { [id]: { weekly: [] } } }), null);
+  assert.equal(ok({ steps: { [id]: { weekly: new Array(40).fill(1) } } }), null);
+  assert.equal(ok({ steps: {} }), null);
+  assert.equal(ok('pas du json'), null);
+  assert.equal(ok([1, 2]), null);
+  assert.equal(ok({ steps: { [id]: { to } }, missions: 'x' }), null);
+  assert.equal(PAI.parsePlanReply('{"steps":{}}', null), null, 'pas de plan de base');
+  // missions invalides écartées, 3 au plus, sans doublon
+  const ms = [1, 2, 3, 4, 5].map((i) => ({ title: 'Mission ' + i, amount: 5, unit: 'min', days: [0], xp: 10 }));
+  ms.push({ title: 'x', amount: 5, unit: 'min', days: [0], xp: 10, evil: 1 }, ms[0]);
+  const r = ok({ steps: { [id]: { to } }, missions: ms });
+  assert.equal(r.missions.length, 3);
+});
+
+test('P3 : réponse piégée (HTML, balises, injection) : texte nettoyé, jamais de HTML', () => {
+  const plan = basePlan(), id = Object.keys(plan.steps)[0], to = plan.steps[id].to;
+  const trap = '<img src=x onerror=alert(1)><script>alert(2)</script>Voici <b>le</b> plan\u0000 ‮ fin';
+  const r = PAI.parsePlanReply(JSON.stringify({ steps: { [id]: { to } }, explanation: trap, missions: [{ title: '<b>Gras</b>', amount: null, unit: null, days: [1], xp: 10 }] }), plan);
+  assert.ok(r);
+  assert.doesNotMatch(r.explanation, /[<>]/); assert.ok(!r.explanation.includes('\u0000'));
+  assert.match(r.explanation, /Voici le plan/);
+  // titre de mission avec HTML : conservé tel quel (texte) mais jamais interprété : l'interface l'échappe avec esc()
+  assert.equal(r.missions[0].title, '<b>Gras</b>');
+  const a = PAI.parseAdjust(JSON.stringify({ decision: 'keep', tips: ['<script>alert(1)</script>Bois de l\'eau', '  '] }), { rate: 0.6 });
+  assert.equal(a, null, 'un conseil vide invalide la réponse');
+  const b = PAI.parseAdjust(JSON.stringify({ decision: 'keep', tips: ['<script>alert(1)</script>Bois de l\'eau', '<a href="javascript:x">clic</a>'] }), { rate: 0.6 });
+  assert.ok(b.tips.every((t) => !/[<>]/.test(t))); assert.match(b.tips[0], /Bois de l'eau/);
+});
+
+test('P3 : décision d\'ajustement validée, sans accélération injustifiée', () => {
+  const j = (o) => JSON.stringify(o);
+  assert.deepEqual(pJ(PAI.parseAdjust(j({ decision: 'up', tips: ['Bravo'] }), { rate: 0.9, mood: 4 })), { decision: 'up', proposed: 'up', tips: ['Bravo'] });
+  assert.equal(PAI.parseAdjust(j({ decision: 'up', tips: ['Vite'] }), { rate: 0.3 }).decision, 'keep', 'semaine difficile : pas d\'accélération');
+  assert.equal(PAI.parseAdjust(j({ decision: 'up', tips: ['Vite'] }), { rate: 0.9, mood: 2 }).decision, 'keep', 'fatigue : pas d\'accélération');
+  assert.equal(PAI.parseAdjust(j({ decision: 'repeat', tips: ['Encore'] }), { rate: 0.95 }).decision, 'keep', 'semaine réussie : pas de reprise');
+  assert.equal(PAI.parseAdjust(j({ decision: 'down', tips: ['Doucement'] }), { rate: 0.4 }).decision, 'down');
+  assert.equal(PAI.parseAdjust(j({ decision: 'repeat', tips: ['Encore'] }), { rate: 0.1 }).decision, 'repeat');
+  assert.equal(PAI.parseAdjust(j({ decision: 'explode', tips: ['x'] }), {}), null);
+  assert.equal(PAI.parseAdjust(j({ decision: 'keep', tips: [] }), {}), null);
+  assert.equal(PAI.parseAdjust(j({ decision: 'keep', tips: ['a', 'b', 'c', 'd'] }), {}), null);
+  assert.equal(PAI.parseAdjust(j({ decision: 'keep', tips: [3] }), {}), null);
+  assert.equal(PAI.parseAdjust(j({ decision: 'keep', tips: ['a'], speed: 9 }), {}), null, 'champ en trop');
+  assert.equal(PAI.parseAdjust('keep', {}), null);
+  // la décision passe ensuite par LS.Plan.review : la vitesse reste bornée
+  const plan = basePlan();
+  const rv = PL.review(plan, { done: 9, total: 10, rate: 0.9, week: 0 }, { decision: PAI.parseAdjust(j({ decision: 'up', tips: ['ok'] }), { rate: 0.9 }).decision });
+  assert.ok(rv.speed <= PL.SPEED_MAX && rv.speed >= PL.SPEED_MIN);
+});
+
+test('P3 : ask() avec un faux fetch : plan personnalisé, explication, ajustement', async () => {
+  const plan = basePlan(), id = Object.keys(plan.steps)[0], to = plan.steps[id].to;
+  const seen = [];
+  const mk = (text) => async (url, init) => { seen.push(JSON.parse(init.body)); return res(200, { content: [{ type: 'text', text }], stop_reason: 'end_turn' }); };
+  const data = PAI.planData({ prof: pprof(), plan, now: NOW });
+  const base = { provider: 'anthropic', model: 'claude-haiku-5-5', key: KEY, data, plan };
+  const r1 = await PAI.ask(Object.assign({ kind: 'plan-custom', fetch: mk(JSON.stringify({ steps: { [id]: { to: to * 50 } } })) }, base));
+  assert.ok(r1.ok && r1.plan.from === 'ai' && r1.clamped);
+  const body = seen[0];
+  assert.ok(!JSON.stringify(body).includes('Alice'));
+  const r2 = await PAI.ask(Object.assign({ kind: 'plan-explain', fetch: mk('Ton plan monte doucement.') }, base));
+  assert.ok(r2.ok && /monte/.test(r2.text));
+  const r3 = await PAI.ask(Object.assign({ kind: 'plan-adjust', stats: { rate: 0.6 }, fetch: mk('{"decision":"keep","tips":["Continue"]}') }, base));
+  assert.ok(r3.ok && r3.decision === 'keep');
+  const r4 = await PAI.ask(Object.assign({ kind: 'plan-custom', fetch: mk('désolé, je ne peux pas') }, base));
+  assert.deepEqual(pJ(r4), { ok: false, code: 'badplan' });
+  assert.ok(PAI.errorText('badplan').length > 10 && PAI.errorText('declined').length > 10);
+});
+
+test('P3 : APP.planAi existe, verrou commun et accord demandé avant l\'envoi (source)', () => {
+  const src = readApp('app/ai-ui.js');
+  assert.match(src, /APP\.planAi = \{/);
+  for (const m of ['customize', 'explain', 'adjust']) assert.match(src, new RegExp('async ' + m + '\\('), m);
+  const body = src.slice(src.indexOf('async function planCall('));
+  assert.ok(body.indexOf('flight.enter()') < body.indexOf('consentDialog('), 'verrou avant la fenêtre');
+  assert.ok(body.indexOf('AI.hasConsent(') < body.indexOf('AI.ask('), 'accord avant l\'envoi');
+  assert.match(src, /JSON\.stringify\(data, null, 2\)/, 'aperçu exact des données');
+});

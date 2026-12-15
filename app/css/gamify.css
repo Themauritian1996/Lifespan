@@ -2,9 +2,9 @@
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Habitudes du jour : pastilles à 1 clic */
-.gm-today { gap: 12px; }
-.gm-row { display: flex; flex-wrap: wrap; gap: 10px; }
-.gm-hb { display: flex; align-items: center; gap: 10px; flex: 1 1 220px; min-width: 0; min-height: 56px; padding: 8px 14px 8px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.12s; -webkit-tap-highlight-color: transparent; }
+.gm-today { gap: var(--s-3); }
+.gm-row { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.gm-hb { display: flex; align-items: center; gap: var(--s-3); flex: 1 1 220px; min-width: 0; min-height: 56px; padding: 8px 14px 8px 8px; border-radius: var(--r-chip); border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.12s; -webkit-tap-highlight-color: transparent; }
 .gm-hb:hover { border-color: var(--line-strong, var(--muted)); }
 .gm-hb:active { transform: scale(0.98); }
 .gm-hb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -12,24 +12,24 @@
 .gm-chk svg { width: 22px; height: 22px; }
 .gm-hb.done { border-color: var(--accent); background: var(--accent-soft); }
 .gm-hb.done .gm-chk { background: var(--accent); border-color: var(--accent); }
-.gm-lab { flex: 1; min-width: 0; font-size: 14px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.gm-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-family: var(--f-mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+.gm-lab { flex: 1; min-width: 0; font-size: var(--fs-3); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.gm-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-family: var(--f-mono); font-size: var(--fs-1); color: var(--muted); white-space: nowrap; }
 .gm-st { color: var(--accent-text, var(--accent)); }
-.gm-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.gm-foot { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
 .gm-foot .meter { flex: 1 1 140px; }
 .gm-hb.pop .gm-chk { animation: gm-pop 0.45s cubic-bezier(.2,.8,.3,1.4); }
 @keyframes gm-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
 
 /* Rangs évolutifs */
-.gm-rank { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
-.gm-steps { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.gm-rank { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); width: 100%; }
+.gm-steps { display: flex; gap: var(--s-1); list-style: none; margin: 0; padding: 0; }
 .gm-step { width: 10px; height: 10px; border-radius: 50%; background: var(--surface-3); }
 .gm-step.past { background: var(--text); }
 .gm-step.now { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
 /* Défis hebdomadaires */
-.gm-wk { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-.gm-wk-i { display: flex; flex-direction: column; gap: 6px; }
+.gm-wk { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
+.gm-wk-i { display: flex; flex-direction: column; gap: var(--s-2); }
 .gm-wk-i.ok .meter > i { background: var(--good); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -39,17 +39,17 @@
 :root[data-motion='reduce'] .gm-hb.pop .gm-chk { animation: none; }
 
 /* ---------- U : écran Quêtes (en-tête compact, mobile d'abord) ---------- */
-.q-hero { gap: 14px; }
-.q-hero-top { display: grid; grid-template-columns: minmax(104px, 128px) minmax(0, 1fr); gap: 8px 18px; align-items: center; }
-.q-ring { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.q-hero { gap: var(--s-4); }
+.q-hero-top { display: grid; grid-template-columns: minmax(104px, 128px) minmax(0, 1fr); gap: var(--s-2) var(--s-5); align-items: center; }
+.q-ring { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); min-width: 0; }
 .q-ring .ring-wrap { max-width: 128px; }
 .q-ring .big.l { font-size: clamp(34px, 11cqi, 46px); }
 .q-ring-cap { display: flex; flex-direction: column; align-items: center; gap: 0; text-align: center; max-width: 100%; }
-.q-ring-cap .label { font-size: 10px; letter-spacing: 0.08em; overflow-wrap: anywhere; }
-.q-hero .gm-rank { align-items: stretch; min-width: 0; gap: 8px; }
+.q-ring-cap .label { font-size: var(--fs-1); letter-spacing: 0.08em; overflow-wrap: anywhere; }
+.q-hero .gm-rank { align-items: stretch; min-width: 0; gap: var(--s-2); }
 .q-hero .gm-rank .title-chip { white-space: normal; line-height: 1.35; overflow-wrap: anywhere; }
 .q-hero .gm-rank .xs { overflow-wrap: anywhere; }
-.q-chips { gap: 6px; }
+.q-chips { gap: var(--s-2); }
 .q-week { width: 100%; }
 @container tile (max-width: 300px) {
   .q-hero-top { grid-template-columns: minmax(0, 1fr); justify-items: center; }

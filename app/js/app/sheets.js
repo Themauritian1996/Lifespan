@@ -75,7 +75,7 @@
     if (kind === 'profiles') return sheetProfiles(ds);
     if (kind === 'edit') return sheetEdit(ds && ds.new ? null : active());
   }
-  const SET_TABS = [['profiles', 'Profils'], ['account', 'Compte'], ['prefs', 'Préférences'], ['univ', 'Univers'], ['rem', 'Rappels'], ['ia', 'IA'], ['data', 'Données']];
+  const SET_TABS = [['profiles', 'Profils'], ['account', 'Compte'], ['prefs', 'Préférences'], ['univ', 'Univers'], ['rem', 'Rappels'], ['ia', 'IA'], ['sante', 'Santé'], ['data', 'Données']];
   let setTab = 'profiles';
   function sheetProfiles(ds) {
     if (ds && ds.tab) setTab = ds.tab === 'sec' ? 'data' : ds.tab;
@@ -134,6 +134,8 @@
       <div class="stack small muted"><span class="label">À propos</span><span>Lifespan 3.0 · outil d'éducation à la santé, pas un dispositif médical.</span><span>Code source ouvert : <a href="https://github.com/Themauritian1996/Lifespan" target="_blank" rel="noopener">github.com/Themauritian1996/Lifespan</a></span></div>`;
     } else if (setTab === 'univ') {
       body = '<div data-univ-panel></div>'; // rempli par APP.universePanel (univers.js, T6)
+    } else if (setTab === 'sante') {
+      body = '<div data-health-panel></div><hr class="hr" style="margin:18px 0"><div data-report-panel></div>'; // health.js (N1) et report.js (S1)
     } else if (setTab === 'ia') {
       body = '<div data-ai-panel></div>'; // rempli par APP.aiPanel (ai-ui.js)
     } else if (setTab === 'rem') {
@@ -160,6 +162,12 @@
     const again = () => { const y = back.querySelector('.sheet').scrollTop; sheetProfiles(); const sh = $('#sheet .sheet'); if (sh) sh.scrollTop = y; };
     const up = back.querySelector('[data-univ-panel]');
     if (up && APP.universePanel) APP.universePanel(up, again);
+    const at = back.querySelector('[data-settab][aria-pressed="true"]');
+    if (at && at.scrollIntoView) { try { at.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (e) { /* ancien navigateur */ } }
+    const hp = back.querySelector('[data-health-panel]');
+    if (hp) { try { if (APP.healthPanel) APP.healthPanel(hp, active()); else hp.innerHTML = '<p class="muted small">Module santé indisponible.</p>'; } catch (e) { console.error('health', e); } }
+    const rp = back.querySelector('[data-report-panel]');
+    if (rp && APP.reportButton) { try { APP.reportButton(rp, active()); } catch (e) { console.error('report', e); } }
     const aip = back.querySelector('[data-ai-panel]');
     if (aip) { if (APP.aiPanel) APP.aiPanel(aip, again); else aip.innerHTML = '<p class="muted small">Module IA indisponible.</p>'; }
     const codeForm = (mode) => {
@@ -260,10 +268,10 @@
       if (t.closest('[data-paste]')) back.querySelector('[data-io]').innerHTML = `<div class="field" style="margin-top:10px"><label for="imp-text">Colle le contenu d'une sauvegarde Lifespan</label><textarea id="imp-text"></textarea><button class="btn sm primary" type="button" data-imp-text>Importer</button></div>`;
       if (t.closest('[data-imp-text]')) doImport(back.querySelector('#imp-text').value, back);
       if (t.closest('[data-imp-pass]')) doImport(back._pending, back, back.querySelector('#imp-pass').value);
-      if (t.closest('[data-reset-prog]')) back.querySelector('[data-wipe-io]').innerHTML = `<div class="confirm" style="margin-top:10px">Remettre à zéro XP, badges, quêtes et check-ins de ce profil ? <button class="btn sm danger" type="button" data-reset-yes>Réinitialiser</button><button class="btn sm" type="button" data-wipe-no>Annuler</button></div>`;
+      if (t.closest('[data-reset-prog]')) back.querySelector('[data-wipe-io]').innerHTML = `<div class="confirm" style="margin-top:10px">Remettre à zéro XP, badges, quêtes, check-ins, pièces et compagnon de ce profil ? Le plan et les défis sont gardés. <button class="btn sm danger" type="button" data-reset-yes>Réinitialiser</button><button class="btn sm" type="button" data-wipe-no>Annuler</button></div>`;
       if (t.closest('[data-wipe]')) back.querySelector('[data-wipe-io]').innerHTML = `<div class="confirm" style="margin-top:10px">Effacer tous les profils et tout l'historique ? Exporte une sauvegarde avant si tu veux les garder. <button class="btn sm danger" type="button" data-wipe-yes>Tout effacer</button><button class="btn sm" type="button" data-wipe-no>Annuler</button></div>`;
       if (t.closest('[data-wipe-no]')) back.querySelector('[data-wipe-io]').innerHTML = '';
-      if (t.closest('[data-reset-yes]') && active()) { const p = active(); Object.assign(p, { xp: 0, xpLog: {}, badges: {}, quests: [], checkins: {} }); store.save(); syncReminders(false); closeSheet(); render(); toast('Progression réinitialisée'); }
+      if (t.closest('[data-reset-yes]') && active()) { const p = active(); Object.assign(p, { xp: 0, xpLog: {}, badges: {}, quests: [], checkins: {} }); if (p.game && typeof p.game === 'object') { delete p.game.wallet; delete p.game.companion; } store.save(); syncReminders(false); closeSheet(); render(); toast('Progression réinitialisée'); }
       if (t.closest('[data-wipe-yes]')) { try { if (LS.AI && LS.AI.wipe) LS.AI.wipe(); } catch (e) { /* clé IA déjà absente */ } d.profiles = {}; d.activeId = null; store.save(); syncReminders(false); closeSheet(); render(); toast('Toutes les données ont été effacées'); }
     });
     const f = back.querySelector('#imp-file');

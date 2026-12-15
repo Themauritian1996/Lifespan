@@ -138,3 +138,82 @@ test('marqueurs des tâches du jour : un par créneau, les premiers allumés', (
   assert.equal(L.markerLayout(9, 99).length, 6);
   assert.equal(L.markerLayout(3, 9).filter((x) => x.lit).length, 3);
 });
+
+test('direction artistique V1 : dégradé cartoon 3 tons et lumière de contour', () => {
+  assert.equal(L.TOON_TONES.length, 3);
+  assert.ok(L.TOON_TONES[0] > 0 && L.TOON_TONES[0] < L.TOON_TONES[1] && L.TOON_TONES[1] < L.TOON_TONES[2] && L.TOON_TONES[2] === 255);
+  assert.ok(L.lightOf(12, { kind: 'clear' }, 'classic').rim > 0);
+  assert.ok(L.lightOf(23, { kind: 'clear' }, 'space').rim > 0);
+});
+
+test('recette de région V1 et transition douce lors d\'un changement de région', () => {
+  const U = loadLS(['app/univers.js']).Univers;
+  const w = U.worldForRankIdx('cowboy', 2);
+  const rec = L.worldRecipe(w, 'trail', 2);
+  assert.equal(rec.id, 'cowboy-2');
+  assert.equal(rec.biome, 'canyon');
+  assert.ok(rec.props.includes('mesas') && rec.ground.length === 3 && rec.fogFar > rec.fogNear);
+  // Sans univers chargé ni région fournie : repli sûr sans erreur
+  const fb = L.worldRecipe(null, 'garden', 8);
+  assert.equal(fb.id, 'garden-5');
+  assert.ok(fb.skyTop.length === 3 && fb.water.length === 3);
+  // Transition douce : progresse de 0 à 1, ou immédiate si animations réduites
+  let tr = { active: true, t: 0, k: 0 };
+  tr = L.transitionStep(tr, 0.2, false);
+  assert.ok(tr.active && tr.k > 0 && tr.k < 1);
+  tr = L.transitionStep(tr, 0.5, false);
+  assert.equal(tr.active, false); assert.equal(tr.k, 1);
+  assert.equal(JSON.stringify(L.transitionStep({ active: true, t: 0, k: 0 }, 0.05, true)), JSON.stringify({ active: false, k: 1 }));
+});
+
+test('compagnon V1 : 5 espèces originales, 5 stades visuels croissants, tolérant si absent', () => {
+  assert.equal(L.normCompanion(null, 'classic'), null);
+  assert.equal(L.normCompanion(undefined, 'space'), null);
+  assert.equal(L.COM_NONE, undefined);
+  assert.equal(L.COMPANION_SPECIES.length, 5);
+  for (const [sp, arch] of [['orb', 'lumina'], ['falcon', 'griffon'], ['fox', 'fox'], ['drone', 'drone'], ['crane', 'spirit']]) {
+    let prevScale = 0;
+    for (let st = 1; st <= 5; st++) {
+      const c = L.normCompanion({ species: sp, stage: st, care: 3 }, 'classic');
+      assert.equal(c.archetype, arch);
+      assert.equal(c.stage, st);
+      assert.ok(c.scale > prevScale, `${sp} stade ${st}`);
+      prevScale = c.scale;
+    }
+    assert.equal(L.normCompanion({ species: sp, stage: 1 }, 'classic').features.tier5, false);
+    assert.equal(L.normCompanion({ species: sp, stage: 5 }, 'classic').features.tier5, true);
+  }
+  // Champs manquants ou hors bornes : repli sur l'espèce de la métaphore et stade 1..5
+  assert.equal(L.normCompanion({}, 'trail').archetype, 'fox');
+  assert.equal(L.normCompanion({}, 'trail').stage, 1);
+  assert.equal(L.normCompanion({ stage: 99 }, 'space').stage, 5);
+});
+
+test('boss de la semaine et décor équipé V1 : affaiblissement avec hp/max, vaincu, tolérance aux absences', () => {
+  assert.equal(L.normBoss(null), null);
+  assert.equal(L.normBoss({}), null);
+  const full = L.normBoss({ hp: 20, max: 20, won: false });
+  const half = L.normBoss({ hp: 10, max: 20, won: false });
+  const low = L.normBoss({ hp: 2, max: 20, won: false });
+  const dead = L.normBoss({ hp: 0, max: 20, won: false });
+  const won = L.normBoss({ hp: 5, max: 20, won: true });
+  assert.ok(full.active && full.ratio === 1 && full.shards === 4);
+  assert.ok(half.active && half.scale < full.scale && half.shards < full.shards);
+  assert.ok(low.active && low.scale < half.scale && low.shards === 1);
+  assert.ok(!dead.active && dead.won && dead.scale === 0 && dead.shards === 0);
+  assert.ok(!won.active && won.won);
+  // Décor équipé
+  assert.equal(L.normDeco(null), null);
+  assert.equal(L.normDeco(''), null);
+  assert.equal(L.normDeco('deco_lantern').model, 'lantern');
+  assert.equal(L.normDeco({ id: 'zen_bonsai' }).model, 'bonsai');
+  assert.equal(L.normDeco('unknown_trophy').model, 'crystal');
+  // Lecture tolérante de APP.rewards dans scene.js
+  const S = LS.sceneLogic, emptyJson = JSON.stringify({ companion: null, boss: null, deco: null, outfit: null });
+  assert.equal(JSON.stringify(S.rewardsOf({}, null)), emptyJson);
+  assert.equal(JSON.stringify(S.rewardsOf({}, { state() { throw new Error('boom'); } })), emptyJson);
+  const r = S.rewardsOf({}, { state: () => ({ companion: { species: 'fox', stage: 3 }, wallet: { boss: { hp: 4, max: 10 }, equipped: { deco: 'lantern' } } }) });
+  assert.equal(r.companion.stage, 3);
+  assert.equal(r.boss.hp, 4);
+  assert.equal(r.deco, 'lantern');
+});

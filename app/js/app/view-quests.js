@@ -93,7 +93,7 @@
     };
     view.innerHTML = `
       <div class="page-head"><div><h1>Quêtes</h1><p class="sub">Crée tes propres quêtes, note ta journée, gagne de l'XP et débloque des badges. Chaque petite action compte.</p></div>
-        <div class="hero-head-actions actions"><span data-slot="quests-actions"></span><span data-slot="missions-actions"></span><button class="btn primary" type="button" data-qnew>${icon('plus')} Nouvelle quête</button></div></div>
+        <div class="hero-head-actions actions"><span data-slot="quests-actions"></span><span data-slot="missions-actions"></span><span data-slot="plan-actions"></span><button class="btn primary" type="button" data-qnew>${icon('plus')} Nouvelle quête</button></div></div>
       <div class="grid">
         <div class="tile q-hero c6 w5">
           <div class="q-hero-top">
@@ -124,7 +124,7 @@
         </form>
         <div class="tile span-2 c6 w5">
           <div class="tile-head"><h2>${esc(APP.word('challenge', 'Défi') === 'Défi' ? 'Défis' : APP.word('challenge', 'Défi'))} du jour</h2><span class="label">+15 XP · tirés de tes leviers</span></div>
-          <div>${qs.map((q) => `<div class="quest"><button class="chk" type="button" data-quest="${esc(q.id)}" aria-pressed="${leverDone(q)}" aria-label="Marquer comme fait">${leverDone(q) ? icon('check') : ''}</button><div><div>${esc(q.text)}</div><div class="xs muted">Levier : ${esc(q.lever === '_' ? 'bien-être général' : VAR[q.lever].short)} · <button class="btn ghost sm" type="button" data-qadopt="${esc(q.text)}" data-dom="${q.lever === '_' ? 'mind' : VAR[q.lever].dom}">Garder chaque jour</button></div></div><span class="xp">+15</span></div>`).join('')}</div>
+          <div>${qs.map((q) => `<div class="quest"><button class="chk" type="button" data-quest="${esc(q.id)}" aria-pressed="${leverDone(q)}" aria-label="Marquer comme fait">${leverDone(q) ? icon('check') : ''}</button><div><div>${esc(q.text)}</div><div class="xs muted">Levier : ${esc(q.lever === '_' ? 'bien-être général' : VAR[q.lever].short)} <button class="btn ghost sm" type="button" data-qadopt="${esc(q.text)}" data-dom="${q.lever === '_' ? 'mind' : VAR[q.lever].dom}">Garder chaque jour</button></div></div><span class="xp">+15</span></div>`).join('')}</div>
         </div>
         ${APP.weeklyHtml ? APP.weeklyHtml(prof) : ''}
         <div class="tile span-2 c6 w12">
@@ -134,6 +134,7 @@
             <div class="actions"><a class="btn" href="#sim">Ajuster dans le simulateur</a><button class="btn danger" type="button" id="goal-del">Supprimer l'objectif</button></div><div id="goal-confirm"></div>`
             : `<p class="small muted">Pas encore d'objectif. Ouvre le simulateur, change une ou plusieurs habitudes, puis « Définir comme objectif ».</p><a class="btn primary" href="#sim">Ouvrir le simulateur</a>`}
         </div>
+        <div class="tile span-2 c6 w12" data-challenges-panel></div>
       </div>
       <div class="section-title"><h2>Badges</h2><span class="label">${Object.keys(prof.badges).filter((k) => BADGES.some((b) => b.id === k)).length} / ${BADGES.length}</span></div>
       <div class="badges">${BADGES.map(badgeCard).join('')}</div>`;
@@ -164,7 +165,9 @@
       const fd = new FormData(e.target), rec = {};
       ['steps', 'active', 'sleep', 'drinks', 'cigs', 'stress', 'mood'].forEach((k) => { const v = fd.get(k); rec[k] = v === null || v === '' ? null : parseFloat(String(v).replace(',', '.')); });
       if (rec.cigs == null && !smoker) rec.cigs = 0;
-      const first = !prof.checkins[tk];
+      const prev = prof.checkins[tk];
+      // un check-in rempli uniquement par Health Connect ne compte pas comme un premier check-in manuel
+      const first = !prev || (Array.isArray(prev.auto) && prev.auto.length > 0 && !Object.keys(prev).some((f) => f !== 'auto' && f !== 'quests' && prev[f] != null && prev[f] !== '' && !prev.auto.includes(f)) && !(prev.quests || []).length);
       rec.quests = (prof.checkins[tk] && prof.checkins[tk].quests) || [];
       prof.checkins[tk] = rec;
       APP.emit('checkin', { prof, day: tk });
@@ -186,6 +189,8 @@
       if (q) APP.toggleDaily(prof, q, b);
       rerender();
     }));
+    const cp = $('[data-challenges-panel]');
+    if (cp) { try { if (APP.challengesPanel) APP.challengesPanel(cp, prof); else cp.remove(); } catch (e) { console.error('challenges', e); } }
     const del = $('#goal-del');
     if (del) del.addEventListener('click', () => {
       $('#goal-confirm').innerHTML = `<div class="confirm">Supprimer l'objectif et sa projection ? <button class="btn sm danger" type="button" id="goal-del-yes">Supprimer</button><button class="btn sm" type="button" id="goal-del-no">Annuler</button></div>`;

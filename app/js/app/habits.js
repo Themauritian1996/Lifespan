@@ -106,7 +106,11 @@
   // Habitudes du jour : leviers principaux + quêtes perso prévues aujourd'hui
   function todayItems(prof) {
     const now = new Date(), g = G(prof), items = [];
+    // Un plan actif qui couvre une variable remplace le levier du jour de cette variable (mission p:<var>)
+    let covered = new Set();
+    try { const pl = LS.Plan && prof && prof.game ? LS.Plan.planOf(prof) : null; if (pl && pl.steps) covered = new Set(Object.keys(pl.steps)); } catch (e) { covered = new Set(); }
     APP.dailyQuests(prof, APP.ctxFor(prof).lev).forEach((q) => {
+      if (covered.has(q.lever)) return;
       items.push({ type: 'lever', key: lvKey(q), q, label: q.text, xp: LEVER_XP, done: leverDone(prof, q), streak: keyStreak(g.days, lvKey(q), now) });
     });
     (prof.quests || []).filter((q) => APP.qDue(q, now)).forEach((q) => {
@@ -134,9 +138,11 @@
       g.perfect[k] = 1; g.bonus[k] = bonus;
       if (bonus > 0) APP.addXP(prof, bonus, 'Combo ×' + fmtMult(m));
       APP.award(prof, 'perfect_day');
+      if (APP.rewards && APP.rewards.sync) APP.rewards.sync(prof);
     } else if (!all && g.perfect[k]) {
       const b = g.bonus[k] || 0; delete g.perfect[k]; delete g.bonus[k];
       if (b > 0) APP.addXP(prof, -b);
+      if (APP.rewards && APP.rewards.sync) APP.rewards.sync(prof);
     }
   }
   // Bascule d'une habitude « levier » (partagée avec la liste « Défis du jour » de l'onglet Quêtes)
@@ -145,11 +151,13 @@
     if (leverDone(prof, q)) {
       g.days[k] = list.filter((x) => x !== key);
       if (ci && ci.quests) ci.quests = ci.quests.filter((x) => x !== q.id);
+      if (APP.rewards && APP.rewards.action) APP.rewards.action(prof, k, key, 0, false);
       APP.addXP(prof, -LEVER_XP);
     } else {
       list.push(key);
       APP.addXP(prof, LEVER_XP, w('habit', 'Habitude'));
       APP.burst(el);
+      if (APP.rewards && APP.rewards.action) APP.rewards.action(prof, k, key, LEVER_XP, true);
       APP.emit('habit-done', { prof, id: key, day: k });
       APP.emit('quest-done', { prof, quest: { id: q.id, daily: true } });
     }
@@ -161,12 +169,14 @@
     if (list.includes(m.key)) {
       g.days[k] = list.filter((x) => x !== m.key);
       const back = missionXp(g, k, m.key, 0, false);
+      if (APP.rewards && APP.rewards.action) APP.rewards.action(prof, k, m.key, 0, false);
       if (back) APP.addXP(prof, back);
     } else {
       list.push(m.key);
       const got = missionXp(g, k, m.key, m.xp, true);
       if (got > 0) APP.addXP(prof, got, w('quest', 'Mission') + ' · ' + m.title);
       APP.burst(el);
+      if (APP.rewards && APP.rewards.action) APP.rewards.action(prof, k, m.key, m.xp, true);
       APP.emit('habit-done', { prof, id: m.key, day: k });
       APP.emit('quest-done', { prof, quest: { id: m.key, mission: true } });
     }
@@ -174,11 +184,15 @@
   }
   function toggleQuest(prof, q, el) {
     const now = new Date(), k = APP.todayKey(); q.log = q.log || {};
-    if (APP.qDone(q, now)) { delete q.log[k]; APP.addXP(prof, -(q.xp || 15)); }
-    else {
+    if (APP.qDone(q, now)) {
+      delete q.log[k];
+      if (APP.rewards && APP.rewards.action) APP.rewards.action(prof, k, 'q:' + q.id, 0, false);
+      APP.addXP(prof, -(q.xp || 15));
+    } else {
       q.log[k] = APP.qTarget(q);
       APP.addXP(prof, q.xp || 15, w('quest', 'Quête') + ' · ' + q.title); APP.burst(el);
       q.best = Math.max(q.best || 0, APP.qStreak(q));
+      if (APP.rewards && APP.rewards.action) APP.rewards.action(prof, k, 'q:' + q.id, q.xp || 15, true);
       APP.emit('habit-done', { prof, id: 'q:' + q.id, day: k });
       APP.emit('quest-done', { prof, quest: q });
     }

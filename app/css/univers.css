@@ -118,53 +118,53 @@
 }
 
 /* ---------- Panneau « Univers » des Réglages ---------- */
-.univ { display: flex; flex-direction: column; gap: 10px; }
+.univ { display: flex; flex-direction: column; gap: var(--s-3); }
 .univ .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .univ .notice { flex-direction: column; gap: 2px; }
 .univ .btn.sm, .univ label.btn { min-height: 44px; }
 .univ-sub { margin-top: 10px; }
-.univ-h { font-size: 18px; font-weight: 500; margin: 6px 0 10px; }
-.univ-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 8px; }
+.univ-h { font-size: var(--fs-4); font-weight: 500; margin: 6px 0 10px; }
+.univ-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: var(--s-2); }
 .univ-card {
-  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 10px 12px; text-align: left;
+  display: flex; align-items: center; gap: var(--s-3); width: 100%; min-height: 56px; padding: 10px 12px; text-align: left;
   border-radius: var(--r-ctl); border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
 }
 .univ-card:hover { border-color: var(--line-strong); }
 .univ-card[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .univ-card:focus-visible, .univ-preview:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .univ-card-txt { display: flex; flex-direction: column; min-width: 0; }
-.univ-card-txt b { font-weight: 500; font-size: 14px; }
+.univ-card-txt b { font-weight: 500; font-size: var(--fs-3); }
 .univ-card-txt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.univ-sw { flex: none; display: inline-flex; gap: 3px; align-items: center; padding: 6px; border-radius: 999px; border: 1px solid var(--line); }
+.univ-sw { flex: none; display: inline-flex; gap: 3px; align-items: center; padding: 6px; border-radius: var(--r-chip); border: 1px solid var(--line); }
 .univ-sw i { width: 10px; height: 10px; border-radius: 50%; }
-.univ-mine { display: flex; flex-direction: column; gap: 6px; }
-.univ-mine-act { gap: 6px; }
-.univ-actions { gap: 8px; }
-.univ-editor { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+.univ-mine { display: flex; flex-direction: column; gap: var(--s-2); }
+.univ-mine-act { gap: var(--s-2); }
+.univ-actions { gap: var(--s-2); }
+.univ-editor { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--s-3); }
 .univ-editor input[type='color'] { width: 100%; min-height: 44px; padding: 4px; border-radius: var(--r-ctl); border: 1px solid var(--line); background: var(--surface-2); }
-.univ-words { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; }
-.univ-ranks { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
-.univ-rank { display: flex; gap: 8px; align-items: center; }
+.univ-words { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--s-3); }
+.univ-ranks { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: var(--s-2); }
+.univ-rank { display: flex; gap: var(--s-2); align-items: center; }
 .univ-rank input { flex: 1; min-width: 0; }
 .univ-rank .icon-btn { width: 44px; height: 44px; flex: none; }
 .univ-rank .icon-btn svg { width: 16px; height: 16px; }
 
 /* Aperçu en direct : jetons validés posés en style en ligne sur ce bloc uniquement. */
 .univ-preview {
-  display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 22px;
+  display: flex; flex-direction: column; gap: var(--s-2); padding: 16px; border-radius: var(--r-card);
   background-color: var(--bg); background-image: radial-gradient(var(--bg-dot) 1px, transparent 1.2px); background-size: 12px 12px;
   color: var(--text); border: 1px solid var(--line);
 }
 .univ-preview > * { margin: 0; }
-.univ-pv-head { display: flex; flex-direction: column; padding: 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.univ-pv-head { display: flex; flex-direction: column; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--surface); border: 1px solid var(--line); }
 .univ-pv-head b { font-weight: 500; }
 .univ-pv-head span, .univ-pv-muted { color: var(--muted); }
-.univ-pv-row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); font-size: 13px; }
-.univ-pv-chip { color: var(--accent-text, var(--accent)); background: var(--accent-soft); padding: 0 8px; border-radius: 999px; }
+.univ-pv-row { display: flex; justify-content: space-between; gap: var(--s-2); flex-wrap: wrap; padding: 8px 12px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--fs-2); }
+.univ-pv-chip { color: var(--accent-text, var(--accent)); background: var(--accent-soft); padding: 0 8px; border-radius: var(--r-chip); }
 .univ-pv-accent { color: var(--accent); }
 .univ-pv-bar { height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
 .univ-pv-bar i { display: block; height: 100%; background: var(--accent); }
-.univ-pv-btn { align-self: flex-start; padding: 8px 16px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 13px; }
+.univ-pv-btn { align-self: flex-start; padding: 8px 16px; border-radius: var(--r-chip); background: var(--accent); color: var(--accent-ink); font-size: var(--fs-2); }
 .univ .btn svg { width: 16px; height: 16px; flex: none; }
 .univ-editor > .btn { align-self: flex-start; }
 
@@ -266,7 +266,7 @@
 /* Cartes de choix : mini-aperçu animé (dégradé de l'univers et 3 particules). */
 .univ-card { position: relative; }
 .univ-mini {
-  position: relative; flex: none; width: 56px; height: 44px; border-radius: 12px; overflow: hidden; isolation: isolate;
+  position: relative; flex: none; width: 56px; height: 44px; border-radius: var(--r-ctl); overflow: hidden; isolation: isolate;
   border: 1px solid var(--line); background: var(--m-bg);
 }
 .univ-mini::before {
@@ -282,12 +282,12 @@
 /* Choix « Particules » et « Intensité » du créateur : boutons radio en pastilles de 44 px. */
 .univ-choice { border: 0; margin: 0; padding: 0; min-width: 0; }
 .univ-choice legend { padding: 0; margin-bottom: 6px; }
-.univ-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.univ-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .univ-chip { position: relative; display: inline-flex; }
 .univ-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .univ-chip span {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 16px;
-  border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font-size: 14px;
+  border-radius: var(--r-chip); border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font-size: var(--fs-3);
 }
 .univ-chip input:checked + span { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: var(--accent-soft); }
 .univ-chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
