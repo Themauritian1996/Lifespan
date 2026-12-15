@@ -43,3 +43,8 @@
 | 2026-12-15 | S1 Rapport soignant et défis entre amis | claude | sonnet | — | ✅ vérifié | Themauritian1996/rapport-defis |
 | 2026-12-15 | D1 Passe de design professionnelle | claude | opus | — | ✅ vérifié | Themauritian1996/design-pro |
 | 2026-12-15 | QA Revue croisée qa-guard + corrections | claude (session neuve) | opus / sonnet | Gemini hors quota | ✅ 3 importants + 6 mineurs corrigés | Themauritian1996/corrections-revue |
+| 2026-12-15 | M1 Tout cliquable sur téléphone (bord à bord Android, barres collantes, parcours Objectifs) | antigravity | gemini-4-neon-high | — | ✅ vérifié | Themauritian1996/mobile-tactile |
+| 2026-12-15 | L1 Niveau 3D diorama (chemin des missions, héros chibi, boss, cinématiques) | claude | opus | — | ✅ vérifié | Themauritian1996/niveau-3d |
+| 2026-12-15 | A1 Animations d'interface gamifiées | antigravity | gemini-4-carbon-high | — | ✅ vérifié | Themauritian1996/anim-ui |
+| 2026-12-15 | QA Revue croisée mobile + corrections | claude (opus) → antigravity | opus / gemini-4-neon-medium | — | ✅ 1 bloquant + 5 mineurs corrigés | Themauritian1996/fix-mobile |
+| 2026-12-15 | QA Revue croisée 3D + corrections | antigravity → claude | gemini-4-neon-high / opus | — | ✅ 2 bloquants + 3 importants corrigés | Themauritian1996/niveau-3d |
