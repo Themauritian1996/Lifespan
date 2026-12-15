@@ -119,7 +119,7 @@ test('widget natif : lit la même clé dans les préférences Capacitor et ouvre
 });
 
 test('manifeste Android : permissions Health Connect en lecture seule, widget, idempotent ; minSdk 26', async () => {
-  const { patchManifest, patchVariables } = await import('../android-extra/patch-android.mjs');
+  const { patchManifest, patchVariables, patchRootBuild } = await import('../android-extra/patch-android.mjs');
   const base = '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n\n    <application android:label="@string/app_name">\n\n        <activity android:name=".MainActivity" android:exported="true">\n            <intent-filter>\n                <action android:name="android.intent.action.MAIN" />\n            </intent-filter>\n        </activity>\n    </application>\n\n    <uses-permission android:name="android.permission.INTERNET" />\n</manifest>\n';
   const once = patchManifest(base);
   for (const p of ['READ_STEPS', 'READ_SLEEP', 'READ_EXERCISE']) assert.ok(once.includes('android.permission.health.' + p), p);
@@ -131,4 +131,7 @@ test('manifeste Android : permissions Health Connect en lecture seule, widget, i
   assert.equal(patchManifest(once), once, 'idempotent');
   assert.equal(patchVariables('ext {\n    minSdkVersion = 23\n}'), 'ext {\n    minSdkVersion = 26\n}');
   assert.equal(patchVariables('    minSdkVersion = 28'), '    minSdkVersion = 28');
+  assert.equal(patchVariables('    compileSdkVersion = 35\n    targetSdkVersion = 35'), '    compileSdkVersion = 36\n    targetSdkVersion = 35');
+  assert.equal(patchRootBuild("classpath 'com.android.tools.build:gradle:8.7.2'"), "classpath 'com.android.tools.build:gradle:8.9.1'");
+  assert.equal(patchRootBuild("classpath 'com.android.tools.build:gradle:8.10.0'"), "classpath 'com.android.tools.build:gradle:8.10.0'");
 });

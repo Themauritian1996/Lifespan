@@ -3,7 +3,7 @@
 // 1. Copie le code natif (widget, plugin LifespanWidget, MainActivity) et ses ressources.
 // 2. Manifeste : permissions Health Connect en lecture seule (pas, sommeil, exercice), visibilité de l'app
 //    Health Connect, écran de justification des permissions, récepteur du widget.
-// 3. minSdk 26 (exigé par Health Connect).
+// 3. minSdk 26, compileSdk 36, Android Gradle plugin 8.9.1 (exigés par Health Connect 1.1.0).
 import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,9 +55,15 @@ function main() {
   writeFileSync(MANIFEST, patchManifest(readFileSync(MANIFEST, 'utf8')));
   const VARS = join(root, 'android', 'variables.gradle');
   if (existsSync(VARS)) writeFileSync(VARS, patchVariables(readFileSync(VARS, 'utf8')));
-  console.log('android-extra : widget, Health Connect et minSdk appliqués.');
+  const BUILD = join(root, 'android', 'build.gradle');
+  if (existsSync(BUILD)) writeFileSync(BUILD, patchRootBuild(readFileSync(BUILD, 'utf8')));
+  console.log('android-extra : widget, Health Connect, SDK et Android Gradle plugin appliqués.');
 }
 
-export const patchVariables = (v) => v.replace(/minSdkVersion\s*=\s*(\d+)/, (m, n) => (Number(n) < 26 ? 'minSdkVersion = 26' : m));
+// Health Connect (connect-client 1.1.0) : minSdk 26, compileSdk 36 et Android Gradle plugin 8.9.1 au moins
+const atLeast = (re, min) => (v) => v.replace(re, (m, n) => (Number(n) < min ? m.replace(n, String(min)) : m));
+export const patchVariables = (v) => [atLeast(/minSdkVersion\s*=\s*(\d+)/, 26), atLeast(/compileSdkVersion\s*=\s*(\d+)/, 36)].reduce((x, f) => f(x), v);
+const verLt = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
+export const patchRootBuild = (g) => g.replace(/(com\.android\.tools\.build:gradle:)(\d+\.\d+\.\d+)/, (m, a, v) => (verLt(v, '8.9.1') ? a + '8.9.1' : m));
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) main();
