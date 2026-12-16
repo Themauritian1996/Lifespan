@@ -217,3 +217,71 @@ test('boss de la semaine et décor équipé V1 : affaiblissement avec hp/max, va
   assert.equal(r.boss.hp, 4);
   assert.equal(r.deco, 'lantern');
 });
+
+test('L1 niveau : caméra proche du héros sur téléphone, toute l\'île sur grand écran, poursuite plus forte sur téléphone', () => {
+  const LL = loadLS(['sources.js', 'app/level3d.js', 'app/scene.js', 'app/scene3d.js']).Scene3D.logic;
+  const phone = LL.levelCamera(360 / 220), wide = LL.levelCamera(1280 / 244);
+  const t = Math.tan((phone.fov / 2) * Math.PI / 180);
+  assert.ok(phone.dist * t * (360 / 220) >= 3.2, 'au moins 6,4 unités de large sur téléphone');
+  assert.ok(wide.dist * t * (1280 / 244) >= 8.8 / 2, 'toute l\'île visible sur grand écran');
+  assert.ok(phone.follow > wide.follow && phone.follow <= 0.5 && wide.follow > 0, 'poursuite légère');
+  assert.ok(phone.height > 0 && wide.dist >= 4.6);
+});
+
+test('L1 niveau : description du chemin dans l\'aria-label, traduisible, vide sans mission', () => {
+  const LL = loadLS(['sources.js', 'app/level3d.js', 'app/scene.js', 'app/scene3d.js']).Scene3D.logic;
+  assert.equal(LL.levelLabel(0, 0), '');
+  assert.equal(LL.levelLabel(2, 5), 'Chemin : étape 2 sur 5');
+  assert.equal(LL.levelLabel(5, 5), 'Chemin : drapeau atteint, 5 étapes franchies');
+  assert.equal(LL.levelLabel(1, 1), 'Chemin : drapeau atteint, 1 étape franchie');
+  assert.equal(L.levelLabel(2, 5), '', 'sans level3d.js : rien, sans erreur');
+  const EN = loadLS(['i18n-en.js', 'i18n/en-scene.js']);
+  const tEn = (s) => { let o = s; for (const [re, rep] of EN.I18N_EN_PATTERNS) o = o.replace(re, rep); return o; };
+  assert.equal(tEn('Chemin : étape 2 sur 5'), 'Path: step 2 of 5');
+  assert.equal(tEn('Chemin : drapeau atteint, 5 étapes franchies'), 'Path: flag reached, 5 steps cleared');
+  assert.equal(tEn('Chemin : drapeau atteint, 1 étape franchie'), 'Path: flag reached, 1 step cleared');
+});
+
+test('L1 niveau : coffre du jour lu sans erreur dans APP.rewards, 3D seulement avec level3d.js', () => {
+  const S = LS.sceneLogic;
+  assert.equal(S.chestOf({}, null), null);
+  assert.equal(S.chestOf({}, { state() { throw new Error('boom'); } }), null);
+  assert.equal(S.chestOf({}, { state: () => ({}) }), null);
+  assert.equal(JSON.stringify(S.chestOf({}, { state: () => ({ chest: { ready: 1, opened: 0, day: 'x' } }) })), '{"ready":true,"opened":false}');
+  assert.equal(typeof S3.logic.levelCamera, 'function');
+  assert.equal(S3.supported(), false, 'sans THREE ni Level3D : repli 2D');
+});
+
+test('L1 cadrage : héros (sur tout le chemin), prochain nœud, portail, boss et barre de PV restent à l\'écran (|ndc| ≤ 0,95)', () => {
+  const LS2 = loadLS(['sources.js', 'app/level3d.js', 'app/scene.js', 'app/scene3d.js']), LL = LS2.Scene3D.logic, LV = LS2.Level3D;
+  for (const [w, h] of [[360, 220], [412, 240], [1280, 260]]) {
+    const a = w / h, fit = LL.levelCamera(a), K = LL.levelKeyPoints();
+    assert.ok(K.heroes.length >= 3 && K.fixed.length >= 4 && K.bar.length >= 2);
+    for (const total of [0, 1, 5, 8, 12]) {
+      for (let done = 0; done <= total; done++) {
+        const lay = LV.layout(total, done), hp = lay.points[lay.hero.index], next = lay.points[Math.min(lay.points.length - 1, lay.hero.index + 1)];
+        for (const px of [-1, 0, 1]) {
+          const pose = LL.levelPose(fit, hp.x, px);
+          const pts = [[hp.x, hp.y, hp.z], [hp.x, hp.y + 1.25, hp.z], [next.x, next.y + 0.5, next.z], ...K.fixed, ...K.bar];
+          for (const q of pts) {
+            const n = LL.projectNdc(pose, a, q);
+            assert.ok(n.z > 0 && Math.abs(n.x) <= 0.95 && Math.abs(n.y) <= 0.95, `${w}×${h} ${done}/${total} point ${q.map((v) => v.toFixed(2))} → ${n.x.toFixed(2)}, ${n.y.toFixed(2)}`);
+          }
+          if (a < 3) for (const q of K.bar) { const n = LL.projectNdc(pose, a, q); assert.ok(!(n.x > 0.3 && n.y > 0.45), 'barre de PV hors des boutons en haut à droite'); }
+        }
+      }
+    }
+  }
+});
+
+test('L1 qualité : sur un appareil très lent (images de 300 ms enchaînées), la qualité baisse ; une pause d\'onglet ne compte pas', () => {
+  let p = { level: 1, slow: 0 };
+  for (let i = 0; i < L.SLOW_RUN; i++) p = L.perfStep(p, 300, true);
+  assert.equal(p.level, 0);
+  let q = { level: 1, slow: 0 };
+  for (let i = 0; i < 20; i++) q = L.perfStep(q, 300);
+  assert.equal(q.level, 1, 'sans enchaînement continu : traité comme une pause');
+  let r = { level: 1, slow: 0 };
+  for (let i = 0; i < 20; i++) r = L.perfStep(r, 5000, true);
+  assert.equal(r.level, 1, 'une très longue image (veille) ne compte pas');
+});

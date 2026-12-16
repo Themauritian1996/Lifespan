@@ -13,6 +13,8 @@
     [/^Décor : planète avec (\d+) orbites?$/, (m, n) => 'Scenery: planet with ' + n + (n === '1' ? ' orbit' : ' orbits')],
     [/^Décor : jardin de (\d+) fleurs? et (\d+) arbres?$/, (m, a, b) => 'Scenery: garden with ' + a + (a === '1' ? ' flower' : ' flowers') + ' and ' + b + (b === '1' ? ' tree' : ' trees')],
     [/^Décor : arène lumineuse à (\d+) piliers?$/, 'Scenery: glowing arena with $1 pillars'],
+    [/^Chemin : étape (\d+) sur (\d+)$/, 'Path: step $1 of $2'],
+    [/^Chemin : drapeau atteint, (\d+) étapes? franchies?$/, (m, n) => 'Path: flag reached, ' + n + (n === '1' ? ' step' : ' steps') + ' cleared'],
     [/^Région : (.+)$/, (m, n) => 'Region: ' + (((root.LS && root.LS.I18N_EN) || {})[n] || n)]
   ]);
 })(typeof window !== 'undefined' ? window : globalThis);

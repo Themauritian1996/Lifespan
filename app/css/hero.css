@@ -1,6 +1,6 @@
 /* Lifespan — styles du héros. Jetons de couleur uniquement. */
 .hero-edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
-@media (min-width: 640px) { .hero-edit { grid-template-columns: 220px minmax(0, 1fr); align-items: start; } .hero-stage { position: sticky; top: 50px; } }
+@media (min-width: 640px) { .hero-edit { grid-template-columns: 220px minmax(0, 1fr); align-items: start; } .hero-stage { position: sticky; top: 0; } }
 .hero-stage { display: flex; flex-direction: column; align-items: center; gap: var(--s-3); padding: 12px; border-radius: var(--r-card); background: var(--surface-2); border: 1px solid var(--line); }
 .hero-preview { width: 200px; height: 230px; max-width: 100%; display: block; }
 .hero-poses { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }

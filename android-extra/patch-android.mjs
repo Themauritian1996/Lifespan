@@ -10,6 +10,10 @@ import { fileURLToPath } from 'node:url';
 
 export function patchManifest(xml) {
   const add = (marker, before, text) => (xml.includes(marker) ? xml : xml.replace(before, text + before));
+  // Assure adjustResize sur MainActivity pour que le clavier tactile réduise la WebView au lieu de masquer les boutons
+  if (!/windowSoftInputMode/.test(xml)) {
+    xml = xml.replace(/(<activity\b[^>]*android:name="\.MainActivity"[^>]*)(>)/, '$1\n            android:windowSoftInputMode="adjustResize"$2');
+  }
   const perms = ['READ_STEPS', 'READ_SLEEP', 'READ_EXERCISE']
     .map((p) => `<uses-permission android:name="android.permission.health.${p}" />\n    `).join('');
   xml = add('android.permission.health.READ_STEPS', '<application', perms + '<queries>\n        <package android:name="com.google.android.apps.healthdata" />\n    </queries>\n\n    ');

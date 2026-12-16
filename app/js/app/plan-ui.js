@@ -578,12 +578,10 @@
           : '<p class="small muted">Aucune mission nouvelle à ajouter : tes habitudes actuelles couvrent déjà ces repères.</p>'}
         </section>
 
-        <div class="plan-wiz-foot">
-          <button type="button" class="btn" data-wiz-modify>Modifier</button>
-          <div class="plan-wiz-foot-r">
-            ${hasPlanAi() ? '<button type="button" class="btn" data-wiz-ai>Personnaliser avec l\'IA</button>' : ''}
-            <button type="button" class="btn primary" data-wiz-start>Commencer le plan</button>
-          </div>
+        <div class="plan-wiz-foot plan-prev-foot">
+          <button type="button" class="btn ghost plan-sec-btn" data-wiz-modify>Modifier</button>
+          ${hasPlanAi() ? '<button type="button" class="btn ghost plan-sec-btn" data-wiz-ai aria-label="Personnaliser avec l\'IA" title="Personnaliser avec l\'IA"><span class="plan-ai-short" aria-hidden="true">IA</span><span class="plan-ai-full">Personnaliser avec l\'IA</span></button>' : ''}
+          <button type="button" class="btn primary plan-main-btn" data-wiz-start>Commencer le plan</button>
         </div>
       </div>`;
     }
@@ -628,7 +626,10 @@
           </div>
         </div>`;
       }
+      const sb = back.querySelector('.sheet-body');
+      if (sb && !focusSel) sb.scrollTop = 0;
       if (focusSel) {
+        if (sb && (focusSel === '[data-wiz-next]' || focusSel === '[data-wiz-start]' || focusSel.startsWith('[data-wiz-jump'))) sb.scrollTop = 0;
         const f = rootEl.querySelector(focusSel);
         if (f && typeof f.focus === 'function') f.focus({ preventScroll: true });
       }
@@ -827,7 +828,7 @@
         confirmStop = true;
         draw();
         const yes = box.querySelector('[data-det-stop-yes]');
-        if (yes) yes.focus({ preventScroll: true });
+        if (yes) { yes.scrollIntoView({ block: 'center', behavior: 'instant' }); yes.focus({ preventScroll: true }); }
         return;
       }
       if (d.detStopNo != null) {
