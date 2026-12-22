@@ -60,3 +60,8 @@ test('nouveau jour : la page d’hier n’est jamais réutilisée ; tabac non pr
   assert.match(SRC, /visibilitychange[^\n]*newDay\(\)/); assert.match(SRC, /if \(newDay\(\)\)/);
   const h = { now: 60, kept: 60 }; assert.equal(L.projLine({ unsaid: true, hale: h }).kind, 'smoke'); assert.deepEqual(plain(L.projLine({ goal: 'smoke', hale: h, quit: { hale: 3.44 } })), { kind: 'quit', years: 3.4 });
 });
+
+test('sans vidéo : l’image du monstre remplace le film, pas l’ancien dessin', () => {
+  const src = readApp('app/scene-anime.js');
+  assert.match(src, /monsterCanvas: portraitOf/); assert.match(src, /p\.poster[\s\S]{0,400}createElement\('img'\)/);
+});

@@ -206,6 +206,14 @@
     if (root.IntersectionObserver) { S.io = new root.IntersectionObserver((es) => { S.visible = es[es.length - 1].isIntersecting; if (S.visible) start(); else stop(); }); S.io.observe(el); }
     doc.addEventListener('visibilitychange', onVis); el.addEventListener('pointerdown', onTap); current = api; api.update(state); return api;
   }
-  if (LS.Anime) Object.assign(LS.Anime, { monster, monsterCanvas });
+  // Repli sans vidéo (format non lu, animations réduites…) : l'image du film d'abord, le portrait dessiné seulement si elle manque aussi.
+  function portraitOf(id, o) {
+    const p = LS.FilmPlates && LS.FilmPlates['mon/' + id + '/' + (o && o.asleep ? 'defaite' : 'rencontre')], doc = root.document;
+    if (!p || !p.poster || !doc || !LS.Film || !LS.Film.safe(p)) return monsterCanvas(id, o);
+    const i = doc.createElement('img'); i.alt = ''; i.setAttribute('aria-hidden', 'true'); i.className = 'mon-img';
+    i.addEventListener('error', () => { if (!i.parentNode) return; const c = monsterCanvas(id, o); c.className = i.className; i.replaceWith(c); }, { once: true });
+    i.src = p.poster; return i;
+  }
+  if (LS.Anime) Object.assign(LS.Anime, { monster, monsterCanvas: portraitOf });
   LS.SceneAnime = { MON_IDS: Object.keys(MON), supported, mount, logic, motes, stats: () => (current ? current.stats() : null) };
 })(typeof window !== 'undefined' ? window : globalThis);

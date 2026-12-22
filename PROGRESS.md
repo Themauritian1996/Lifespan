@@ -74,3 +74,4 @@
 | 2026-12-22 | Widget Android touchable | claude | sonnet | — | ✅ vérifié (Chrome ; APK compilé, pas de vrai téléphone) | feat/anime |
 | 2026-12-22 | 18 plans Flow de monstres et Brume rebouclée | claude | opus | — | ✅ vérifié (Chrome ; APK compilé, pas de vrai téléphone) | feat/anime |
 | 2026-12-22 | Relecture indépendante : 4 graves et 5 moyens corrigés | claude | opus | — | ✅ vérifié (Chrome ; APK compilé, pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Sans vidéo : l'image du monstre remplace l'ancien dessin | claude | opus | — | ✅ vérifié (Chrome, vidéos bloquées) | fix/images-monstres |
