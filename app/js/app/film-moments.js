@@ -1,0 +1,24 @@
+/* Lifespan — petits moments de cinéma : quand un objectif est fait, le plan rendu de l'action correspondante se joue (≈ 5 s, passable).
+   Clés du manifeste : act/<statistique> (vigueur, force, vitalite, esprit, calme, lien) et act/sommet (tout est fait).
+   Rien ne s'affiche si le plan n'existe pas, si les animations sont réduites ou si l'utilisateur a coupé l'option (prefs.film = 'off'). */
+(function () {
+  const LS = window.LS = window.LS || {}, APP = LS.app = LS.app || {};
+  if (!APP.on) return;
+  let open = null, lastAt = 0;
+  const T = (s) => (LS.i18n && LS.i18n.t ? LS.i18n.t(s) : s);
+  function close() { if (!open) return; const o = open; open = null; clearTimeout(o.tm); o.el.classList.remove('on'); document.removeEventListener('keydown', o.key); setTimeout(() => { o.film.destroy(); o.el.remove(); }, 260); if (o.back && o.back.isConnected) o.back.focus({ preventScroll: true }); }
+  function show(plate, text) {
+    if (open || !plate || APP.reducedMotion() || (LS.Prefs && LS.Prefs.get().film === 'off')) return false;
+    const el = document.createElement('div'); el.className = 'fm'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', text);
+    el.innerHTML = '<div class="fm-card"><div class="fm-view"></div><p class="fm-text"></p><button type="button" class="btn sm fm-skip"></button></div>'; el.querySelector('.fm-text').textContent = text; const b = el.querySelector('.fm-skip'); b.textContent = T('Continuer');
+    const film = LS.Film.mount(el.querySelector('.fm-view'), plate, { onFail: close, onEnd: () => {} }); if (!film) return false;
+    document.body.appendChild(el); const key = (e) => { if (e.key === 'Escape') close(); }; open = { el, film, key, back: document.activeElement, tm: setTimeout(close, 6200) }; document.addEventListener('keydown', key); el.addEventListener('click', (e) => { if (e.target === el || e.target === b) close(); }); requestAnimationFrame(() => el.classList.add('on')); b.focus({ preventScroll: true }); return true;
+  }
+  const TEXT = { vigueur: 'Tes jambes te remercient.', force: 'Un peu plus de force, pierre après pierre.', vitalite: 'De quoi tenir la route.', esprit: 'Le repos éclaircit les idées.', calme: 'Une respiration, et le monde ralentit.', lien: 'On avance mieux à plusieurs.', sommet: 'Tout est fait pour aujourd’hui. Regarde la vue.' };
+  // Au plus un plan toutes les 20 s, pour ne pas ralentir quelqu'un qui coche toute sa liste.
+  APP.on('habit-done', (d) => {
+    const F = LS.Film, now = Date.now(); if (!F || now - lastAt < 20000) return; let items = [], stat = ''; try { items = APP.todayItems ? APP.todayItems(d.prof) : []; const it = items.find((x) => x.key === d.id) || items.find((x) => d.id && String(x.key).endsWith(String(d.id))); stat = it && LS.habitsLogic.statOf ? LS.habitsLogic.statOf(it) : ''; } catch (e) { stat = ''; }
+    if (stat && typeof stat === 'object') stat = stat.id || ''; const all = items.length > 0 && items.every((x) => x.done), k = all && F.pick('act/sommet') ? 'sommet' : String(stat).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), p = F.pick('act/' + k); if (p && show(p, T(TEXT[k] || ''))) lastAt = now;
+  });
+  APP.filmMoment = show;
+})();
