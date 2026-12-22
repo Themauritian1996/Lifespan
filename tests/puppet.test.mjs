@@ -37,3 +37,11 @@ test('musique : coupée par défaut, six morceaux présents, choisie selon le mo
   const moment = new Function('return ' + src.match(/function moment\([\s\S]*?\n/)[0])();
   assert.equal(moment(12, 'now', true), 'mus-fete'); assert.equal(moment(23, 'now'), 'mus-nuit'); assert.equal(moment(7, 'now'), 'mus-aube'); assert.equal(moment(19, 'me'), 'mus-veillee'); assert.equal(moment(14, 'now'), 'mus-chemin'); assert.equal(moment(14, 'quests'), 'mus-combat');
 });
+
+test('héros : un coup rapproché passe dans l’ordre et une seule fois ; quitter « Moi » libère le portrait', () => {
+  const on = {}, made = [], node = () => ({ isConnected: true, className: '', setAttribute() {}, appendChild() {}, remove() {}, querySelector() { return this.kid || (this.kid = node()); }, addEventListener(k, f) { this['on' + k] = f; }, get firstElementChild() { return this.querySelector(); } });
+  const APP = { on: (k, f) => { on[k] = f; }, reducedMotion: () => false }, LS = { app: APP, Puppet: { has: () => true, mount: () => { const p = { dead: false, node: node(), ready: () => false, busy: () => false, destroy() { p.dead = true; } }; made.push(p); return p; } } }, timers = [];
+  new Function('window', 'document', 'Image', 'setTimeout', 'clearTimeout', read('js/app/hero-live.js'))({ LS }, { createElement: node }, class {}, (f) => timers.push(f), () => {});
+  const seen = [], stage = node(); assert.equal(APP.heroEnter(stage, 'force', () => seen.push('a')), true); APP.heroFlush(); seen.push('b'); timers.forEach((f) => f()); assert.deepEqual(seen, ['a', 'b']); assert.ok(made[0].dead);
+  const host = node(); APP.heroPortrait(host); host.firstElementChild.onclick(); assert.equal(made.length, 2); on.render({ route: 'me' }); assert.equal(made[1].dead, false); on.render({ route: 'now' }); assert.ok(made[1].dead);
+});

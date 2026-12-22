@@ -1,0 +1,24 @@
+MUSIQUES DE LIFESPAN
+
+Les six morceaux de ce dossier (mus-chemin, mus-aube, mus-veillee, mus-combat,
+mus-nuit, mus-fete) sont des compositions originales créées pour le projet
+Lifespan. Ils ne reprennent volontairement aucune œuvre existante.
+Le code qui les compose et les rend est dans tools/musique/.
+
+Échantillons d'instruments utilisés pour le rendu (non distribués ici) :
+
+1. VSCO 2 Community Edition, Versilian Studios / Sam Gossner
+   (avec Ivy Audio / Simon Dalzell). https://github.com/sgossner/VSCO-2-CE
+   Licence : CC0 1.0 (domaine public). Crédit donné par courtoisie.
+   Harpe, cordes, violon solo, contrebasse, flûte, hautbois, clarinette,
+   glockenspiel, piano droit, timbales, tambourin, tambour à main, shaker.
+
+2. Fluid (R3) General MIDI SoundFont, Frank Wen
+   (paquet Debian/Ubuntu fluid-soundfont-gm). Licence : MIT.
+   Copyright (c) 2000-2002, 2008 Frank Wen
+   Luth (guitare nylon retravaillée), dulcimer, flûte à bec, piccolo, cor.
+
+La réverbération est synthétique (calculée par le code).
+
+BOUCLE : chaque MP3 = 1,0 s de pré-roulement + boucle + 0,5 s de suite.
+Boucler de 1,0 s à 1,0 s + « dur » (voir pistes.json).

@@ -4,8 +4,6 @@
   Object.assign((LS.I18N_EN = LS.I18N_EN || {}), {
     "Animer mon personnage": "Animate my character",
     "Musique": "Music",
-    "Couper la musique": "Turn music off",
-    "Mettre la musique": "Turn music on",
     "En lecture": "Now playing",
     "Coupée": "Off",
     "Selon le moment": "Matches the moment",

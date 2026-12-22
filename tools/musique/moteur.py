@@ -24,6 +24,7 @@ def banque(inst):
     for r in L:
         if r['rms'] < 1e-6: continue
         g = r['genre']
+        if inst == 'bec' and r['nom'] in (73, 74): continue     # attaque 37 cents trop haute : voisins transposés
         if g != 'd':
             if inst == 'piano': n = 21 + 2*int(r['b'][-7:-4])
             elif g == 't': n = TIMB[int(r['b'][7])]

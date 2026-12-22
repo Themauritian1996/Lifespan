@@ -17,10 +17,13 @@
     m.end = () => { if (cut !== m) return; cut = null; clearTimeout(t1); clearTimeout(t2); if (stage.isConnected) then(); if (pup) pup.destroy(); el.remove(); };
     cut = m; stage.appendChild(el); return true;
   }
-  /* Portrait touchable : image fixe, animée au toucher */
+  // Coup sans entrée ou scène complète pendant une entrée : le coup en attente est porté d'abord, dans l'ordre
+  const flush = () => { if (cut) cut.end(); };
+  /* Portrait touchable : image fixe, animée au toucher. Un seul contexte WebGL : libéré quand l'écran « Moi » est refait ou quitté */
+  let drop = () => {}; APP.on('render', (d) => { if (d && d.route !== 'me') drop(); });
   function portrait(host) {
-    const id = who(); if (!host || !LS.Puppet || !LS.Puppet.has(id)) return; host.innerHTML = `<button type="button" class="hl" aria-label="${T('Animer mon personnage')}"><img alt="" src="${img(id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>`;
-    const b = host.firstElementChild; let pup = null, n = 0; b.addEventListener('click', () => { const go = (p) => { const k = n++ % 7; if (k === 0) p.poke(); else p.play(STATS[k - 1]); }; if (pup && pup.node.isConnected) { if (!pup.busy()) go(pup); } else if (!pup) pup = LS.Puppet.mount(b, id, { onReady: go, onFail: () => { pup = null; } }); });
+    drop(); const id = who(); if (!host || !LS.Puppet || !LS.Puppet.has(id)) return; host.innerHTML = `<button type="button" class="hl" aria-label="${T('Animer mon personnage')}"><img alt="" src="${img(id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>`;
+    const b = host.firstElementChild; let pup = null, n = 0; drop = () => { drop = () => {}; if (pup) pup.destroy(); pup = null; }; b.querySelector('img').addEventListener('error', () => { drop(); b.remove(); }); b.addEventListener('click', () => { const go = (p) => { const k = n++ % 7; if (k === 0) p.poke(); else p.play(STATS[k - 1]); }; if (pup && pup.node.isConnected) { if (!pup.busy()) go(pup); } else if (!pup) pup = LS.Puppet.mount(b, id, { onReady: go, onFail: () => { pup = null; } }); });
   }
-  APP.heroEnter = enter; APP.heroPortrait = portrait; APP.heroPrepare = prepare;
+  APP.heroEnter = enter; APP.heroFlush = flush; APP.heroPortrait = portrait; APP.heroPrepare = prepare;
 })();

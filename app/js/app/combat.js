@@ -185,7 +185,7 @@
     const live = still() || !APP.liveMonster ? null : APP.liveMonster(); if (live) live.hit(hit.grade < 2 ? 0.45 : hit.grade < 3 ? 0.7 : 1, hit.before / hit.max);
     if (cam && cam.animate) cam.animate(live || hit.grade < 3 ? SHAKE.slice(3) : SHAKE, { duration: live || hit.grade < 3 ? 280 : 480 }); if (LS.FX && LS.FX.cue) LS.FX.cue('hit'); const say = doc.querySelector('[data-tdy-live]'); if (say) say.textContent = T(hit.name) + ' : −' + hit.dmg + ' ' + PV() + ', ' + hit.after + ' / ' + hit.max; };
     // « Fait » contre un monstre vivant : le héros entre d'abord en scène
-    if (small) small(); const live0 = hit.grade === 3 && !still() && APP.liveMonster && APP.liveMonster(); if (!(live0 && APP.heroEnter && APP.heroEnter(st, hit.stat, land))) land(); return true;
+    if (small) small(); const live0 = hit.grade === 3 && !still() && APP.liveMonster && APP.liveMonster(); if (!(live0 && APP.heroEnter && APP.heroEnter(st, hit.stat, land))) { if (APP.heroFlush) APP.heroFlush(); land(); } return true;
   }
 
   /* Scène complète */
@@ -222,7 +222,7 @@
       }
     }, seq = L.sequence(o);
     const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); seq.skip(); } else if (e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); btn.focus({ preventScroll: true }); } };
-    dropMini(); if (small) small(); doc.body.appendChild(el); open = { el, seq, hit, back: doc.activeElement, k: (doc.activeElement && doc.activeElement.dataset && doc.activeElement.dataset.k) || null, next: null }; doc.addEventListener('keydown', key, true); el.addEventListener('click', () => seq.tap()); tell(true);
+    dropMini(); if (APP.heroFlush) APP.heroFlush(); if (small) small(); doc.body.appendChild(el); open = { el, seq, hit, back: doc.activeElement, k: (doc.activeElement && doc.activeElement.dataset && doc.activeElement.dataset.k) || null, next: null }; doc.addEventListener('keydown', key, true); el.addEventListener('click', () => seq.tap()); tell(true);
     B.hidden = !!atk; if (!tl.one) layB(); // un plan avec impact se suffit : le second n'est chargé que pour la victoire ou en secours
     if (atk) {
       fa = lay(A, atk, { onFail: () => { fa = null; if (seq.phase() === 'attack') seq.cut(); else if (seq.phase() === 'impact') toB(); }, onEnd: () => seq.over() }); const v = fa && fa.node;
