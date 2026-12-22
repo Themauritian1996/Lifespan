@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lw_paper">#1B2A24</color>
+    <color name="lw_prairie">#8FD3A4</color>
+    <color name="lw_ink">#F2F0E4</color>
+    <color name="lw_soft">#B7C6BC</color>
+    <color name="lw_track">#33483D</color>
+    <color name="lw_line">#3C5247</color>
+    <color name="lw_mark">#2F6B46</color>
+</resources>

@@ -169,7 +169,7 @@
 .univ-editor > .btn { align-self: flex-start; }
 
 /* =========================================================
-   AMBIANCES (v4 « univers vivants ») : fond animé, verre, halo, particules CSS.
+   AMBIANCES (v4 « univers vivants ») : fond animé, particules CSS.
    Décor seulement : aucun texte n'est posé dessus sans surface opaque. Part d'accent du fond : 16 % en sombre, 5 % en clair (TINT de univers.js, contraste AA testé).
    Tout mouvement est coupé sous prefers-reduced-motion ET :root[data-motion='reduce'] (bloc en fin de section).
    ========================================================= */
@@ -205,25 +205,6 @@
 :root[data-universe] body, :root[data-universe] .tile, .univ-card, .univ-preview, .univ-mini {
   transition: background-color 0.7s ease, color 0.7s ease, border-color 0.7s ease, box-shadow 0.7s ease;
 }
-
-/* Verre sur les tuiles : reflet doux en haut à gauche, liseré clair, halo aux couleurs de l'univers. */
-:root[data-universe]:not([data-universe='classic']) .tile:not(.flat) {
-  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 38%);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 26px -10px color-mix(in srgb, var(--accent) 45%, transparent);
-}
-:root[data-theme='light'][data-universe]:not([data-universe='classic']) .tile:not(.flat) {
-  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 42%);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 26px -12px color-mix(in srgb, var(--accent) 40%, transparent);
-}
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark'])[data-universe]:not([data-universe='classic']) .tile:not(.flat) {
-    background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 42%);
-    box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 26px -12px color-mix(in srgb, var(--accent) 40%, transparent);
-  }
-}
-/* Classique : sobre, un simple liseré de lumière en plus. */
-:root[data-universe='classic'] .tile:not(.flat) { box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.03); }
-:root[data-theme='light'][data-universe='classic'] .tile:not(.flat) { box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
 
 /* ---------- Particules CSS (aperçu du créateur et cartes d'univers) ---------- */
 .univ-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }

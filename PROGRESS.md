@@ -48,3 +48,29 @@
 | 2026-12-15 | A1 Animations d'interface gamifiées | antigravity | gemini-4-carbon-high | — | ✅ vérifié | Themauritian1996/anim-ui |
 | 2026-12-15 | QA Revue croisée mobile + corrections | claude (opus) → antigravity | opus / gemini-4-neon-medium | — | ✅ 1 bloquant + 5 mineurs corrigés | Themauritian1996/fix-mobile |
 | 2026-12-15 | QA Revue croisée 3D + corrections | antigravity → claude | gemini-4-neon-high / opus | — | ✅ 2 bloquants + 3 importants corrigés | Themauritian1996/niveau-3d |
+| 2026-12-22 | Contrats, polices embarquées, retrait de Three.js | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Moteur de peinture, scène d'accueil, Voyage, personnage évolutif, 12 esprits | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Habillage, graphiques, cadres thématiques par univers | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Carnet des esprits et Défi du vent | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Aventure : moteur, carte, d20, trésors, création et fiche du personnage | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Histoires : 5 univers, 150 étapes, FR et EN | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Objectifs précis, Health Connect, widget, notifications | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Objectifs par IA sur une durée choisie | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Plans animés rendus (Canva H3 Max), 11 clés, repli dessiné | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Revue indépendante : 3 élevés, 3 moyens, 1 faible corrigés ; départ IA réaliste, série protégée en Repos | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | 12 plans Flow intégrés (quatre saisons du Voyage, Sagesse, Sommeil, histoires), film du boss apaisé | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Personnage féminin / masculin / neutre, titres accordés, anglais complet | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | La Chronique et Le Maître du jeu | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Expédition à plusieurs par codes | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Les Saisons et Le Refuge | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Relecture indépendante des 5 modes : 1 grave, 6 moyens et des mineurs corrigés | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Accord IA au clavier, pluriels, repli des longues listes sur téléphone | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Combat : chaque objectif frappe le gardien (dégâts réels, combo, victoire), choix sur film figé, humeur et carrure | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | 18 plans Flow : 6 attaques, 4 fins de dé, 3 carrures, 3 coffres, 2 humeurs | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Films : mémoire et préparation d'avance, première image exacte, départ sans pause, hors ligne | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | La Chasse : moteur (monstres, dégâts, adaptation, voleur, projection) | claude | opus | — | ✅ vérifié (Chrome ; APK compilé, pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Écran Aujourd'hui et combats par monstre | claude | opus | — | ✅ vérifié (Chrome ; APK compilé, pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Trois onglets, Mon chemin, Moi, départ en 4 touches | claude | sonnet | — | ✅ vérifié (Chrome ; APK compilé, pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Widget Android touchable | claude | sonnet | — | ✅ vérifié (Chrome ; APK compilé, pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | 18 plans Flow de monstres et Brume rebouclée | claude | opus | — | ✅ vérifié (Chrome ; APK compilé, pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Relecture indépendante : 4 graves et 5 moyens corrigés | claude | opus | — | ✅ vérifié (Chrome ; APK compilé, pas de vrai téléphone) | feat/anime |

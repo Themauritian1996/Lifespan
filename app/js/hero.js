@@ -11,6 +11,7 @@
   const METAPHORS = ['classic', 'tower', 'trail', 'space', 'garden'];
   const BODIES = ['a', 'b', 'c'];
   const HAIRS = ['none', 'short', 'long', 'curly', 'bun', 'braid'];
+  const GENDERS = ['f', 'm', 'x'];
   const SKINS = ['#f7dcc8', '#ebc29f', '#d29a6e', '#b0744b', '#8a5634', '#5e3b25'];
   // Accessoires : on récompense l'effort (rang atteint grâce aux habitudes), jamais une valeur de santé.
   const GEAR = {
@@ -22,7 +23,7 @@
   };
   METAPHORS.forEach((m) => { GEAR[m].forEach(Object.freeze); Object.freeze(GEAR[m]); });
   Object.freeze(GEAR);
-  const DEFAULT = Object.freeze({ v: 1, body: 'b', skin: 2, hair: 'short', hairColor: '#4a2f1d', main: '#3a6fd0', gear: Object.freeze({}) });
+  const DEFAULT = Object.freeze({ v: 1, g: 'x', body: 'b', skin: 2, hair: 'short', hairColor: '#4a2f1d', main: '#3a6fd0', gear: Object.freeze({}) });
 
   // Métaphore utilisable pour la tenue : une des 5 connues, sinon la base d'un univers créé, sinon classic.
   function metaphorOf(u) {
@@ -36,7 +37,8 @@
   function clean(h) {
     const src = h && typeof h === 'object' && !Array.isArray(h) ? h : {};
     const get = (k) => (own(src, k) ? src[k] : undefined);
-    const out = { v: 1, body: DEFAULT.body, skin: DEFAULT.skin, hair: DEFAULT.hair, hairColor: DEFAULT.hairColor, main: DEFAULT.main, gear: {} };
+    const out = { v: 1, g: DEFAULT.g, body: DEFAULT.body, skin: DEFAULT.skin, hair: DEFAULT.hair, hairColor: DEFAULT.hairColor, main: DEFAULT.main, gear: {} };
+    if (GENDERS.includes(get('g'))) out.g = get('g');
     if (BODIES.includes(get('body'))) out.body = get('body');
     const s = get('skin'); if (typeof s === 'number' && Number.isInteger(s) && s >= 0 && s < SKINS.length) out.skin = s;
     if (HAIRS.includes(get('hair'))) out.hair = get('hair');
@@ -81,6 +83,15 @@
       const C = {};
       Object.keys(DEF_COLORS).forEach((k) => { const v = own(cin, k) ? cin[k] : null; C[k] = typeof v === 'string' && v.length > 2 && v.length < 64 ? v : DEF_COLORS[k]; });
       const gid = own(hero.gear, meta) && unlocked(meta, rank).includes(hero.gear[meta]) ? hero.gear[meta] : null;
+      // Style « anime peint » (anime-cast.js) ; l'ancien dessin ci-dessous reste le repli si le moteur est absent.
+      const A = LS.Anime;
+      if (A && A.person) {
+        const s = t / 1000;
+        if (gid === 'horse') A.companion(ctx, { kind: 'fox', stage: 3, x: x - h * 0.52, y, s: h * 0.6, t: s, still: !anim, pony: true });
+        if (gid === 'drone') A.companion(ctx, { kind: 'drone', stage: 1, x: x - h * 0.42, y, s: h * 0.42, t: s, still: !anim });
+        A.person(ctx, { x, y, h, t: s, still: !anim, phase: s * 5.2, pose, hero, metaphor: meta, gear: gid });
+        return;
+      }
       const u = h / 100;
       ctx.save(); saved = true;
       ctx.translate(x, y);
@@ -92,7 +103,7 @@
 
   function render(ctx, S) {
     const { hero, meta, pose, anim, t, C, gid } = S;
-    const outline = C.text, skin = SKINS[hero.skin], main = hero.main, shp = SHAPE[hero.body];
+    const outline = C.text, skin = SKINS[hero.skin], main = hero.main, base = SHAPE[hero.body], shp = hero.g === 'f' ? { sh: base.sh - 1.5, hip: base.hip + 1 } : hero.g === 'm' ? { sh: base.sh + 1.5, hip: base.hip } : base;
     // Pose : lift = saut (tout le corps), bob = respiration (haut du corps), aL/aR = angle des bras (0 = le long du corps, π = levés), kL/kR = genou levé
     let lift = 0, bob = 0, aL = 0.14, aR = 0.14, kL = 0, kR = 0;
     if (pose === 'idle') { const b = anim ? Math.sin(t / 650) : 0; bob = b * 0.9; aL = aR = 0.14 + b * 0.03; }
@@ -399,5 +410,5 @@
     ctx.restore();
   }
 
-  LS.Hero = { DEFAULT, SKINS, HAIRS, BODIES, GEAR, METAPHORS, clean, unlocked, draw, metaphorOf, isHex };
+  LS.Hero = { GENDERS, DEFAULT, SKINS, HAIRS, BODIES, GEAR, METAPHORS, clean, unlocked, draw, metaphorOf, isHex };
 })(typeof window !== 'undefined' ? window : globalThis);

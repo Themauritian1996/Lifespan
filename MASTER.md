@@ -171,31 +171,31 @@ après **toute** modification de coefficient.
 
 ## 6. Design system
 
-**Direction** : instrument de mesure futuriste. Références : interface Nothing (matrice de points,
-widgets ronds et carrés, rouge signal parcimonieux), sobriété Tesla (lignes fines, beaucoup de
-noir, chiffres grands et calmes).
+**Direction** : carnet peint et ciel d'été (voir `docs/CONTRATS-ANIME.md`). Chaleureux, calme, pas un tableau de bord.
+Aucun personnage, décor ou logo d'une œuvre existante.
 
-### Couleurs (tokens CSS)
-| Token | Sombre (défaut) | Clair | Rôle |
+### Couleurs (tokens CSS, univers Classique)
+| Token | Sombre (nuit bleue) | Clair | Rôle |
 |---|---|---|---|
-| `--bg` | `#0A0A0B` | `#E9E9E6` | fond |
-| `--surface` | `#141415` | `#FAFAF8` | widgets |
-| `--surface-2` | `#1D1D1F` | `#F0F0EC` | contrôles |
-| `--line` | `#2A2A2D` | `#D6D6D1` | filets |
-| `--text` | `#F3F3F0` | `#0C0C0D` | texte |
-| `--muted` | `#8C8C92` | `#66666B` | texte secondaire |
-| `--accent` | `#FF3B30` rouge signal (au choix : ambre, menthe, glace, blanc) | idem, un peu plus sombre | objectif, action principale, point « live » |
-| `--good` / `--warn` / `--bad` | menthe / ambre / corail | versions foncées | états de risque, toujours avec libellé |
+| `--bg` | `#141D2E` | `#E6F0EE` | fond (ciel) |
+| `--surface` | `#1C2740` | `#FFFDF6` | cartes (papier) |
+| `--surface-2` | `#26334F` | `#F3F2E4` | contrôles, encarts |
+| `--line` | `#33425F` | `#D6DCCB` | filets |
+| `--text` | `#F6F1E1` | `#23352F` | texte |
+| `--muted` | `#A3AFC2` | `#55665D` | texte secondaire |
+| `--accent` | `#9ED48A` | `#2F7048` | vert prairie : action principale (au choix : ambre, menthe, glace, blanc/encre) |
+| `--good` / `--warn` / `--bad` | menthe / miel / corail | versions foncées | états de risque, toujours avec libellé ; le coquelicot (`--bad`) reste rare (alerte, série) |
 
-### Typographie
-- **Geist fin (200–350)** : grands chiffres, chasse serrée (−0,035 à −0,05 em), chiffres tabulaires. Style instrument / Tesla.
-- **Michroma** : mot-marque « LIFESPAN » uniquement (large, espacé).
-- **Geist** : texte courant, 15 px mobile / 15–16 px desktop.
-- **Geist Mono** : étiquettes, unités, données, en capitales espacées (0,08em).
-- Échelle : 11 / 13 / 15 / 18 / 24 / 36 / 56 / 88.
+### Typographie (polices embarquées, `css/fonts.css`)
+- **Zen Maru Gothic** (400, 500, 700) : texte, étiquettes (casse normale), grands chiffres (500, interlettrage normal).
+- **Kiwi Maru** (500) : h1, h2 et mot-marque.
+- Échelle : 12 / 13 / 15 / 17 / 22.
 
 ### Formes
-- Widgets : rayon 28 px (carrés), 999 px (pilules et ronds). Pas d'ombre, filet 1 px.
+- Cartes papier 22 px, filet fin, ombre douce teintée. Encarts : fond teinté seul. Ni dégradé décoratif ni motif de fond.
+- Boutons en pilule, hauteur ≥ 44 px : principal vert plein, secondaire papier avec filet.
+- Curseurs : rail épais, pouce en galet. Onglet actif : pastille douce derrière l'icône.
+- Icône : petite colline, soleil, jeune pousse.
 - Grille de widgets en 12 colonnes desktop, 2 colonnes mobile.
 - Séries de graphiques : Historique = trait plein texte + points ; Maintien = pointillé gris ;
   Objectif = accent. Légende toujours présente + étiquettes directes.
@@ -206,7 +206,7 @@ noir, chiffres grands et calmes).
 - Deep links : `#now`, `#sim`, `#time`, `#quests`, `#science`, `#profile`.
 
 ### Univers (thème « liquide », v4)
-- 5 univers prêts à l'emploi (`app/js/app/univers.js`, `app/css/univers.css`) : **Classique** (apparence ci-dessus, inchangée),
+- 5 univers prêts à l'emploi (`app/js/app/univers.js`, `app/css/univers.css`) : **Classique** (apparence ci-dessus),
   **Chevalier & la Tour** (métaphore `tower`, étages), **Cowboy & la Frontière** (`trail`, bornes), **Explorateur spatial**
   (`space`, orbites), **Jardin zen** (`garden`, pousses). Choix en 1 clic : Réglages › Univers.
 - Un univers = nom, rôle, décor, métaphore, palette claire + sombre (jetons ci-dessus redéfinis sous
@@ -223,13 +223,10 @@ noir, chiffres grands et calmes).
 
 ---
 
-## 6 bis. Avatar
-
-Nuage de points 3D en rotation lente (glisser pour tourner). Silhouette : IMC, sexe, tour de taille ;
-posture voûtée si âge de risque > 60 ; respiration ; cœur au rythme de la FC de repos ; cheveux gris
-selon l'âge ; points éteints si vitalité basse ; halos d'organes (cerveau, poumons, cœur, métabolisme)
-colorés selon le risque relatif, avec annotations sur le tableau de bord ; socle holographique dont
-l'arc = score de potentiel.
+## 6 bis. Personnage et animation
+Plans animés rendus en priorité (`app/assets/film/`, `docs/PLANS-FILM.md`), dessin par code en repli (`anime.js`, `anime-cast.js`).
+Le personnage se façonne à l'entrée de l'Aventure ; force, éclat et posture évoluent avec les habitudes tenues (`LS.Adventure.lookOf`), jamais en négatif.
+L'Aventure (`adventure.js`, `docs/CONTRATS-AVENTURE.md`) : objectifs réels → actions → jets de d20 ; ne rapporte jamais d'XP.
 
 ## 6 ter. Données et sécurité
 

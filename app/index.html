@@ -3,19 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.anthropic.com https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.anthropic.com https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Lifespan</title>
 <meta name="description" content="Simule ta vie : espérance de vie, années en bonne santé, risques et bonheur selon tes habitudes. Sources scientifiques et formules ouvertes.">
-<meta name="theme-color" content="#0a0a0b">
+<meta name="theme-color" content="#e6f0ee">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..700&family=Geist+Mono:wght@400;500&family=Michroma&display=swap">
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="css/univers.css">
 <link rel="stylesheet" href="css/gamify.css">
@@ -31,6 +29,19 @@
 <link rel="stylesheet" href="css/plan.css">
 <link rel="stylesheet" href="css/rewards.css">
 <link rel="stylesheet" href="css/extras.css">
+<link rel="stylesheet" href="css/spirits.css">
+<link rel="stylesheet" href="css/frames.css">
+<link rel="stylesheet" href="css/adventure.css">
+<link rel="stylesheet" href="css/ai-goals.css">
+<link rel="stylesheet" href="css/camp.css">
+<link rel="stylesheet" href="css/today.css">
+<link rel="stylesheet" href="css/path.css">
+<link rel="stylesheet" href="css/start.css">
+<link rel="stylesheet" href="css/fold.css">
+<link rel="stylesheet" href="css/recits.css">
+<link rel="stylesheet" href="css/expedition.css">
+<link rel="stylesheet" href="css/voyage.css">
+<link rel="stylesheet" href="css/combat.css">
 </head>
 <body>
 <div id="app" class="app"></div>
@@ -51,6 +62,18 @@
 <script src="js/i18n/en-plan.js"></script>
 <script src="js/i18n/en-rewards.js"></script>
 <script src="js/i18n/en-extras.js"></script>
+<script src="js/i18n/en-anime.js"></script>
+<script src="js/i18n/en-spirits.js"></script>
+<script src="js/i18n/en-adventure.js"></script>
+<script src="js/i18n/en-adventure-ui.js"></script>
+<script src="js/i18n/en-ai-goals.js"></script>
+<script src="js/i18n/en-recits.js"></script>
+<script src="js/i18n/en-quest.js"></script>
+<script src="js/i18n/en-today.js"></script>
+<script src="js/i18n/en-path.js"></script>
+<script src="js/i18n/en-start.js"></script>
+<script src="js/i18n/en-expedition.js"></script>
+<script src="js/i18n/en-combat.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/sources.js"></script>
@@ -58,11 +81,18 @@
 <script src="js/engine.js"></script>
 <script src="js/wellbeing.js"></script>
 <script src="js/charts.js"></script>
+<script src="js/film-plates.js"></script>
+<script src="js/film.js"></script>
+<script src="js/anime.js"></script>
+<script src="js/anime-cast.js"></script>
 <script src="js/avatar.js"></script>
 <script src="js/hero.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/plan.js"></script>
 <script src="js/rewards.js"></script>
+<script src="js/quest.js"></script>
+<script src="js/adventure-data.js"></script>
+<script src="js/adventure.js"></script>
 <script src="js/app/core.js"></script>
 <script src="js/app/gamify.js"></script>
 <script src="js/app/sheets.js"></script>
@@ -75,14 +105,13 @@
 <script src="js/app/univers.js"></script>
 <script src="js/app/habits.js"></script>
 <script src="js/app/wellbeing-ui.js"></script>
-<script src="js/vendor/three.min.js"></script>
+<script src="js/app/scene-anime.js"></script>
 <script src="js/app/scene.js"></script>
-<script src="js/app/level3d.js"></script>
-<script src="js/app/scene3d.js"></script>
 <script src="js/app/hero-ui.js"></script>
 <script src="js/app/fx.js"></script>
 <script src="js/app/missions.js"></script>
 <script src="js/app/ai-ui.js"></script>
+<script src="js/app/ai-goals.js"></script>
 <script src="js/app/onboarding.js"></script>
 <script src="js/app/motion.js"></script>
 <script src="js/app/plan-ui.js"></script>
@@ -90,6 +119,21 @@
 <script src="js/app/health.js"></script>
 <script src="js/app/report.js"></script>
 <script src="js/app/challenge.js"></script>
+<script src="js/app/film-moments.js"></script>
+<script src="js/app/quest-app.js"></script>
+<script src="js/app/combat.js"></script>
+<script src="js/app/start.js"></script>
+<script src="js/app/view-today.js"></script>
+<script src="js/app/view-path.js"></script>
+<script src="js/app/view-me.js"></script>
+<script src="js/app/voyage.js"></script>
+<script src="js/app/spirits.js"></script>
+<script src="js/app/adventure-ui.js"></script>
+<script src="js/app/fold.js"></script>
+<script src="js/app/camp.js"></script>
+<script src="js/app/chronique.js"></script>
+<script src="js/app/maitre.js"></script>
+<script src="js/app/expedition.js"></script>
 <script src="js/app/main.js"></script>
 </body>
 </html>

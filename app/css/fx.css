@@ -19,7 +19,7 @@
 .fx-float {
   position: fixed; z-index: 96; pointer-events: none;
   transform: translate3d(-50%, 0, 0);
-  font-family: var(--f-num, inherit); font-weight: 800; font-size: var(--fs-4);
+  font-family: var(--f-num, inherit); font-weight: 700; font-size: var(--fs-4);
   color: var(--accent); white-space: nowrap;
 }
 .fx-xp-pop {
@@ -36,7 +36,7 @@
   transform: translate3d(-50%, 0, 0); pointer-events: none;
   padding: 8px 18px; border-radius: var(--r-chip);
   background: var(--accent); color: var(--accent-ink, #111);
-  font-family: var(--f-num, inherit); font-weight: 800; font-size: 20px;
+  font-family: var(--f-num, inherit); font-weight: 700; font-size: 20px;
   border: 2px solid var(--surface);
   box-shadow: var(--sh-2);
   animation: fx-combo-in 0.46s cubic-bezier(.2, 1.32, .35, 1) both;
@@ -79,16 +79,16 @@
 }
 .fx-level-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; pointer-events: none; }
 .fx-level-k {
-  font-family: var(--f-brand, var(--f-num, inherit)); font-weight: 800; font-size: var(--fs-2);
-  letter-spacing: 0.14em; text-transform: uppercase; color: var(--warn);
+  font-family: var(--f-brand, var(--f-num, inherit)); font-weight: 700; font-size: var(--fs-2);
+ color: var(--warn);
   line-height: 1.1;
 }
 .fx-level-row { display: flex; align-items: baseline; gap: var(--s-2); flex-wrap: wrap; }
 .fx-level-n {
-  font-family: var(--f-num, inherit); font-weight: 800; font-size: 28px;
+  font-family: var(--f-num, inherit); font-weight: 700; font-size: 28px;
   line-height: 1; color: var(--accent);
 }
-.fx-level-r { font-size: var(--fs-3); font-weight: 600; color: var(--text); }
+.fx-level-r { font-size: var(--fs-3); font-weight: 700; color: var(--text); }
 .fx-sheen {
   position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(110deg, transparent 28%, rgba(255, 255, 255, .48) 50%, transparent 72%);

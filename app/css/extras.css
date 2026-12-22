@@ -29,7 +29,7 @@
 .ch-item { display: flex; flex-direction: column; gap: var(--s-2); padding: 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); }
 .ch-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .ch-tag { font-size: var(--fs-2); padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: var(--r-chip); color: var(--text-2); }
-.ch-state { margin-left: auto; font-size: var(--fs-2); font-weight: 600; color: var(--text-2); }
+.ch-state { margin-left: auto; font-size: var(--fs-2); font-weight: 700; color: var(--text-2); }
 .ch-state.ch-won { color: var(--good, #2fb344); }
 .ch-bar { height: 10px; border-radius: var(--r-chip); background: var(--line); overflow: hidden; }
 .ch-bar i { display: block; height: 100%; background: var(--accent); border-radius: var(--r-chip); }
@@ -54,7 +54,7 @@
 /* ---- D1 : même famille visuelle que le reste de l'app ---- */
 .ch-item { border-radius: var(--r-card); background: var(--surface-2); padding: var(--s-3) var(--s-4); }
 .ch-in, .ch-code, .ch-form select, .ch-form input { border-radius: var(--r-ctl); background: var(--surface-2); }
-.ch-tag { font-family: var(--f-mono); font-size: var(--fs-1); letter-spacing: 0.06em; text-transform: uppercase; }
+.ch-tag { font-family: var(--f-mono); font-size: var(--fs-1); }
 .ch-state { font-weight: 500; }
 .rp-bar { gap: var(--s-2) var(--s-3); }
 .rp-bar-title { font-size: var(--fs-4); flex: 1 1 auto; }

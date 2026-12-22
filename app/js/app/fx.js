@@ -147,6 +147,7 @@
     classic: { wave: 'sine', tick: [740, 988], combo: [587, 740, 988], chest: [659, 880, 1175], level: [440, 554, 659, 880] }
   };
   function soundFor(metaphor, kind) {
+    if (kind === 'hit') return { wave: 'triangle', notes: [220, 147, 98], step: 0.045, dur: 0.2, vol: 0.07 }; // coup au gardien : sourd et bref
     const s = SOUNDS[SOUNDS[metaphor] ? metaphor : 'classic'];
     const k = (kind === 'level' || kind === 'combo' || kind === 'chest') ? kind : 'tick';
     return { wave: s.wave, notes: s[k].slice(), step: k === 'level' ? 0.11 : 0.07, dur: k === 'level' ? 0.28 : 0.14, vol: 0.05 };
@@ -355,6 +356,7 @@
 
   // Trouve la jauge d'XP / progression visible à l'écran comme destination de l'arc.
   const GAUGE_SELECTORS = [
+    '.tdy-line .meter',
     '.q-hero .ring-wrap',
     'a.tile[href="#quests"] .meter',
     '.q-hero .gm-rank .meter',
@@ -589,9 +591,25 @@
     if (!reduced() && inten > 0) {
       pushParticles(o.x, o.y, missionParticles(inten), 0);
     }
-    if (lastXp > 0) flyXpArc(o, lastXp);
+    const n = lastXp; if (n > 0) Promise.resolve().then(() => { if (!(APP.combat && APP.combat.busy())) flyXpArc(o, n); }); // pendant un coup filmé, l'XP vole depuis l'impact (gains)
     play('tick'); vibrate(15); lastXp = 0;
   }
+
+  // Coup au gardien : XP et pièces volent de l'impact vers leur compteur ; clearGains à la fermeture de la scène.
+  let flying = [];
+  FX.gains = (from, el, kind, count) => {
+    if (reduced() || document.hidden || !from || !el || !el.animate) return;
+    const r = el.getBoundingClientRect(), z = bodyZoom(), n = clamp(count | 0, 1, 8); if (!r.width) return;
+    const to = { x: (r.left + r.width / 2) / z, y: (r.top + r.height / 2) / z };
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 6.283 + (kind === 'xp' ? 0 : 0.5), s = { x: from.x / z + Math.cos(a) * 46, y: from.y / z + Math.sin(a) * 30 }, d = document.createElement('i');
+      d.className = 'fx-gain ' + (kind === 'xp' ? 'xp' : 'coin'); d.setAttribute('aria-hidden', 'true'); d.style.left = s.x + 'px'; d.style.top = s.y + 'px'; document.body.appendChild(d); flying.push(d);
+      const an = d.animate(xpArcFrames(s, to, 40 + i * 9, 10), { duration: 520, delay: 420 + i * 70 + (kind === 'xp' ? 0 : 160), easing: 'cubic-bezier(.45, .05, .7, .6)' });
+      an.onfinish = () => { d.remove(); if (el.isConnected) el.animate([{ transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 140 }); }; setTimeout(() => d.remove(), 2400);
+    }
+  };
+  FX.clearGains = () => { flying.forEach((d) => d.remove()); flying = []; };
+  FX.cue = (kind) => { play(kind); vibrate(kind === 'hit' ? [18, 30, 40] : [15, 25, 35]); }; // respecte l'option son et vibration
 
   APP.on('habit-done', onActionDone);
   APP.on('quest-done', onActionDone);

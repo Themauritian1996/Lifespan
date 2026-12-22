@@ -133,8 +133,7 @@
     } else if (setTab === 'prefs') {
       const seg = (name, cur, opts) => `<div class="seg" role="group" data-pref="${name}">${opts.map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${String(cur) === String(k)}">${l}</button>`).join('')}</div>`;
       body = `<div class="stack">
-        <span class="label">Langue</span>${seg('lang', P.lang, [['fr', 'Français'], ['en', 'English']])}
-        <span class="label" style="margin-top:8px">Thème</span>${seg('theme', P.theme, [['system', 'Système'], ['dark', 'Sombre'], ['light', 'Clair']])}
+        <span class="label">Thème</span>${seg('theme', P.theme, [['system', 'Système'], ['dark', 'Sombre'], ['light', 'Clair']])}
         <span class="label" style="margin-top:8px">Couleur d'accent</span>
         <div class="swatches" role="group" aria-label="Couleur d'accent">${[['signal', '#ff3b30', 'Rouge signal'], ['amber', '#ffb020', 'Ambre'], ['mint', '#3ddc97', 'Menthe'], ['ice', '#6cc5ff', 'Glace'], ['mono', '#f3f3f0', 'Blanc']].map(([k, c, l]) => `<button type="button" data-acc="${k}" aria-pressed="${P.accent === k}" style="background:${c}" aria-label="${l}" title="${l}"></button>`).join('')}</div>
         <span class="label" style="margin-top:8px">Taille du texte</span>${seg('zoom', P.zoom, [[0.92, 'Compacte'], [1, 'Normale'], [1.1, 'Grande'], [1.22, 'Très grande']])}
@@ -174,7 +173,8 @@
         <p class="xs muted">« Réinitialiser » remet à zéro XP, badges, quêtes et check-ins du profil actif, sans toucher à tes valeurs de santé. « Effacer » supprime tous les profils ${store.mode === 'account' ? 'de ton compte' : 'de cet appareil'}.</p>
         <div data-wipe-io></div>`;
     }
-    const back = sheet('Profil et réglages', tabs + `<div class="set-body" style="margin-top:14px">${body}</div>`);
+    const langBar = `<div class="row set-lang" style="margin-bottom:10px;gap:10px"><span class="label" data-notr>🌐 Langue · Language</span><div class="seg" role="group" data-pref="lang" aria-label="Langue">${[['fr', 'Français'], ['en', 'English']].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${P.lang === k}">${l}</button>`).join('')}</div></div>`;
+    const back = sheet('Profil et réglages', langBar + tabs + `<div class="set-body" style="margin-top:14px">${body}</div>`);
     const again = () => { const sc = back.querySelector('.sheet-body') || back.querySelector('.sheet'); const y = sc ? sc.scrollTop : 0; sheetProfiles(); const sh = $('#sheet .sheet-body') || $('#sheet .sheet'); if (sh) sh.scrollTop = y; };
     const up = back.querySelector('[data-univ-panel]');
     if (up && APP.universePanel) APP.universePanel(up, again);
@@ -287,7 +287,7 @@
       if (t.closest('[data-reset-prog]')) back.querySelector('[data-wipe-io]').innerHTML = `<div class="confirm" style="margin-top:10px">Remettre à zéro XP, badges, quêtes, check-ins, pièces et compagnon de ce profil ? Le plan et les défis sont gardés. <button class="btn sm danger" type="button" data-reset-yes>Réinitialiser</button><button class="btn sm" type="button" data-wipe-no>Annuler</button></div>`;
       if (t.closest('[data-wipe]')) back.querySelector('[data-wipe-io]').innerHTML = `<div class="confirm" style="margin-top:10px">Effacer tous les profils et tout l'historique ? Exporte une sauvegarde avant si tu veux les garder. <button class="btn sm danger" type="button" data-wipe-yes>Tout effacer</button><button class="btn sm" type="button" data-wipe-no>Annuler</button></div>`;
       if (t.closest('[data-wipe-no]')) back.querySelector('[data-wipe-io]').innerHTML = '';
-      if (t.closest('[data-reset-yes]') && active()) { const p = active(); Object.assign(p, { xp: 0, xpLog: {}, badges: {}, quests: [], checkins: {} }); if (p.game && typeof p.game === 'object') { delete p.game.wallet; delete p.game.companion; } store.save(); syncReminders(false); closeSheet(); render(); toast('Progression réinitialisée'); }
+      if (t.closest('[data-reset-yes]') && active()) { const p = active(); Object.assign(p, { xp: 0, xpLog: {}, badges: {}, quests: [], checkins: {} }); if (p.game && typeof p.game === 'object') { delete p.game.wallet; delete p.game.companion; if (p.game.adv && LS.Adventure) LS.Adventure.rebase(p); } store.save(); syncReminders(false); closeSheet(); render(); toast('Progression réinitialisée'); }
       if (t.closest('[data-wipe-yes]')) { try { if (LS.AI && LS.AI.wipe) LS.AI.wipe(); } catch (e) { /* clé IA déjà absente */ } d.profiles = {}; d.activeId = null; store.save(); syncReminders(false); closeSheet(); render(); toast('Toutes les données ont été effacées'); }
     });
     const f = back.querySelector('#imp-file');
@@ -431,7 +431,7 @@
     if (isNew) draft.values.weight = 65;
     const steps = [{ id: 'id', label: 'Identité' }].concat(LS.DOMAINS.map((d) => ({ id: d.id, label: d.label })));
     let step = 0, countryQ = '';
-    const back = sheet(isNew ? 'Nouveau profil' : 'Modifier le profil', '<div class="steps" role="group" aria-label="Étapes"></div><div data-step-body></div><p class="small" data-err aria-live="polite" style="color:var(--bad)"></p><div class="sheet-foot"><button class="btn" type="button" data-prev>Précédent</button><div class="row"><button class="btn" type="button" data-next>Suivant</button><button class="btn primary" type="button" data-save>Enregistrer</button></div></div>');
+    const back = sheet(isNew ? 'Nouveau profil' : prof.game && prof.game.quick ? 'Préciser mes habitudes' : 'Modifier le profil', '<div class="steps" role="group" aria-label="Étapes"></div><div data-step-body></div><p class="small" data-err aria-live="polite" style="color:var(--bad)"></p><div class="sheet-foot"><button class="btn" type="button" data-prev>Précédent</button><div class="row"><button class="btn" type="button" data-next>Suivant</button><button class="btn primary" type="button" data-save>Enregistrer</button></div></div>');
     const body = back.querySelector('[data-step-body]');
     const isEx = (id) => draft.excluded.includes(id);
     const setEx = (id, on) => { draft.excluded = draft.excluded.filter((x) => x !== id); if (on) draft.excluded.push(id); };
@@ -550,6 +550,7 @@
           Object.assign(prof, { name, sex: draft.sex, country: draft.country, height: draft.height });
           if (excluded.length) prof.excluded = excluded; else delete prof.excluded;
           if (!keepBirth) prof.birth = birth.toISOString();
+          if (prof.game) delete prof.game.quick;
           saveValues(prof, draft.values);
         }
         simState.forId = null; invalidate(); store.save(); closeSheet(); render();

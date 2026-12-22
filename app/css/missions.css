@@ -1,7 +1,7 @@
 /* Lifespan — styles missions (objectifs du jour). Jetons de couleur uniquement. */
 .btn.sm.ms-open, .btn.sm.ms-link { min-height: 44px; display: inline-flex; align-items: center; gap: var(--s-2); }
 .ms-open svg { width: 16px; height: 16px; }
-.ms-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-chip); background: var(--accent); color: var(--accent-ink); font-size: var(--fs-2); font-weight: 600; }
+.ms-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-chip); background: var(--accent); color: var(--accent-ink); font-size: var(--fs-2); font-weight: 700; }
 .gm-foot .ms-link { margin-left: auto; }
 
 .ms-sheet { display: flex; flex-direction: column; gap: var(--s-4); }
@@ -24,6 +24,25 @@
 .ms-days button:focus-visible, .ms-acts .btn:focus-visible, .ms-open:focus-visible, .ms-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ms-quick { gap: var(--s-2); margin-top: 8px; flex-wrap: wrap; }
 .ms-xp input[type='range'] { width: 100%; min-height: 44px; accent-color: var(--accent); }
-.ms-xp output { font-weight: 600; color: var(--text); }
+.ms-xp output { font-weight: 700; color: var(--text); }
 .ms-err { color: var(--bad); min-height: 1.2em; margin: 0 0 8px; }
 .ms-err:empty { min-height: 0; margin: 0; }
+
+/* Carte du jour : un objectif par bloc, aéré */
+.td-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--s-3); }
+.td-item { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface-2); }
+.td-item.done { border-color: var(--accent); background: var(--accent-soft); }
+.td-item .gm-hb, .td-item .gm-hb.done { flex: none; width: 100%; min-height: 48px; padding: 2px; border: 0; background: transparent; border-radius: var(--r-ctl); }
+.td-item .gm-lab { font-weight: 600; overflow-wrap: anywhere; }
+.td-body { display: flex; flex-direction: column; gap: var(--s-2); padding: 0 4px 2px; }
+.td-prog { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-3); }
+.td-prog .meter { flex: 1 1 100%; }
+.td-num { font-family: var(--f-num); font-weight: 700; color: var(--text); }
+.td-src { margin-left: auto; font-size: var(--fs-2); color: var(--muted); }
+.td-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); font-size: var(--fs-2); color: var(--text-2); }
+.td-stat { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 8px; border-radius: var(--r-chip); background: var(--surface); border: 1px solid var(--line); color: var(--text); font-weight: 600; }
+.td-stat svg { width: 14px; height: 14px; color: var(--accent); }
+.td-first { margin: 0; font-size: var(--fs-2); line-height: 1.45; color: var(--text-2); }
+.td-first b { display: block; font-weight: 700; color: var(--text); }
+.td-data { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin: 0; }
+.td-data .btn { min-height: 44px; }

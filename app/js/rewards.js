@@ -256,12 +256,17 @@
     const hasQuests = Array.isArray(ci.quests) && ci.quests.length > 0;
     return !manual && !hasQuests;
   }
+  // La Chasse (quest.js) : gestes partiels du jour, et chasse en cours (elle remplace le boss de la semaine)
+  const huntOf = (prof) => (isPlain(prof) && isPlain(prof.game) && isPlain(prof.game.hunt) ? prof.game.hunt : null);
+  const huntOn = (prof) => { const h = huntOf(prof); return !!(h && h.goal); };
+  const partOn = (prof, k) => { const h = huntOf(prof); return !!(h && own(h.part, k) && isPlain(h.part[k]) && Object.keys(h.part[k]).some((x) => h.part[k][x] === 1 || h.part[k][x] === 2)); };
   function isDayActive(prof, dayStr) {
     if (!isPlain(prof) || !isDayKey(dayStr)) return false;
     if (isPlain(prof.checkins) && own(prof.checkins, dayStr) && prof.checkins[dayStr] && !autoOnly(prof.checkins[dayStr])) return true;
     const days = isPlain(prof.game) && isPlain(prof.game.days) ? prof.game.days : null;
     if (days && own(days, dayStr) && Array.isArray(days[dayStr]) && days[dayStr].length > 0) return true;
     if (Array.isArray(prof.quests) && prof.quests.some((q) => qDoneOn(q, dayStr))) return true;
+    if (partOn(prof, dayStr)) return true;
     return false;
   }
   function hasActivityBefore(prof, dayStr) {
@@ -273,6 +278,8 @@
     if (days) {
       for (const k of Object.keys(days)) if (isDayKey(k) && k < dayStr && Array.isArray(days[k]) && days[k].length > 0) return true;
     }
+    const hp = huntOf(prof);
+    if (hp && isPlain(hp.part) && Object.keys(hp.part).some((k) => isDayKey(k) && k < dayStr && partOn(prof, k))) return true;
     if (Array.isArray(prof.quests)) {
       for (const q of prof.quests) {
         if (!q || !isPlain(q.log)) continue;
@@ -369,7 +376,7 @@
     if (rawFreezes <= 0) return { applied: [], freezes: 0 };
     const w = ensureWallet(prof);
     const today = noon(now || new Date());
-    const missing = [];
+    const missing = [], rested = restedOf(prof);
     let foundPrior = false;
     // On remonte depuis hier jusqu'à trouver un jour actif (série à sauver)
     // On s'arrête dès que le nombre de jours manqués non gelés dépasse les gels disponibles
@@ -377,7 +384,7 @@
     for (let i = 0; i < 400; i++) {
       const k = dk(d);
       if (isDayActive(prof, k)) { foundPrior = true; break; }
-      if (own(w.frozenDays, k) && w.frozenDays[k]) {
+      if ((own(w.frozenDays, k) && w.frozenDays[k]) || rested(k)) {
         d.setDate(d.getDate() - 1);
         continue;
       }
@@ -398,11 +405,17 @@
     if (applied.length) pruneFrozen(w);
     return { applied, freezes: w.freezes };
   }
+  // Mode Repos de l'Aventure (prof.game.adv.rest) : la série attend, sans dépenser de gel
+  function restedOf(prof) {
+    const r = isPlain(prof.game) && isPlain(prof.game.adv) && isPlain(prof.game.adv.rest) ? prof.game.adv.rest : null;
+    return (k) => !!r && typeof r.from === 'string' && typeof r.until === 'string' && k >= r.from && k <= r.until;
+  }
   function streak(prof, now) {
     if (!isPlain(prof)) return 0;
     const today = noon(now || new Date());
     const tk = dk(today);
     const frozen = isPlain(prof.game) && isPlain(prof.game.wallet) && isPlain(prof.game.wallet.frozenDays) ? prof.game.wallet.frozenDays : {};
+    const rested = restedOf(prof);
     let n = 0;
     const d = noon(today);
     if (isDayActive(prof, tk)) n++;
@@ -410,7 +423,7 @@
     for (let i = 0; i < 800; i++) {
       const k = dk(d);
       if (isDayActive(prof, k)) { n++; d.setDate(d.getDate() - 1); }
-      else if (own(frozen, k) && frozen[k] && k < tk) { d.setDate(d.getDate() - 1); }
+      else if (((own(frozen, k) && frozen[k]) || rested(k)) && k < tk) { d.setDate(d.getDate() - 1); }
       else break;
     }
     return n;
@@ -600,6 +613,7 @@
     return total;
   }
   function bossSnapshot(prof, wk, opts, mutate) {
+    if (huntOn(prof)) return { boss: null, defeatedNow: false, reward: null, badge: null }; // une seule barre, une seule récompense
     const w = mutate ? ensureWallet(prof) : readWallet(prof);
     const alreadyWon = (w.boss.week === wk && w.boss.won) || !!(own(w.bossWins, wk) && w.bossWins[wk]);
     const max = plannedWeekActions(prof, wk, opts);

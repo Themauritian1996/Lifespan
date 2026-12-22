@@ -1,0 +1,32 @@
+/* Carnet des esprits et Défi du vent — jetons uniquement */
+.sp-book { margin-bottom: var(--gap); }
+.sp-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 4px; }
+@media (min-width: 760px) { .sp-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.sp-item { width: 100%; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: var(--text); border-radius: var(--r-ctl); }
+.sp-vig { position: relative; display: block; width: 100%; max-width: 96px; aspect-ratio: 1; border-radius: var(--r-ctl); background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+.sp-item.found .sp-vig { background: var(--accent-soft); }
+.sp-item:hover .sp-vig { border-color: var(--line-strong); }
+.sp-cv { display: block; width: 100%; height: 100%; color: var(--accent); }
+.sp-q { position: absolute; right: 4px; top: 4px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); border: 1px solid var(--line-strong); color: var(--text); font-size: 13px; font-weight: 700; line-height: 1; }
+.sp-name { font-size: 13px; line-height: 1.2; font-weight: 500; text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+.sp-note { margin: 0; color: var(--text-2); }
+@media (max-width: 420px) { .sp-book { padding-left: 10px; padding-right: 10px; } }
+
+.sp-sheet { display: flex; flex-direction: column; align-items: center; gap: var(--s-3); text-align: center; }
+.sp-stage { position: relative; width: min(220px, 70%); aspect-ratio: 1; border-radius: 50%; background: var(--surface-2); }
+.sp-big { display: block; width: 100%; height: 100%; color: var(--accent); }
+.sp-stage .sp-q { right: 14%; top: 14%; width: 34px; height: 34px; font-size: 18px; }
+.sp-story { margin: 0; max-width: 34ch; }
+.sp-how { align-self: stretch; display: flex; flex-direction: column; gap: var(--s-2); text-align: left; padding: 14px; border-radius: var(--r-card); background: var(--surface-2); }
+.sp-how h3, .sp-how p { margin: 0; }
+
+.df-card { gap: 8px; padding: 14px 16px; margin: var(--gap) 0; }
+.df-card p { margin: 0; }
+.df-card .meter { flex: none; }
+.df-goal { font-size: var(--fs-3); }
+.df-msg { color: var(--text-2); }
+.df-card.over .df-msg { color: var(--warn); }
+.df-card.won { border-color: var(--accent); }
+.df-chips { display: flex; gap: 6px; min-height: 26px; min-width: 0; }
+.df-chips .chip { flex: 0 1 auto; min-width: 0; }
+.df-chips .df-free { flex: 0 0 44px; border-style: dashed; border-color: var(--line-strong); background: transparent; }

@@ -8,7 +8,6 @@
   const lsDel = (...a) => APP.lsDel(...a);
   const lsGet = (...a) => APP.lsGet(...a);
   const makeExample = (...a) => APP.makeExample(...a);
-  const sheetEdit = (...a) => APP.sheetEdit(...a);
   const start = (...a) => APP.start(...a);
   const toast = (...a) => APP.toast(...a);
   const uid = (...a) => APP.uid(...a);
@@ -27,23 +26,26 @@
     store.mode = mode; store.key = null;
     store.load(data || emptyData());
     if (mode === 'local') store.save();
-    start();
-    if (!active()) setTimeout(() => sheetEdit(null), 50);
+    start(); // sans profil, l'écran montre le départ rapide (core.js, start.js)
   }
   function welcome() {
     const P = LS.Prefs.get(), Cl = LS.Cloud;
+    // Départ rapide d'abord ; compte et exemple restent là, discrets.
     authFrame(`
-      <p class="auth-tag">Simule ta vie. Découvre tes leviers. Construis de meilleures habitudes.</p>
-      <div class="seg" role="group" aria-label="Langue" id="w-lang">${[['fr', 'Français'], ['en', 'English']].map(([k, l]) => `<button type="button" data-l="${k}" aria-pressed="${P.lang === k}">${l}</button>`).join('')}</div>
-      ${Cl.enabled ? `<button class="btn primary wide" type="button" data-w="signup">Créer un compte</button><button class="btn wide" type="button" data-w="signin">Se connecter</button><div class="or"><span>ou</span></div>` : ''}
-      <button class="btn ${Cl.enabled ? 'ghost' : 'primary'} wide" type="button" data-w="local">Utiliser sans compte</button>
-      <button class="btn ghost sm" type="button" data-w="example">Explorer avec un profil exemple</button>
-      <p class="xs muted">${Cl.enabled ? 'Avec un compte gratuit, tes données te suivent sur tous tes appareils. Elles sont chiffrées sur ton appareil avant d\'être sauvegardées : personne d\'autre ne peut les lire.' : 'Tes données restent sur cet appareil.'} Lifespan est un outil d'éducation à la santé, pas un dispositif médical.</p>`);
+      <p class="auth-tag">Choisis un but. Un geste par jour. Vois ce que ça change.</p>
+      ${APP.quickForm ? APP.quickForm() : ''}
+      <div class="qs-more">
+        ${Cl.enabled ? `<button class="btn ghost sm" type="button" data-w="signin">J'ai un compte</button><button class="btn ghost sm" type="button" data-w="signup">Créer un compte</button>` : ''}
+        <button class="btn ghost sm" type="button" data-w="example">Explorer avec un profil exemple</button>
+      </div>
+      <div class="seg" role="group" aria-label="Langue" id="w-lang" data-notr>${[['fr', 'Français'], ['en', 'English']].map(([k, l]) => `<button type="button" data-l="${k}" aria-pressed="${P.lang === k}">${l}</button>`).join('')}</div>
+      <p class="xs muted">Sans compte, tes données restent sur cet appareil. Lifespan est un outil d'éducation à la santé, pas un dispositif médical.</p>`);
+    const card = $('.auth-card');
+    if (APP.bindQuickForm) APP.bindQuickForm(card, (age, sex) => { enter(localData() || emptyData(), 'local'); APP.quickStart(age, sex); });
     $('#w-lang').addEventListener('click', (e) => { const b = e.target.closest('[data-l]'); if (b && b.dataset.l !== P.lang) { LS.Prefs.set({ lang: b.dataset.l }); location.reload(); } });
     $$('[data-w]').forEach((b) => b.addEventListener('click', () => {
       const w = b.dataset.w;
       if (w === 'signup' || w === 'signin') authScreen(w, {});
-      if (w === 'local') enter(localData() || emptyData(), 'local');
       if (w === 'example') { const ex = makeExample(); enter({ v: 1, activeId: ex.id, profiles: { [ex.id]: ex }, settings: {} }, 'local'); }
     }));
   }

@@ -70,3 +70,40 @@ test('libellés composés : le mot de l\'univers et la quantité sont traduits',
   assert.equal(tEn('Éveil · Niveau 1'), 'Awakening · Level 1');
   assert.equal(tEn('Courbe dose-réponse : Alcool'), 'Dose-response curve: Alcohol');
 });
+
+// Tâche G : aucun texte accentué des modules de jeu ne reste sans traduction.
+// (chronique, maitre et expedition ont leurs propres tests.)
+const html = readApp('../index.html');
+const FULL = loadLS([...html.matchAll(/src="js\/(i18n(?:-en\.js|\/[^"]+))"/g)].map((m) => m[1]));
+// core.js ajoute ses propres textes (écrans de sécurité) au dictionnaire au démarrage.
+const CORE = readApp('app/core.js');
+const fullT = (s) => {
+  if (CORE.includes(`'${s}': `) || CORE.includes(`"${s}": `)) return true;
+  if (FULL.I18N_EN[s] != null || FULL.I18N_EN[s.trim()] != null) return true;
+  return FULL.I18N_EN_PATTERNS.some(([re, rep]) => s.trim().replace(re, rep) !== s.trim());
+};
+// Morceaux de phrases concaténées : la phrase complète est vérifiée plus bas.
+const FRAGMENTS = new Set([
+  // apostrophes à l'intérieur de gabarits HTML, textes français voulus et morceaux couverts par des motifs
+  'être envoyées. Le serveur ne stocke qu', 'unité d', 'affiche quand Lifespan est ouvert ou installé sur l', 'accueil. Pour un rappel garanti même téléphone verrouillé, ajoute-les à ton agenda ou utilise l', 'Français', 'Rappel du check-in activé à ', ' caractères.', 'essais. Réessaie dans (d+) s./, ', 'a encore été effacé. Que veux-tu faire ?$/, ', "Trop d'essais. Réessaie dans ", ' Utilise « Code oublié ? » pour repartir de zéro, puis importe une sauvegarde.', 'française', 'de référence', 'auquel tu vivrais sans incapacité majeure (méthode HALE de l', 'horizon indiqué, à partir d', 'éducation à la santé, pas un dispositif médical. Les résultats sont des estimations statistiques tirées d', 'défis', 'Quête · ', 'échelle log (produit des HR), avec recouvrements traités par domaine et médiation de l', 'incapacité logistique calibrée sur le HALE de l', 'effet biologique suit avec un délai propre à l', 'Badge débloqué · ', 'Quête du jour · +', 'Rattrapage réussi · +', ' caractères au plus, sans caractère spécial invisible.', 'Métaphore : une valeur de la liste (', ' caractères au plus.', 'applique seulement à l', ' » appliqué', ' (à ma façon)', 'Tu as déjà ', ' univers : supprimes-en un pour en créer un autre.', 'quête', 'validées', 'journée parfaite', 'journées parfaites', 'quêtes', ' gagnés', ' · terminé', 'associé à environ ', 'Si tu atteins tes objectifs : associé à ', 'série',
+ 'ère', 'objectif, la quantité, l', ' : reviens à ', 'à l', " min d'activité aujourd'hui", 'Au lit à temps pour ', " portions de fruits et légumes aujourd'hui", " portions de céréales complètes aujourd'hui", 's sucrées', ' sucrée', " min de méditation aujourd'hui", "ajoutent à ta liste du jour, sur l", ' · +1 gel de série', 'Équipé · ']);
+const MODULES = ['app/sheets.js', 'app/core.js', 'app/auth.js', 'app/onboarding.js', 'app/view-now.js', 'app/view-sim.js', 'app/view-time.js', 'app/view-quests.js', 'app/view-science.js', 'app/gamify.js', 'app/univers.js', 'app/health.js', 'app/report.js', 'app/ai-ui.js', 'app/habits.js', 'app/wellbeing-ui.js', 'app/scene.js', 'app/fx.js', 'app/motion.js', 'app/hero-ui.js', 'app/adventure-ui.js', 'app/ai-goals.js', 'app/spirits.js', 'app/camp.js', 'app/film-moments.js', 'app/combat.js', 'app/rewards-ui.js', 'app/missions.js', 'app/plan-ui.js', 'app/voyage.js', 'app/challenge.js', 'adventure.js', 'adventure-data.js', 'hero.js'];
+
+test('tout texte accentué des modules de jeu a une traduction', () => {
+  const missing = [];
+  for (const f of MODULES) {
+    const src = readApp(f).replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, ' ');
+    for (const m of src.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"/g)) {
+      const s = (m[1] ?? m[2] ?? '').replace(/\\(.)/g, '$1');
+      if (!/[àâéèêëîïôùûç]/i.test(s) || /[<>{}=[\]]/.test(s) || FRAGMENTS.has(s)) continue;
+      if (!fullT(s)) missing.push(`${f} : ${s}`);
+    }
+  }
+  assert.deepEqual(missing, []);
+});
+
+test('phrases composées et genre traduits en anglais', () => {
+  const missing = ['Féminin', 'Masculin', 'Neutre', 'Personnage', "20 min d'activité aujourd'hui", 'Au lit à temps pour 7,5 h de sommeil', "5 portions de fruits et légumes aujourd'hui", "10 min de méditation aujourd'hui", "Au plus 2 boissons sucrées aujourd'hui", 'Équipé · Lanterne', '7 Intention perso accomplies']
+    .filter((s) => !fullT(s));
+  assert.deepEqual(missing, []);
+});

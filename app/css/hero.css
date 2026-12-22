@@ -6,7 +6,7 @@
 .hero-poses { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
 .hero-choices { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
 .hero-group { border: 0; margin: 0; padding: 0; min-width: 0; }
-.hero-group legend { font-size: var(--fs-2); font-weight: 600; color: var(--text); margin-bottom: 8px; padding: 0; }
+.hero-group legend { font-size: var(--fs-2); font-weight: 700; color: var(--text); margin-bottom: 8px; padding: 0; }
 .hero-opts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .hero-opt {
   min-height: 44px; min-width: 44px; padding: 8px 14px; border-radius: var(--r-ctl); border: 1px solid var(--line-strong);
@@ -30,6 +30,6 @@
 .btn.sm.hero-open { min-height: 44px; display: inline-flex; align-items: center; gap: var(--s-2); }
 .hero-open svg { width: 16px; height: 16px; }
 /* D1 : titres de groupe au même style que les rubriques des Réglages (.label) ; options en pastilles comme .seg */
-.hero-group legend { font-family: var(--f-mono); font-size: var(--fs-1); font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.hero-group legend { font-family: var(--f-mono); font-size: var(--fs-1); font-weight: 400; color: var(--muted); }
 .hero-opt { font-size: var(--fs-2); border-radius: var(--r-chip); padding-inline: var(--s-4); }
 .hero-opt.locked { border-radius: var(--r-chip); }

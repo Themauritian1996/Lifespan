@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="lifespan_widget_label">Lifespan : ma série</string>
-    <string name="lifespan_widget_desc">Ta série, tes missions du jour et tes gels de série.</string>
+    <string name="lifespan_widget_label">Lifespan : ma journée</string>
+    <string name="lifespan_widget_desc">Ton monstre et tes 3 objectifs du jour, à cocher sans ouvrir l\'app.</string>
+    <string name="lifespan_widget_portrait">Portrait du monstre</string>
 </resources>

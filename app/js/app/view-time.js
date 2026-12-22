@@ -148,7 +148,7 @@
       ctx.font = '10px ' + (col('--f-mono') || 'monospace');
       for (let dec = 0; dec < 10; dec++) {
         const bx = (dec % blocksPerRow) * (12 * cell + gapB), by = Math.floor(dec / blocksPerRow) * (bh + gapB) + 14;
-        ctx.fillStyle = cMuted; ctx.fillText(dec * 10 + ' ans', bx, by - 4);
+        ctx.fillStyle = cMuted; ctx.fillText(dec * 10 + (LS.i18n && LS.i18n.lang === 'en' ? ' yrs' : ' ans'), bx, by - 4);
         for (let y = 0; y < 10; y++) for (let m = 0; m < 12; m++) {
           const idx = (dec * 10 + y) * 12 + m;
           let c = cFaint, r = cell * 0.26;

@@ -33,7 +33,17 @@
     'C\'est le moment où tu coches le plus d\'actions. On s\'y met ?': 'This is when you tick off the most actions. Shall we?',
     'jours de série': 'day streak',
     'missions': 'missions',
-    'gels': 'freezes'
+    'gels': 'freezes',
+    'Ensuite': 'Next',
+    'actions d\'aventure': 'adventure actions',
+    'Tout est fait pour aujourd\'hui': 'All done for today',
+    'Ouvre l\'app pour tes objectifs du jour': 'Open the app for today\'s goals',
+    'Ton héros t\'attend au bord du chemin': 'Your hero is waiting by the path',
+    'Un seul petit objectif suffit pour reprendre la route, à ton rythme.': 'One small goal is enough to get back on the road, at your own pace.',
+    'Un coffre t\'attend': 'A chest is waiting for you',
+    'Tu l\'as trouvé en route. Viens voir ce qu\'il contient.': 'You found it on the way. Come and see what is inside.',
+    'Ton aventure peut continuer': 'Your adventure can go on',
+    'Tes efforts t\'ont donné des actions prêtes à jouer.': 'Your efforts earned you actions ready to play.'
   });
   /* ---- fin N1 ---- */
   /* ---- S1 : rapport soignant et défis entre amis (app/js/app/report.js, challenge.js) ---- */
@@ -153,3 +163,72 @@
   });
   /* ---- fin S1 ---- */
 })(typeof window !== 'undefined' ? window : globalThis);
+
+/* Restes relevés par le parcours en anglais. */
+(function () {
+  const LS = (window.LS = window.LS || {});
+  const DAYS = { lundi: 'Monday', mardi: 'Tuesday', mercredi: 'Wednesday', jeudi: 'Thursday', vendredi: 'Friday', samedi: 'Saturday', dimanche: 'Sunday' };
+  LS.I18N_EN = Object.assign(LS.I18N_EN || {}, {
+    'Tu vas recevoir un e-mail pour choisir un nouveau mot de passe. À la connexion suivante, ton': 'You will receive an e-mail to choose a new password. The next time you sign in, your',
+    'code de récupération': 'recovery code', 'te sera demandé pour déverrouiller tes données chiffrées.': 'will be asked to unlock your encrypted data.',
+    'Confirmer le code': 'Confirm the code', 'Santé': 'Health', "Active d'abord un rappel (check-in ou quête)": 'Turn on a reminder first (check-in or quest)',
+    'Âge attendu : historique et projections': 'Expected age: history and projections'
+  });
+  (LS.I18N_EN_PATTERNS = LS.I18N_EN_PATTERNS || []).push(
+    [/^Niveau (\d+) · (.+)$/, (m, n, r) => 'Level ' + n + ' · ' + (LS.I18N_EN[r] || r)],
+    [/^XP par jour : (.+)$/, (m, a) => 'XP per day: ' + a.replace(/lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche/g, (d) => DAYS[d])]
+  );
+})();
+
+(function () {
+  const LS = (window.LS = window.LS || {});
+  const d = (w) => (LS.I18N_EN && LS.I18N_EN[w]) || w;
+  Object.assign(LS.I18N_EN, { 'Arrêt': 'Time quit', 'PM2,5': 'PM2.5' });
+  LS.I18N_EN_PATTERNS.push(
+    [/^(\S+) (\d+) · (\S+)$/, (m, a, n, b) => d(a) + ' ' + n + ' · ' + d(b)],
+    [/^(\d+) (.+) accomplies$/, (m, n, a) => n + ' ' + d(a) + ' completed'],
+    [/^, (\d+) habitude\(s\) tenue\(s\)$/, ', $1 habit(s) kept'],
+    [/^Jardin zen \(my way\)$/, 'Zen garden (my way)'],
+    [/^Accessory · (.+)$/, (m, a) => 'Accessory · ' + d(a)],
+    [/(\d) %/g, '$1%'] // format anglais : pas d'espace avant %
+  );
+})();
+
+/* Messages et boîtes de confirmation des réglages, quêtes et univers. */
+(function () {
+  const LS = (window.LS = window.LS || {});
+  const d = (w) => LS.I18N_EN[w] || w;
+  Object.assign(LS.I18N_EN, {
+    'Hors ligne : les changements seront envoyés au retour du réseau': 'Offline: changes will be sent when the network is back', 'Connecté': 'Signed in',
+    'Notifications autorisées.': 'Notifications allowed.', 'Notifications bloquées : réautorise-les dans les réglages du navigateur.': 'Notifications blocked: allow them again in your browser settings.',
+    'Une sauvegarde permet de changer de téléphone sans rien perdre.': 'A backup lets you change phones without losing anything.',
+    'Avec un compte, tes données sont déjà sauvegardées en ligne (chiffrées) ; un fichier reste utile comme copie de secours.': 'With an account your data is already backed up online (encrypted); a file is still useful as a spare copy.',
+    'Tu resteras connecté·e sur cet appareil': 'You will stay signed in on this device', 'Mot de passe demandé à la prochaine ouverture': 'Password required next time you open the app',
+    'Le nouveau mot de passe doit contenir au moins 8 caractères.': 'The new password must be at least 8 characters long.',
+    'Coffre activé : tes données sont chiffrées': 'Vault on: your data is encrypted', 'Code désactivé': 'Code turned off',
+    'Voici à quoi ressemblera ton rappel.': 'This is what your reminder will look like.', 'Notifications refusées dans les réglages du téléphone': 'Notifications denied in the phone settings',
+    'Ce navigateur ne gère pas les notifications': 'This browser does not support notifications', 'Notifications non autorisées': 'Notifications not allowed',
+    'Texte sélectionné : copie-le avec Ctrl+C': 'Text selected: copy it with Ctrl+C', "Colle le contenu d'une sauvegarde Lifespan": 'Paste the contents of a Lifespan backup',
+    "Ce fichier n'est pas une sauvegarde Lifespan valide.": 'This file is not a valid Lifespan backup.',
+    "Ce fichier n'est pas une sauvegarde Lifespan valide. Vérifie qu'il vient bien de « Exporter une sauvegarde ».": 'This file is not a valid Lifespan backup. Check that it comes from “Export a backup”.',
+    'Enregistrement chiffré impossible sur ce navigateur': 'Encrypted saving is not possible in this browser',
+    'Coffre illisible : les données chiffrées de cet appareil sont abîmées.': 'Unreadable vault: the encrypted data on this device is damaged.',
+    'Sélectionne le code pour le copier': 'Select the code to copy it', 'Note ta journée en 30 secondes (+20 XP).': 'Rate your day in 30 seconds (+20 XP).',
+    'Rôle': 'Role', 'règles': 'rules',
+    'Remettre à zéro XP, badges, quêtes, check-ins, pièces et compagnon de ce profil ? Le plan et les défis sont gardés.': 'Reset XP, badges, quests, check-ins, coins and companion for this profile? The plan and challenges are kept.'
+  });
+  LS.I18N_EN_PATTERNS.unshift(
+    [/^Supprimer définitivement « (.+) » et son historique \?$/, 'Permanently delete “$1” and their history?'],
+    [/^Univers « (.+) » appliqué$/, (m, a) => 'Universe “' + d(a) + '” applied'],
+    [/^Tu as déjà (\d+) univers : supprimes-en un pour en créer un autre\.$/, 'You already have $1 universes: delete one to create another.'],
+    [/^Métaphore : une valeur de la liste \((.+)\)\.?$/, 'Metaphor: one value from the list ($1).'],
+    [/^(.+) : texte de (\d+) caractères au plus, sans caractère spécial invisible\.$/, (m, a, n) => d(a) + ': at most ' + n + ' characters, with no invisible special characters.'],
+    [/^Mot « (.+) » : (\d+) caractères au plus\.$/, 'Word “$1”: at most $2 characters.'],
+    [/^Rang (\d+) : (\d+) caractères au plus\.$/, 'Rank $1: at most $2 characters.'],
+    [/^(Quête du jour|Rattrapage réussi) · \+(.+)$/, (m, a, b) => (a === 'Quête du jour' ? 'Daily quest' : 'Caught up') + ' · +' + b],
+    [/^(\d+) (habitudes?|quêtes?) (validées|faites)$/, (m, n, a) => n + ' ' + (a.startsWith('quête') ? 'quest(s)' : 'habit(s)') + ' done'],
+    [/^(\d+) journées? parfaites?$/, '$1 perfect day(s)'],
+    [/^(\d+) (\S+) gagnés$/, (m, n, a) => n + ' ' + d(a) + ' earned'],
+    [/^(\d+) \/ (\d+) · terminé$/, '$1 / $2 · done']
+  );
+})();

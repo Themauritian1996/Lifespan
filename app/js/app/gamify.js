@@ -32,7 +32,7 @@
   const TITLES = ['Éveil', 'Initié·e', 'Explorateur·rice', 'Régulier·ère', 'Athlète du quotidien', 'Stratège', 'Architecte de vie', 'Maître du temps', 'Légende'];
   // Rangs : un palier tous les 2 niveaux (niveau 1, 3, 5…) ; les noms passent par APP.word('rank_N', …) pour l'univers actif
   const rankIdx = (lvl) => Math.min(TITLES.length - 1, Math.floor((Math.max(1, lvl) - 1) / 2));
-  const rankName = (i) => APP.word('rank_' + (i + 1), TITLES[i]);
+  const rankName = (i) => { const n = APP.word('rank_' + (i + 1), TITLES[i]); return APP.accordTitle ? APP.accordTitle(n) : n; };
   const titleOf = (lvl) => rankName(rankIdx(lvl));
   // Rang, palier suivant et progression (0–1) vers le rang suivant, à partir de l'XP
   function rankInfo(xp) {
@@ -71,6 +71,8 @@
     { id: 'scientist', name: 'Curiosité scientifique', glyph: 'flask' },
     { id: 'boss_slayer', name: 'Boss vaincu', glyph: 'trophy' }
   ];
+  // La Chasse : un badge par monstre apaisé
+  if (LS.Quest) Object.keys(LS.Quest.MONSTERS).forEach((id) => BADGES.push({ id: 'mon_' + id, name: LS.Quest.MONSTERS[id].text.badge, glyph: 'trophy' }));
   const GLYPHS = {
     person: ['0011100', '0011100', '0001000', '0111110', '0011100', '0010100', '0110110'],
     sliders: ['0000000', '1110111', '0001000', '1111101', '0000010', '1011111', '0000000'],
@@ -224,7 +226,12 @@
     });
     return out;
   }
+  // Mode Repos de l'Aventure : aucun rappel ne part (ils reviennent à la première ouverture après le repos)
+  const resting = () => { try { return !!(LS.Adventure && LS.Adventure.isResting(active())); } catch (e) { return false; } };
+  let wasResting = null;
+  if (APP.on) APP.on('adv', () => { const r = resting(); if (wasResting !== null && r !== wasResting) syncReminders(false); wasResting = r; });
   async function syncReminders(ask) {
+    wasResting = resting();
     const ln = nativeLN();
     if (!ln) return;
     try {
@@ -233,7 +240,7 @@
       const pend = await ln.getPending();
       if (pend.notifications && pend.notifications.length) { const mine = pend.notifications.filter((n) => !(n.id >= 9000 && n.id < 9100)); if (mine.length) await ln.cancel({ notifications: mine.map((n) => ({ id: n.id })) }); } // 9000–9099 : rappels intelligents (health.js)
       if (perm.display !== 'granted') return;
-      const items = reminderItems();
+      const items = resting() ? [] : reminderItems();
       if (items.length) await ln.schedule({ notifications: items.map((it) => {
         const [h, m] = it.time.split(':').map(Number);
         const on = { hour: h, minute: m };
@@ -244,7 +251,7 @@
   }
   // Web : vérification périodique tant que l'app est ouverte (ou installée et active)
   function checkWebReminders() {
-    if (isNative() || !store.data || !active()) return;
+    if (isNative() || !store.data || !active() || resting()) return;
     const now = new Date(), hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'), tk = todayKey(now);
     const fired = store.data.settings.fired || (store.data.settings.fired = {});
     const prof = active();

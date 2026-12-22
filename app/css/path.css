@@ -1,0 +1,62 @@
+/* Lifespan — Mon chemin, Moi, retour vers Moi. Jetons de couleur uniquement. */
+.me-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-bottom: 12px; text-decoration: none; }
+.me-back svg { width: 20px; height: 20px; }
+.pth, .me { display: flex; flex-direction: column; gap: 12px; max-width: 720px; margin: 0 auto; }
+.pth .btn, .me .btn, .me .banner .btn { min-height: 44px; }
+.pth .tile, .me .tile { gap: 10px; }
+.pth .tile h2 { margin: 0; }
+.pth-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pth-quick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* Projection : une ligne par scénario, libellé et valeur au-dessus de la barre sur petit écran */
+.pc-group { display: flex; flex-direction: column; gap: 6px; }
+.pc-group h3 { margin: 0; font-size: var(--fs-3); }
+.pc-row { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 7.5em; align-items: center; gap: 8px; font-size: var(--fs-2); }
+.pc-bar { height: 14px; border-radius: 7px; background: var(--surface-2); overflow: hidden; }
+.pc-bar i { display: block; height: 100%; border-radius: 7px; background: var(--muted); }
+.pc-pace .pc-bar i { background: color-mix(in srgb, var(--accent) 55%, var(--surface-2)); }
+.pc-kept .pc-bar i { background: var(--accent); }
+.pc-val { text-align: right; white-space: nowrap; }
+.pc-val em { font-style: normal; color: var(--good); font-weight: 700; }
+
+/* Portraits */
+.mon-p { display: grid; place-items: center; width: 56px; height: 56px; flex: none; border-radius: 16px; overflow: hidden; background: var(--accent-soft); border: 1px solid var(--line); }
+.mon-p img { width: 100%; height: 100%; object-fit: cover; }
+.mon-p b { font-family: var(--f-brand); font-size: 24px; font-weight: 500; }
+.mon-shade { background: var(--surface-2); }
+.mon-shade img { filter: brightness(0.25) grayscale(1); }
+.mon-shade b { color: var(--muted); }
+.pth-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 4px; list-style: none; margin: 0; padding: 0; }
+.pth-mon { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; min-width: 0; }
+.pth-mon .mon-p { width: 100%; max-width: 72px; height: auto; aspect-ratio: 1; }
+.pth-name { font-size: 11px; line-height: 1.2; overflow-wrap: anywhere; }
+.pth-state { font-size: 11px; color: var(--muted); }
+.pth-cur .mon-p { border: 2px solid var(--accent); }
+.pth-cur .pth-state { color: var(--text); font-weight: 700; }
+
+/* Replis */
+.pth-fold summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; cursor: pointer; }
+.pth-fold summary h2::before { content: '▸'; display: inline-block; margin-right: 8px; color: var(--muted); }
+.pth-fold[open] summary h2::before { transform: rotate(90deg); }
+.pth-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; list-style: none; margin: 10px 0 0; padding: 0; }
+.pth-badges li { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: var(--fs-1); color: var(--muted); }
+.pth-badges li.got { color: var(--text); }
+.pth-badges svg { width: 40px; height: 40px; }
+.pth-more { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+
+/* Moi */
+.me-head { display: flex; align-items: center; gap: 12px; }
+.me-head h2 { margin: 0; }
+.me-av { display: grid; place-items: center; width: 56px; height: 56px; flex: none; border-radius: 50%; background: var(--accent-soft); font-family: var(--f-brand); font-size: 24px; }
+.me-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; text-align: center; }
+.me-stats div { display: flex; flex-direction: column-reverse; }
+.me-stats dt { font-size: var(--fs-1); color: var(--muted); }
+.me-stats dd { margin: 0; font-family: var(--f-num); font-size: var(--fs-4); }
+.me-list { list-style: none; margin: 0; padding: 0; border-radius: var(--r-ctl); background: var(--surface); overflow: hidden; }
+.me-list li + li { border-top: 1px solid var(--line); }
+.me-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 16px; border: 0; background: none; text-align: left; text-decoration: none; color: var(--text); }
+.me-row > span { display: flex; flex-direction: column; }
+.me-row b { font-weight: 500; }
+.me-row svg { width: 20px; height: 20px; flex: none; color: var(--muted); }
+.me-row:hover { background: var(--surface-2); }
+.me-row:focus-visible { outline-offset: -2px; }

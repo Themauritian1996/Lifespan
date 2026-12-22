@@ -7,6 +7,16 @@
   const H = LS.Hero, esc = APP.esc;
   const tr = (s) => (LS.i18n && LS.i18n.t ? LS.i18n.t(s) : s);
 
+  const GENDER_NAMES = { f: 'Féminin', m: 'Masculin', x: 'Neutre' };
+  const genre = () => { try { const p = APP.active && APP.active(), g = p && p.game && p.game.hero && p.game.hero.g; return g === 'f' || g === 'm' ? g : 'x'; } catch (e) { return 'x'; } }; // avant le chargement des données : neutre
+  // APP.accord(m, f, x) : choisit la forme selon le genre du héros.
+  APP.accord = (m, f, x) => { const g = genre(); return g === 'f' ? f : g === 'm' ? m : x === undefined ? m : x; };
+  // Accorde les titres écrits « Régulier·ère ». Neutre : forme inchangée. En anglais, les clés restent telles quelles.
+  const fem = (w, s) => (s === 'ère' ? w.replace(/er$/, '') + s : s === 'rice' ? w.replace(/teur$/, '') + 'trice' : s === 'se' && /eur$/.test(w) ? w.slice(0, -1) + 'se' : w + s);
+  APP.accordTitle = (s) => {
+    if (typeof s !== 'string' || (LS.i18n && LS.i18n.lang === 'en') || genre() === 'x') return s;
+    return s.replace(/(\p{L}+)·(\p{L}+)/gu, (all, w, suf) => APP.accord(w, fem(w, suf)));
+  };
   const BODY_NAMES = { a: 'Fine', b: 'Moyenne', c: 'Large' };
   const HAIR_NAMES = { none: 'Aucune', short: 'Courte', long: 'Longue', curly: 'Bouclée', bun: 'Chignon', braid: 'Tresse' };
   const HAIR_COLORS = [['#1f1a17', 'Noir'], ['#4a2f1d', 'Brun'], ['#8a5a2b', 'Châtain'], ['#d9a441', 'Blond'], ['#b8481e', 'Roux'], ['#c9c9c9', 'Gris'], ['#3a5fcd', 'Bleu'], ['#c2408f', 'Rose']];
@@ -25,7 +35,7 @@
   function describe(h, meta, gear) {
     const sep = LS.i18n && LS.i18n.lang === 'en' ? ': ' : ' : ';
     const parts = [
-      tr('Mon héros') + sep + tr('silhouette') + ' ' + tr(BODY_NAMES[h.body]).toLowerCase(),
+      tr('Mon héros') + sep + tr(GENDER_NAMES[h.g]).toLowerCase() + ', ' + tr('silhouette') + ' ' + tr(BODY_NAMES[h.body]).toLowerCase(),
       tr('teinte de peau') + ' ' + (h.skin + 1),
       h.hair === 'none' ? tr('sans cheveux') : tr('coiffure') + ' ' + tr(HAIR_NAMES[h.hair]).toLowerCase() + ', ' + tr(colorName(HAIR_COLORS, h.hairColor)).toLowerCase(),
       tr('tenue') + sep + tr(OUTFIT_NAMES[meta]) + ', ' + tr('couleur') + ' ' + tr(colorName(MAIN_COLORS, h.main)).toLowerCase(),
@@ -74,7 +84,7 @@
     const btn = (attrs, label, pressed, extra) => `<button type="button" class="hero-opt${extra || ''}" ${attrs} aria-pressed="${pressed ? 'true' : 'false'}">${label}</button>`;
     const sw = (group, val, hex, label, pressed) => `<button type="button" class="hero-sw" data-${group}="${esc(val)}" aria-pressed="${pressed ? 'true' : 'false'}" aria-label="${esc(label)}" title="${esc(label)}" style="background:${esc(hex)}"></button>`;
     const group = (title, inner, cls) => `<fieldset class="hero-group"><legend>${esc(title)}</legend><div class="${cls || 'hero-opts'}">${inner}</div></fieldset>`;
-    const lockTxt = (g) => esc(tr('Débloqué au') + ' ' + String(rankWord).toLowerCase() + ' ' + (g.rank + 1) + (APP.rankName ? ' · ' + APP.rankName(g.rank) : ''));
+    const lockTxt = (g) => esc(tr('Débloqué au') + ' ' + String(tr(rankWord)).toLowerCase() + ' ' + (g.rank + 1) + (APP.rankName ? ' · ' + APP.rankName(g.rank) : ''));
     const gearBtns = btn('data-gear=""', esc('Aucun'), !state.gear()) + gearList.map((g) => {
       const open = g.rank <= rank;
       return open ? btn(`data-gear="${esc(g.id)}"`, esc(g.name), state.gear() === g.id)
@@ -86,6 +96,7 @@
         <div class="hero-poses" role="group" aria-label="Pose de l'aperçu">${POSE_NAMES.map(([id, n]) => btn(`data-pose="${id}"`, esc(n), id === 'idle', ' sm')).join('')}</div>
       </div>
       <div class="hero-choices">
+        ${group('Personnage', H.GENDERS.map((k) => btn(`data-g="${k}"`, esc(GENDER_NAMES[k]), hero.g === k)).join(''))}
         ${group('Silhouette', H.BODIES.map((b) => btn(`data-body="${b}"`, esc(BODY_NAMES[b]), hero.body === b)).join(''))}
         ${group('Teinte de peau', H.SKINS.map((hex, i) => sw('skin', i, hex, 'Teinte ' + (i + 1), hero.skin === i)).join(''), 'hero-opts swatch-row')}
         ${group('Coiffure', H.HAIRS.map((k) => btn(`data-hair="${k}"`, esc(HAIR_NAMES[k]), hero.hair === k)).join(''))}
@@ -106,6 +117,7 @@
       const b = e.target.closest('button'); if (!b || !back.contains(b)) return;
       const d = b.dataset;
       if (d.pose) { state.pose = d.pose; press('[data-pose]', (x) => x.dataset.pose === d.pose); }
+      else if (d.g) { hero.g = d.g; press('[data-g]', (x) => x.dataset.g === d.g); }
       else if (d.body) { hero.body = d.body; press('[data-body]', (x) => x.dataset.body === d.body); }
       else if (d.skin != null) { hero.skin = +d.skin; press('[data-skin]', (x) => x.dataset.skin === d.skin); }
       else if (d.hair) { hero.hair = d.hair; press('[data-hair]', (x) => x.dataset.hair === d.hair); }
@@ -127,6 +139,7 @@
     APP.store.save();
     APP.closeSheet();
     APP.emit('hero', { prof });
+    if (APP.render) APP.render(); // les rangs et titres suivent le genre choisi
     APP.toast('Héros enregistré');
   }
 

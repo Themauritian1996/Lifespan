@@ -55,7 +55,7 @@
       const u = U.resolve(st, p.id), pal = U.paletteOf(u, mode);
       const style = `--m-bg:${pal.bg};--m-sf:${pal.surface};--m-ac:${pal.accent};--m-tx:${pal.text}`;
       const fx = `<span class="univ-fx" data-fx="${esc(u.fx.particles)}" data-int="${u.fx.intensity}" aria-hidden="true">${'<i></i>'.repeat(5)}</span>`;
-      return `<button type="button" class="univ-card onb-card" data-onb-pick="${esc(u.id)}" aria-pressed="${u.id === st.active}"><span class="univ-mini onb-mini" aria-hidden="true" style="${style}"><b></b>${fx}</span><span class="univ-card-txt"><b>${esc(u.name)}</b><span class="xs muted">${esc(u.role)}</span></span></button>`;
+      return `<button type="button" class="univ-card onb-card" data-onb-pick="${esc(u.id)}" aria-pressed="${u.id === st.active}"><span class="univ-mini onb-mini" aria-hidden="true" style="${style}"><b></b>${fx}</span><span class="univ-card-txt"><b>${esc(u.name)}</b><span class="xs muted">${esc((APP.accordTitle ? APP.accordTitle(u.role) : u.role))}</span></span></button>`;
     }).join('');
   }
   const themeHTML = () => `<div class="seg onb-theme" role="group" aria-label="Thème">${THEMES.map(([k, l]) => `<button type="button" data-onb-theme="${k}" aria-pressed="${themeNow() === k}">${esc(l)}</button>`).join('')}</div>`;

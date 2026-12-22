@@ -1,0 +1,37 @@
+/* Lifespan — Le Voyage (voyage.js). Jetons de styles.css seulement. */
+.vy { padding: 0; overflow: hidden; margin-block: var(--s-3); }
+.vy-stage { position: relative; }
+.vy-stage canvas { display: block; width: 100%; height: 280px; }
+.vy-cap { position: absolute; left: 12px; top: 12px; display: flex; align-items: baseline; gap: 8px; padding: 5px 14px 6px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--text); font-size: var(--fs-2); }
+.vy-cap b { font-family: var(--f-brand); font-size: 20px; font-weight: 500; }
+.vy-body { padding: 12px 16px 16px; }
+.vy-ctl { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; align-items: center; }
+.vy-play { width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; }
+.vy-play:active { transform: scale(0.95); }
+.vy-track { position: relative; height: 48px; }
+.vy-lines { position: absolute; left: 11px; right: 11px; top: 50%; transform: translateY(-50%); display: grid; gap: 4px; pointer-events: none; }
+.vy-lines i { display: block; height: 7px; border-radius: 4px; overflow: hidden; transition: width 0.35s ease; }
+.vy-lines u { display: block; height: 100%; border-radius: 4px; transition: width 0.35s ease; }
+.vy-lines .a { background: color-mix(in srgb, var(--muted) 30%, var(--surface)); } .vy-lines .a u { background: var(--muted); }
+.vy-lines .b { background: color-mix(in srgb, var(--accent) 30%, var(--surface)); } .vy-lines .b u { background: var(--accent); }
+.vy.same .vy-lines .a, .vy.same .vy-key .b { display: none; }
+.vy-track input[type='range'] { position: absolute; inset: 0; width: 100%; height: 48px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; }
+.vy-track input[type='range']::-webkit-slider-runnable-track { background: transparent; height: 48px; border: 0; }
+.vy-track input[type='range']::-moz-range-track { background: transparent; height: 48px; border: 0; }
+.vy-track input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 34px; margin-top: 7px; border-radius: 11px; background: var(--surface); border: 2.5px solid var(--text); box-shadow: none; }
+.vy-track input[type='range']::-moz-range-thumb { width: 18px; height: 30px; border-radius: 11px; background: var(--surface); border: 2.5px solid var(--text); }
+.vy-say { margin: 8px 0 10px; min-height: 3em; font-size: var(--fs-3); line-height: 1.5; }
+.vy-key { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: var(--fs-2); color: var(--text-2); }
+.vy-key > span { display: inline-flex; align-items: center; gap: 7px; } .vy-key i { width: 18px; height: 7px; border-radius: 4px; background: var(--muted); } .vy-key .b i { background: var(--accent); } .vy-key b { color: var(--text); font-weight: 700; }
+.vy-note { margin-top: 8px; font-size: var(--fs-2); color: var(--muted); }
+@media (min-width: 700px) { .vy-say { min-height: 1.5em; } .vy-body { padding: 14px 22px 18px; } }
+@media (prefers-reduced-motion: reduce) { .vy-lines i, .vy-lines u { transition: none; } }
+
+/* Film : la saison en grand, « Aujourd'hui » en médaillon */
+.vy-film { position: absolute; inset: 0; overflow: hidden; } .vy-main, .vy-haze { position: absolute; inset: 0; }
+.vy-main .in { animation: vy-in 0.8s ease both; } @keyframes vy-in { from { opacity: 0; } }
+.vy-haze { background: #a9a9ab; transition: opacity 0.6s ease; pointer-events: none; opacity: 0; }
+.vy-mini { position: absolute; right: 10px; bottom: 10px; width: 34%; max-width: 190px; border-radius: 14px; overflow: hidden; border: 3px solid var(--surface); background: var(--surface); }
+.vy-minifilm { position: relative; aspect-ratio: 16 / 10; } .vy-mini span { display: block; padding: 3px 8px 4px; font-size: var(--fs-2); color: var(--text); text-align: center; }
+.vy-cap { z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .vy-main .in { animation: none; } }

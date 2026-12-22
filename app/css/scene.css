@@ -2,9 +2,9 @@
 .sc { position: relative; padding: 0; overflow: hidden; margin-bottom: var(--gap); }
 .sc-stage { position: relative; display: block; width: 100%; cursor: pointer; border-radius: inherit; -webkit-tap-highlight-color: transparent; }
 .sc-stage canvas { display: block; width: 100%; height: 220px; max-height: 260px; }
-/* Scène 3D (scene3d.js) : même emplacement que la 2D ; le défilement vertical reste libre au doigt. */
+/* Scène peinte (scene-anime.js) : la hauteur est posée par le module ; le défilement vertical reste libre au doigt. */
 .sc-stage { touch-action: pan-y; }
-.sc-stage canvas.sc-3d { touch-action: pan-y; }
+.sc-stage canvas.sc-anime { touch-action: pan-y; height: 300px; max-height: none; }
 .sc-stage:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 /* Badge de la région nommée (V1) et voile doux de transition entre régions */
 .sc-world { position: absolute; top: 10px; left: 10px; z-index: 2; max-width: calc(100% - 112px); display: inline-flex; align-items: center; gap: var(--s-2); padding: 5px 11px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--surface) 84%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: var(--text); border: 1px solid var(--line-strong, var(--line)); font-family: var(--f-mono); font-size: var(--fs-1); font-weight: 500; line-height: 1.25; pointer-events: none; transition: transform 0.28s ease, opacity 0.28s ease; }
@@ -27,3 +27,16 @@
 @media (prefers-reduced-motion: reduce) { .sc-tip, .sc-world, .sc-veil { transition: none; } .sc-world.sc-world-swap { transform: none; } }
 :root[data-motion='reduce'] .sc-tip, :root[data-motion='reduce'] .sc-world, :root[data-motion='reduce'] .sc-veil { transition: none; }
 :root[data-motion='reduce'] .sc-world.sc-world-swap { transform: none; }
+
+@media (min-width: 420px) { .sc-stage canvas.sc-anime { height: 340px; } }
+
+/* Plan rendu (film.js) : recouvre la scène, cadré au centre */
+.film-plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+/* Petit moment de cinéma (film-moments.js) */
+.fm { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(20, 29, 46, 0.6); opacity: 0; transition: opacity 0.24s ease; }
+.fm.on { opacity: 1; }
+.fm-card { width: min(720px, 100%); background: var(--surface); border-radius: var(--r-tile); overflow: hidden; display: grid; justify-items: center; padding-bottom: 16px; }
+.fm-view .film-plate { object-position: center top; }
+.fm-view { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #1c2740; }
+.fm-text { margin: 14px 20px 12px; font-family: var(--f-brand); font-size: 18px; text-align: center; }
+.fm-skip { min-height: 44px; min-width: 120px; }

@@ -2,7 +2,7 @@
 (function () {
   const LS = (window.LS = window.LS || {});
   LS.I18N_EN = Object.assign(LS.I18N_EN || {}, {
-    'Mon héros': 'My hero', 'Silhouette': 'Body shape', 'Teinte de peau': 'Skin tone', 'Coiffure': 'Hairstyle',
+    'Mon héros': 'My hero', 'Personnage': 'Character', 'Féminin': 'Female', 'Masculin': 'Male', 'Neutre': 'Neutral', 'féminin': 'female', 'masculin': 'male', 'neutre': 'neutral', 'Silhouette': 'Body shape', 'Teinte de peau': 'Skin tone', 'Coiffure': 'Hairstyle',
     'Couleur des cheveux': 'Hair colour', 'Couleur principale': 'Main colour', 'Pose de l\'aperçu': 'Preview pose',
     'Repos': 'Rest', 'Marche': 'Walk', 'Joie': 'Cheer', 'Victoire': 'Victory',
     'Fine': 'Slim', 'Moyenne': 'Medium', 'Large': 'Broad',

@@ -271,6 +271,17 @@ await test('rester connecté : clé gardée hors de localStorage, effacée quand
   await Cloud.signOut();
 });
 
+await test('geste local pendant la relecture : la journée de l\'autre appareil n\'est ni ignorée ni écrasée', async () => {
+  await Cloud.signUp('deux@test.local', PW, sample('0')); const uid = users.get('deux@test.local').uid;
+  Cloud.persist(sample('AUTRE')); await Cloud.flush(); const other = docs.get(uid);
+  Cloud.persist(sample('MOI')); await Cloud.flush();
+  docs.set(uid, Object.assign({}, other, { updated: { integerValue: String(Date.now() + 5000) } })); // l'autre appareil a écrit après nous
+  const pull = Cloud.pullIfNewer(); Cloud.persist(sample('LOCAL'));
+  assert.equal((await pull).profiles.p1.values.note, MARK + 'AUTRE'); await Cloud.flush();
+  assert.equal(docs.get(uid).ct.stringValue, other.ct.stringValue);
+  await Cloud.signOut();
+});
+
 await test('les jetons de session ne sont jamais envoyés à un autre domaine que Google', async () => {
   for (const s of sent) assert.match(new URL(s.url).host, /\.googleapis\.com$/);
 });

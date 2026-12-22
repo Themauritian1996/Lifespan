@@ -17,6 +17,11 @@
   const EN = LS.I18N_EN || {};
   const PAT = LS.I18N_EN_PATTERNS || [];
   const lang = prefs.lang === 'en' ? 'en' : 'fr';
+  // « 3 jour(s) » → « 3 jours », « 1 jour(s) » → « 1 jour » : chaque (s) suit le dernier nombre écrit avant lui
+  function plural(s) {
+    let n = null;
+    return String(s).replace(/(\d+(?:[.,]\d+)?)|\(s\)/g, (m, d) => { if (d) { n = parseFloat(d.replace(',', '.')); return m; } return n == null ? m : lang === 'en' ? (n === 1 ? '' : 's') : n >= 2 ? 's' : ''; });
+  }
   function t(s) {
     if (lang === 'fr' || s == null) return s;
     const k = String(s);
@@ -25,7 +30,7 @@
     if (EN[trimmed] != null) return k.replace(trimmed, EN[trimmed]);
     let out = trimmed, changed = false;
     for (const [re, rep] of PAT) { const n = out.replace(re, rep); if (n !== out) { out = n; changed = true; } }
-    return changed ? k.replace(trimmed, out) : k;
+    return changed ? k.replace(trimmed, plural(out)) : k;
   }
   const SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, CODE: 1 };
   function translate(node) {
@@ -53,5 +58,5 @@
     })).observe(document.body, { childList: true, subtree: true, characterData: true });
   }
   LS.Prefs = Prefs;
-  LS.i18n = { lang, t, translate, start, locale: lang === 'en' ? 'en-US' : 'fr-FR' };
+  LS.i18n = { lang, t, plural, translate, start, locale: lang === 'en' ? 'en-US' : 'fr-FR' };
 })(window);

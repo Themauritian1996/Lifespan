@@ -344,6 +344,11 @@
       const doc = await getDoc();
       if (!doc || !doc.ct || (m && doc.updated <= (m.synced || 0))) return null;
       const data = await decJson(dek, doc.iv, doc.ct);
+      // Modification locale pendant le téléchargement : déjà envoyée, elle est la plus récente ; sinon la version
+      // du serveur gagne et l'envoi en attente est annulé (il écraserait la journée faite sur l'autre appareil).
+      const m2 = readCacheMeta();
+      if (status.state === 'saving' || (m2 && doc.updated <= (m2.synced || 0))) return null;
+      pending = null; clearTimeout(pushTimer);
       await queueCache(data, false);
       status = { state: 'synced', at: Date.now(), error: null }; emit();
       return data;

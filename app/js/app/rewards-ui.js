@@ -345,14 +345,14 @@
             <div class="meter accent" role="progressbar" aria-label="Soin du compagnon" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${esc(comp.care)}"><i style="width:${esc(comp.care)}%"></i></div>
           </div>
         </button>
-        <button type="button" class="rw-mini-card rw-boss-card ${boss.won ? 'won' : ''}" data-rw-boss>
+        ${st.boss ? `<button type="button" class="rw-mini-card rw-boss-card ${boss.won ? 'won' : ''}" data-rw-boss>
           ${bossSvg(boss)}
           <div class="rw-mini-body">
             <div class="rw-mini-top"><strong>${esc(boss.name)}</strong><span class="chip ${boss.won ? 'good' : 'bad'}">${boss.won ? 'Vaincu' : `${esc(boss.hp)} / ${esc(boss.max)} PV`}</span></div>
             <span class="xs muted">${boss.won ? 'Boss de la semaine vaincu !' : `Boss de la semaine · ${esc(boss.hp)} actions restantes`}</span>
             <div class="meter rw-hp-meter" role="progressbar" aria-label="PV du boss de la semaine" aria-valuemin="0" aria-valuemax="${esc(boss.max || 1)}" aria-valuenow="${esc(boss.hp)}"><i style="width:${esc(bossPct)}%"></i></div>
           </div>
-        </button>
+        </button>` : ''}
       </div>
     </section>`;
 
@@ -598,6 +598,8 @@
 
   /* ---------- Feuille Boss de la semaine ---------- */
   function openBoss() {
+    const hp = APP.active && APP.active();
+    if (LS.Quest && LS.Quest.isActive(hp)) { if (APP.closeSheet) APP.closeSheet(); if (typeof location !== 'undefined') location.hash = '#now'; return; } // la Chasse a son écran
     const prof = APP.active && APP.active();
     if (!prof || !APP.rewards || !APP.sheet) return;
     activeSheet = 'boss';
@@ -607,6 +609,7 @@
   function renderBossSheet(prof) {
     const st = APP.rewards.state(prof);
     const boss = st.boss;
+    if (!boss) return;
     const dealt = Math.max(0, (boss.max || 0) - (boss.hp || 0));
     const hpPct = boss.won ? 0 : Math.max(0, Math.min(100, boss.pct || 0));
     const rw = bossRewardSummary(boss);

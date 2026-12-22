@@ -1,0 +1,156 @@
+/* Lifespan — écran Aujourd'hui (docs/CONTRATS-CHASSE.md) : un monstre, une barre de vie, trois objectifs, un toucher.
+   Tout l'état vient de APP.quest (quest-app.js). L'écran se met à jour sur place : rien ne saute, le film ne redémarre pas.
+   L'ancien écran Maintenant reste disponible sous APP.views.health. */
+(function () {
+  const LS = window.LS = window.LS || {}, APP = LS.app = LS.app || {};
+  const plain = (o) => o != null && typeof o === 'object' && !Array.isArray(o);
+
+  /* ---------- Logique pure (tests/today.test.mjs) ---------- */
+  const gradeOf = (it) => (it && [0, 1, 2, 3].includes(it.grade) ? it.grade : it && it.done ? 3 : 0);
+  // Retoucher le même bouton annule ; un autre bouton change le niveau
+  const nextGrade = (cur, asked) => (cur === asked ? 0 : asked);
+  const pctOf = (b) => (b && b.max > 0 ? Math.max(0, Math.min(1, (+b.hp || 0) / b.max)) : 0);
+  // 'none' pas de but · 'rest' Repos · 'won' monstre apaisé, suite à lancer · 'fight' combat en cours
+  const modeOf = (b, resting, hunting) => (!hunting ? 'none' : resting ? 'rest' : !b ? 'none' : b.won || b.settled ? 'won' : 'fight');
+  // Tant que la signature ne change pas, la page n'est pas reconstruite
+  const signature = (o) => [o.day || '', o.id, o.mode, o.mon || '', o.lvl || 0, (o.main || []).map((i) => i.key).join(','), (o.more || []).map((i) => i.key).join(',')].join('|');
+  // Une phrase d'estimation, jamais une promesse : { kind:'gain', years } · 'smoke' tabac non précisé · 'quit' seul l'arrêt complet est chiffré · 'plain' rien de chiffré
+  function projLine(p) { if (p && p.unsaid) return { kind: 'smoke' }; const h = p && p.hale, g = h && isFinite(h.now) && isFinite(h.kept) ? h.kept - h.now : 0; return g >= 0.05 ? { kind: 'gain', years: Math.round(g * 10) / 10 } : p && p.goal === 'smoke' && p.quit && p.quit.hale >= 0.05 ? { kind: 'quit', years: Math.round(p.quit.hale * 10) / 10 } : { kind: 'plain' }; }
+  // Saisie du jour : seules les valeurs remplies et plausibles sont écrites, le reste du bilan est gardé
+  function mergeEntry(prev, form) {
+    const out = Object.assign({}, plain(prev) ? prev : {}), lim = { steps: 50000, sleep: 14 }; let n = 0;
+    Object.keys(lim).forEach((k) => { const raw = form[k]; if (raw == null || String(raw).trim() === '') return; const v = parseFloat(String(raw).replace(',', '.')); if (!isFinite(v) || v < 0 || v > lim[k]) return; if (out[k] === v) return; out[k] = v; n++; if (Array.isArray(out.auto)) out.auto = out.auto.filter((x) => x !== k); });
+    if (!Array.isArray(out.quests)) out.quests = []; return { rec: out, changed: n };
+  }
+  const LOCK_MS = 450; // un double toucher ne compte qu'une fois
+  LS.todayLogic = { gradeOf, nextGrade, pctOf, modeOf, signature, projLine, mergeEntry, LOCK_MS };
+  if (!APP.views || !APP.on || typeof document === 'undefined') return;
+
+  /* ---------- Outils ---------- */
+  const L = LS.todayLogic, T = (s) => (LS.i18n ? LS.i18n.t(s) : s), num = (s) => (LS.i18n && LS.i18n.plural ? LS.i18n.plural(s) : s), esc = (s) => APP.esc(s);
+  const safe = (fn, d) => { try { const v = fn(); return v == null ? d : v; } catch (e) { console.error('aujourd’hui', e); return d; } };
+  const resting = (p) => safe(() => !!LS.Adventure.isResting(p), false), hunting = (p) => safe(() => LS.Quest.isActive(p), false);
+  const monster = (id) => { const M = LS.Quest && LS.Quest.MONSTERS; return M && Object.prototype.hasOwnProperty.call(M, id) ? M[id] : {}; };
+  const STAT = { force: 'Force', vigueur: 'Vigueur', vitalite: 'Vitalité', esprit: 'Esprit', calme: 'Calme', lien: 'Lien' };
+  const ICON = {
+    vigueur: '<path d="M13 2 5 14h6l-1 8 9-13h-6z"/>', force: '<path d="M3 9v6M6 6v12M6 12h12M18 6v12M21 9v6"/>', vitalite: '<path d="M5 19C5 9 11 4 20 4c0 10-6 15-15 15zM5 19l8-8"/>',
+    esprit: '<path d="M20 15A8 8 0 0 1 9 4a8 8 0 1 0 11 11z"/>', calme: '<path d="M3 9c3-3 6 3 9 0s6-3 9 0M3 16c3-3 6 3 9 0s6-3 9 0"/>', lien: '<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z"/>'
+  };
+  const statId = (s) => { const k = String((s && s.id) || s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); return ICON[k] ? k : 'vitalite'; };
+  const statOf = (it) => statId(it.stat || safe(() => LS.habitsLogic.statOf(it), ''));
+
+  /* ---------- Lecture de l'état ---------- */
+  function read(prof) {
+    const has = hunting(prof) && !!APP.quest, b = has ? safe(() => APP.quest.battle(), null) : null, rest = resting(prof); // battle() répare aussi un état abîmé
+    let t = APP.quest && APP.quest.today ? safe(() => APP.quest.today(), null) : null; if (!t) t = { main: [], more: safe(() => APP.todayItems(prof), []) };
+    const mode = L.modeOf(b, rest, has), all = mode === 'none' ? { main: [], more: (t.main || []).concat(t.more || []) } : { main: (t.main || []).slice(0, 3), more: t.more || [] };
+    const mon = b ? b.mon : ''; return Object.assign({ day: APP.todayKey(), id: prof.id, mode, b, mon, lvl: b ? b.lvl : 1 }, all);
+  }
+
+  /* ---------- Scène : film qui boucle sur sa fin, sinon portrait dessiné ---------- */
+  let stage = null; // { el, film, key }
+  function dropStage() { if (stage && stage.film) stage.film.destroy(); stage = null; }
+  function hold(on) { const f = stage && stage.film; if (!f || !f.node || f.node.tagName !== 'VIDEO') return; if (on) { f.off = true; f.node.pause(); } else { f.off = false; if (!document.hidden && f.node.isConnected) { const p = f.node.play(); if (p && p.catch) p.catch(() => {}); } } }
+  function drawStage(root, st) {
+    const cam = root.querySelector('.tdy-cam'); if (!cam) return; const pct = L.pctOf(st.b), asleep = st.mode === 'won' || st.mode === 'rest', key = [st.mode, st.mon, asleep ? 0 : Math.ceil(pct * 4), APP.reducedMotion()].join('|');
+    const film = [st.mode, st.mon, APP.reducedMotion()].join('|'); if (stage && stage.el === cam && (stage.key === key || (stage.film && stage.filmKey === film))) return; dropStage(); cam.textContent = '';
+    const off = safe(() => LS.Prefs.get().film === 'off', false), brume = st.mon === 'brume', keys = st.mode === 'none' ? ['home'] : st.mode === 'won' ? ['mon/' + st.mon + '/defaite', brume ? 'adv/paix' : ''] : st.mode === 'rest' ? [] : ['mon/' + st.mon + '/rencontre', brume ? 'adv/gardien' : ''];
+    const portrait = () => { if (!LS.Anime || !LS.Anime.monsterCanvas) return; if (st.mode === 'none') { ['golem', 'hibou', 'tempete'].forEach((m) => { const p = LS.FilmPlates && LS.FilmPlates['mon/' + m + '/rencontre']; if (p && p.poster) { const i = document.createElement('img'); i.src = p.poster; i.alt = ''; cam.appendChild(i); } else cam.appendChild(LS.Anime.monsterCanvas(m, { w: 360, h: 480 })); }); cam.classList.add('trio'); } else { const h = 480, w = Math.round(Math.max(480, Math.min(1500, (h * cam.clientWidth) / Math.max(1, cam.clientHeight)))); cam.appendChild(LS.Anime.monsterCanvas(st.mon, { w, h, ratio: pct, asleep })); } };
+    cam.classList.remove('trio'); stage = { el: cam, film: null, key, filmKey: film }; const mine = stage, p = LS.Film ? LS.Film.pick(...keys.filter(Boolean)) : null; if (!p) { portrait(); return; }
+    // L'entrée complète a déjà été vue (combat.js, meet) : ici on montre la fin du plan, en boucle douce
+    const from = +p.loopFrom || 2.5, still = off || st.mode === 'won' || APP.reducedMotion(), plate = st.mode === 'none' ? p : Object.assign({}, p, { loop: true, loopFrom: from, first: '' });
+    mine.film = safe(() => LS.Film.mount(cam, plate, { still, onFail: () => { mine.film = null; if (stage === mine) portrait(); } }), null); if (!mine.film) { portrait(); return; }
+    const v = mine.film.node; if (v.tagName === 'VIDEO') { v.addEventListener('ended', () => { if (stage === mine && !/^blob:/.test(v.src) && LS.Film.stats().kept.includes(p.src) && !(APP.combat && APP.combat.busy())) { stage.filmKey = ''; stage.key = ''; drawStage(root, st); } }); /* serveur sans plages d'octets : la copie en mémoire, elle, sait reprendre au bon endroit */ v.addEventListener('seeked', () => { if (mine.film && !mine.film.off && stage === mine && v.paused && !document.hidden) { const q = v.play(); if (q && q.catch) q.catch(() => {}); } }); /* la reprise de boucle attend la fin du saut */ if (st.mode !== 'none') v.addEventListener('loadedmetadata', () => { if (v.duration > from + 0.5) v.currentTime = from; else mine.film.node.loop = true; }, { once: true }); if (APP.combat && APP.combat.busy()) hold(true); }
+  }
+
+  /* ---------- Gabarits ---------- */
+  const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+  function goalHtml(it, i, mini) {
+    const s = statOf(it), id = (mini ? 'tdm' : 'tdg') + i, b = (g, txt, cls) => `<button type="button" class="tdy-b ${cls}" id="${id}-${g}" data-g="${g}" ${g === 3 ? `data-k="${esc(it.key)}"` : ''} aria-pressed="false" aria-labelledby="${id}-${g} ${id}">${g === 3 ? '<span class="tdy-chk" aria-hidden="true">' + APP.icon('check') + '</span>' : ''}<span>${txt}</span></button>`;
+    return `<li class="tdy-goal${mini ? ' mini' : ''}" data-key="${esc(it.key)}" data-stat="${s}"><p class="tdy-name"><span class="tdy-ico">${svg(s)}</span><span id="${id}">${esc(it.label)}</span></p>${mini ? '' : `<p class="tdy-kind"><span class="sr-only">${STAT[s]}</span>${it.weak ? '<span class="tdy-weak">Point faible</span>' : ''}</p>`}
+      <div class="tdy-btns" role="group" aria-labelledby="${id}">${b(3, 'Fait', 'main')}${mini ? '' : b(1, 'Un peu', 'part') + b(2, 'À moitié', 'part')}</div></li>`;
+  }
+  function headHtml(st) {
+    const m = monster(st.mon), name = (st.b && st.b.name) || m.name || '';
+    if (st.mode === 'none') return `<div class="tdy-foe start"><h1>Choisis ton but</h1><p>Un but, trois gestes par jour, un monstre à apaiser. Moins d’une minute pour commencer.</p><button type="button" class="gf-btn" data-t="goal">Choisir mon but</button></div>`;
+    if (st.mode === 'rest') return `<div class="tdy-foe"><h1>Jour de repos</h1><p class="tdy-say">Rien ne presse. Le combat attend, ta série aussi.</p></div>`;
+    if (st.mode === 'won') return `<div class="tdy-foe"><h1>${esc(name)}</h1><p class="tdy-say">Il dort, apaisé. Bravo.</p><button type="button" class="gf-btn" data-t="next">Monstre suivant</button></div>`;
+    return `<div class="tdy-foe"><div class="tdy-top"><h1>${esc(name)}</h1><span class="tdy-day" data-notr></span></div>
+      <div class="tdy-life"><div class="cb-bar lg" role="progressbar" aria-label="Vie du monstre" aria-valuemin="0"><i class="cb-lag"></i><i class="cb-now"></i></div><b class="tdy-hp" data-notr></b></div><p class="tdy-say tdy-talk"></p></div>`;
+  }
+  function entryHtml(prof) {
+    const ci = (prof.checkins || {})[APP.todayKey()] || {}, v = (k) => (ci[k] == null ? '' : esc(ci[k]));
+    return `<details class="tdy-fold" data-f="entry"><summary>Saisie du jour</summary><form class="tdy-form" autocomplete="off" novalidate><div class="field"><label for="tdy-steps">Pas</label><input type="number" inputmode="numeric" id="tdy-steps" name="steps" min="0" max="50000" step="100" value="${v('steps')}"></div><div class="field"><label for="tdy-sleep">Sommeil (h)</label><input type="number" inputmode="decimal" id="tdy-sleep" name="sleep" min="0" max="14" step="0.25" value="${v('sleep')}"></div><button type="submit" class="btn primary">Enregistrer</button></form></details>`;
+  }
+  function build(view, prof, st) {
+    const old = view.firstElementChild && view.firstElementChild.classList.contains('tdy') ? view.firstElementChild : null, opened = old ? Array.from(old.querySelectorAll('details[open]')).map((d) => d.dataset.f) : [];
+    const a = document.activeElement, fk = old && old.contains(a) ? { k: a.closest('.tdy-goal') && a.closest('.tdy-goal').dataset.key, g: a.dataset.g, t: a.dataset.t } : null; dropStage();
+    view.innerHTML = `<div class="tdy" data-sig="${esc(L.signature(st))}" data-day="${st.day}" data-mode="${st.mode}">
+      <section class="tdy-hunt gf" aria-label="Combat du jour"><div class="tdy-stage"><div class="tdy-cam"></div></div>${headHtml(st)}</section>
+      ${st.main.length ? `<section aria-label="Objectifs du jour"><h2 class="sr-only">Objectifs du jour</h2><ul class="tdy-goals">${st.main.map((x, i) => goalHtml(x, i)).join('')}</ul></section>` : ''}
+      <div class="tdy-line"><span class="tdy-streak" data-notr></span><span class="tdy-lvl" data-notr></span><div class="meter accent" role="progressbar" aria-label="Progression du niveau" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+      ${st.mode === 'none' ? '' : '<a class="tdy-proj" href="#path"><span data-notr></span>' + APP.icon('right') + '</a>'}
+      ${st.more.length ? `<details class="tdy-fold" data-f="more"><summary><span>${st.mode === 'none' ? 'Habitudes du jour' : 'Autres habitudes'}</span><span class="tdy-count" data-notr></span></summary><ul class="tdy-goals mini">${st.more.map((x, i) => goalHtml(x, i, true)).join('')}</ul></details>` : ''}
+      ${entryHtml(prof)}
+      <p class="sr-only" role="status" data-tdy-live data-notr></p>
+      ${prof.example ? '<p class="tdy-ex"><span>Profil exemple, chiffres fictifs.</span> <button class="btn sm" data-open="edit" data-new="1" type="button">Créer mon profil</button></p>' : ''}
+    </div>`;
+    const root = view.firstElementChild; opened.forEach((f) => { const d = root.querySelector(`details[data-f="${f}"]`); if (d) d.open = true; });
+    if (fk) { const li = fk.k && Array.from(root.querySelectorAll('.tdy-goal')).find((x) => x.dataset.key === fk.k), b = li ? li.querySelector(`[data-g="${fk.g || 3}"]`) : fk.t ? root.querySelector('[data-t]') || root.querySelector('.tdy-b') : null; if (b) b.focus({ preventScroll: true }); }
+    return root;
+  }
+
+  /* ---------- Mise à jour sur place ---------- */
+  function setGrade(li, g) { if (li.dataset.grade === String(g)) return; li.dataset.grade = g; li.querySelectorAll('.tdy-b').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.g === g))); }
+  const put = (el, s) => { if (el && el.dataset.v !== s) { el.dataset.v = s; el.textContent = s; } };
+  // Phrase à trous : « Jour {a} sur {b} » est traduite entière, puis remplie
+  const fill = (s, o) => num(T(s).replace(/\{(\w+)\}/g, (m, k) => o[k]));
+  function patch(root, prof, st) {
+    const items = {}; st.main.concat(st.more).forEach((i) => { items[i.key] = i; }); root.querySelectorAll('.tdy-goal').forEach((li) => { const it = items[li.dataset.key]; if (it && !locks.has(li.dataset.key + '!')) setGrade(li, L.gradeOf(it)); });
+    const b = st.b; if (st.mode === 'fight') {
+      const pct = L.pctOf(b), bar = root.querySelector('.cb-bar'), m = monster(st.mon), x = m.text || {}; bar.setAttribute('aria-valuemax', b.max); bar.setAttribute('aria-valuenow', b.hp); bar.querySelectorAll('i').forEach((i) => { i.style.transform = `scaleX(${pct})`; });
+      put(root.querySelector('.tdy-hp'), b.hp + ' / ' + b.max + ' ' + T('PV')); put(root.querySelector('.tdy-day'), b.comeback ? T('Bon retour') : b.late || b.day > b.days ? T('Prends ton temps') : fill('Jour {a} sur {b}', { a: b.day, b: b.days })); put(root.querySelector('.tdy-say'), st.main.length && st.main.every((i) => L.gradeOf(i) === 3) ? T('C’est fait pour aujourd’hui. À demain !') : T((typeof b.text === 'string' && b.text) || (pct <= 0.25 ? x.low : pct <= 0.5 ? x.half : x.meet) || 'Chaque geste compte.'));
+    }
+    const n = safe(() => APP.streak(prof), 0), lvl = APP.levelOf(prof.xp), lo = APP.xpFor(lvl), pc = Math.round(Math.max(0, Math.min(1, (prof.xp - lo) / (APP.xpFor(lvl + 1) - lo))) * 100), me = root.querySelector('.tdy-line .meter');
+    put(root.querySelector('.tdy-streak'), n > 0 ? fill('Série de {n} jour(s)', { n }) : T('Ta série commence aujourd’hui')); put(root.querySelector('.tdy-lvl'), T('Niveau') + ' ' + lvl); me.setAttribute('aria-valuenow', pc); me.firstElementChild.style.width = pc + '%';
+    const c = root.querySelector('.tdy-count'); if (c) c.textContent = st.more.filter((i) => L.gradeOf(i) === 3).length + ' / ' + st.more.length; drawStage(root, st);
+  }
+  let pjT = 0; function projection(root) { // calcul plus long : après l'affichage
+    clearTimeout(pjT); const el = root.querySelector('.tdy-proj span'); if (!el) return;
+    pjT = setTimeout(() => { if (!el.isConnected || !APP.quest || !APP.quest.projection) return; const p = L.projLine(safe(() => APP.quest.projection(), null)); const y = { y: APP.f1(p.years || 0) }, avg = p.kind === 'gain' && APP.active().game.quick; put(el, p.kind === 'gain' ? fill('Si tu gardes ces habitudes : environ +{y} an(s) en bonne santé (estimation)', y) + (avg ? ' · ' + T('à partir de valeurs moyennes') : '') : p.kind === 'quit' ? fill('Avec un arrêt complet du tabac : environ +{y} an(s) en bonne santé (estimation)', y) : p.kind === 'smoke' ? T('Précise ton tabac pour voir ce qu’un arrêt changerait.') : T('Ce but compte pour ton quotidien ; le modèle ne le chiffre pas en années.')); }, el.dataset.v ? 250 : 40);
+  }
+  function viewToday(view, prof) {
+    const st = read(prof), old = view.firstElementChild, same = old && old.classList.contains('tdy') && old.dataset.sig === L.signature(st), root = same ? old : build(view, prof, st);
+    bind(view); patch(root, prof, st); projection(root);
+  }
+  // Rafraîchit l'écran s'il est affiché ; plusieurs événements d'affilée = une seule passe
+  let rt = 0; function refresh() { clearTimeout(rt); rt = setTimeout(() => { const v = document.getElementById('view'), p = APP.active(); if (v && p && v.querySelector(':scope > .tdy')) viewToday(v, p); }, 0); }
+
+  // Minuit passé, app restée ouverte ou revenue au premier plan : la page du nouveau jour remplace celle d'hier
+  function newDay() { const r = document.querySelector('#view > .tdy'), p = APP.active(); if (!r || !p || r.dataset.day === APP.todayKey()) return false; viewToday(document.getElementById('view'), p); return true; }
+
+  /* ---------- Gestes ---------- */
+  const locks = new Set();
+  function tap(btn) {
+    const li = btn.closest('.tdy-goal'), key = li.dataset.key, asked = +btn.dataset.g; if (locks.has(key)) return; if (newDay()) { const k = Array.from(document.querySelectorAll('.tdy-goal')).find((x) => x.dataset.key === key), b = k && k.querySelector(`[data-g="${asked}"]`); if (b) tap(b); return; } const g = L.nextGrade(+li.dataset.grade || 0, asked), prof = APP.active(); if (!prof || !APP.quest || !APP.quest.mark) return;
+    locks.add(key); locks.add(key + '!'); setTimeout(() => locks.delete(key), L.LOCK_MS); setGrade(li, g); if (g && btn.animate && !APP.reducedMotion()) btn.animate([{ transform: 'scale(0.95)' }, { transform: 'scale(1)' }], { duration: 150, easing: 'ease-out' });
+    // Le bouton se peint d'abord, le calcul et le film suivent
+    setTimeout(() => { locks.delete(key + '!'); if (APP.active() !== prof) return; safe(() => APP.quest.mark(key, g, btn, { exact: true }), null); refresh(); }, 24);
+  }
+  function saveEntry(form) {
+    const prof = APP.active(), k = APP.todayKey(), prev = (prof.checkins || {})[k], r = L.mergeEntry(prev, { steps: form.steps.value, sleep: form.sleep.value }); if (!r.changed) { APP.toast('Rien de nouveau à enregistrer'); return; }
+    const manual = plain(prev) && Object.keys(prev).some((f) => f !== 'auto' && f !== 'quests' && prev[f] != null && !(prev.auto || []).includes(f)) || !!(prev && (prev.quests || []).length); prof.checkins[k] = r.rec; APP.emit('checkin', { prof, day: k });
+    if (!manual) { APP.addXP(prof, 20 + APP.habitsMet(r.rec) * 10, 'Saisie du jour'); APP.award(prof, 'checkin_1'); } else APP.toast('Saisie enregistrée'); APP.checkBadges(prof); APP.store.save(); APP.invalidate(); refresh();
+  }
+  function bind(view) {
+    if (view._tdy) return; view._tdy = true;
+    view.addEventListener('click', (e) => { const b = e.target.closest('.tdy .tdy-b'); if (b) { tap(b); return; } const t = e.target.closest('.tdy [data-t]'); if (!t || t.disabled) return; if (t.dataset.t === 'goal') { if (APP.pickGoal) APP.pickGoal(); else if (APP.openGoalSheet) APP.openGoalSheet(APP.active()); } if (t.dataset.t === 'next') { t.disabled = true; if (APP.combat) APP.combat.advance(); refresh(); setTimeout(() => { t.disabled = false; }, 600); } });
+    view.addEventListener('submit', (e) => { const f = e.target.closest('.tdy-form'); if (f) { e.preventDefault(); saveEntry(f); } });
+  }
+  ['hunt', 'hunt-win', 'hunt-start', 'habit-done', 'quest-done', 'checkin', 'missions', 'rewards', 'xp'].forEach((ev) => APP.on(ev, refresh));
+  APP.on('combat-scene', (d) => hold(!!(d && d.open))); APP.on('render', (d) => { if (d && d.route !== 'now') dropStage(); });
+  if (document.addEventListener) document.addEventListener('visibilitychange', () => { if (!document.hidden) newDay(); });
+  if (typeof setInterval === 'function' && APP.store) setInterval(() => { if (!document.hidden) newDay(); }, 30000);
+  if (APP.views.now && !APP.views.health) APP.views.health = APP.views.now;
+  APP.views.now = viewToday; APP.viewToday = viewToday;
+})();

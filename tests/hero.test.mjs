@@ -1,7 +1,7 @@
 // Tests de la partie pure du héros (app/js/hero.js). Usage : node --test tests/hero.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadLS } from './helpers/load.mjs';
+import { loadLS, readApp } from './helpers/load.mjs';
 
 const LS = loadLS(['hero.js']);
 const H = LS.Hero;
@@ -53,7 +53,7 @@ test('clean : null, ancien profil, objet vide → héros par défaut', () => {
 
 test('clean : garde les bonnes valeurs', () => {
   const h = H.clean({ body: 'c', skin: 5, hair: 'braid', hairColor: '#AABBCC', main: '#112233', gear: { tower: 'cape', space: 'drone' } });
-  assert.deepEqual(plain(h), { v: 1, body: 'c', skin: 5, hair: 'braid', hairColor: '#aabbcc', main: '#112233', gear: { tower: 'cape', space: 'drone' } });
+  assert.deepEqual(plain(h), { v: 1, g: 'x', body: 'c', skin: 5, hair: 'braid', hairColor: '#aabbcc', main: '#112233', gear: { tower: 'cape', space: 'drone' } });
 });
 
 test('clean : valeurs piégées corrigées', () => {
@@ -139,5 +139,28 @@ test('draw : sans t, le dessin est fixe (identique d\'un appel à l\'autre)', ()
     const o = { x: 10, y: 90, h: 80, hero: { gear: { space: 'drone' } }, metaphor: 'space', rank: 8, pose };
     H.draw(a, o); H.draw(b, o);
     assert.deepEqual(JSON.stringify(a.calls), JSON.stringify(b.calls));
+  }
+});
+
+test('clean : genre f, m ou x ; absent ou invalide → x', () => {
+  for (const g of ['f', 'm', 'x']) assert.equal(H.clean({ g }).g, g);
+  for (const v of [{}, { g: 'F' }, { g: 1 }, { g: null }]) assert.equal(H.clean(v).g, 'x');
+});
+
+test('APP.accord et titres accordés selon le genre ; neutre inchangé', () => {
+  const prof = { game: { hero: { g: 'x' } } };
+  const L = loadLS(['hero.js']);
+  // hero-ui.js n'a besoin que d'un APP minimal pour exposer l'accord.
+  L.app = { esc: (s) => s, active: () => prof };
+  const src = readApp('app/hero-ui.js');
+  new Function('window', src)({ LS: L });
+  const A = L.app;
+  assert.equal(A.accordTitle('Régulier·ère'), 'Régulier·ère');
+  prof.game.hero.g = 'f';
+  assert.equal(A.accord('Prêt', 'Prête', 'Prêt·e'), 'Prête');
+  const cases = { 'Initié·e': ['Initié', 'Initiée'], 'Explorateur·rice': ['Explorateur', 'Exploratrice'], 'Régulier·ère': ['Régulier', 'Régulière'], 'Écuyer·ère': ['Écuyer', 'Écuyère'], 'Gardien·ne de la tour': ['Gardien de la tour', 'Gardienne de la tour'], 'Convoyeur·se': ['Convoyeur', 'Convoyeuse'], 'Cadet·te': ['Cadet', 'Cadette'], 'Chevalier·ère errant·e': ['Chevalier errant', 'Chevalière errante'] };
+  for (const [k, [m, f]] of Object.entries(cases)) {
+    prof.game.hero.g = 'f'; assert.equal(A.accordTitle(k), f);
+    prof.game.hero.g = 'm'; assert.equal(A.accordTitle(k), m);
   }
 });

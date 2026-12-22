@@ -156,6 +156,7 @@
   /* ---------- Icônes ---------- */
   const I = {
     now: '<path d="M3 12h4l2-6 4 12 2-6h6"/>',
+    path: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/>',
     sim: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
     time: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
     quests: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
@@ -177,7 +178,7 @@
     gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'
   };
   const icon = (n, cls) => `<svg class="${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n] || ''}</svg>`;
-  const LOGO = '<svg class="brand-mark" viewBox="0 0 26 26" aria-hidden="true">' + (() => { let s = ''; for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { const on = (i === 2 || j === 2 || (i + j) % 4 === 0); s += `<circle cx="${3 + j * 5}" cy="${3 + i * 5}" r="${on ? 1.9 : 1.1}" style="fill:${i === 2 && j === 2 ? 'var(--accent)' : on ? 'var(--text)' : 'var(--faint)'}"/>`; } return s; })() + '</svg>';
+  const LOGO = '<svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#bfe0ea"/><circle cx="23" cy="9" r="4" fill="#ffd166"/><path d="M1 22c6-5 12-4 17-1s9 2 13-1a16 16 0 0 1-30 2z" fill="#2f7048"/><path d="M15.5 22v-8" stroke="#23523a" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M15.500 16c-4 .5-7-2-7.500-5.500c4.500-.5 7.500 1.500 7.500 5.500z" fill="#4f9a55"/><path d="M15.500 14c0-4 3-6.500 7-6.300c0 4-2.500 6.500-7 6.300z" fill="#69b05c"/></svg>';
 
   /* ---------- Coffre chiffré (AES-GCM 256, clé dérivée PBKDF2-SHA-256 du code personnel) ----------
      Sel versionné comme cloud.js : "p2.<itérations>.<sel base64>" (600 000 à l'écriture) ;
@@ -423,15 +424,25 @@
   }
 
   /* ---------- Coquille et routage ---------- */
+  // Trois onglets ; les autres adresses restent, rangées sous « Moi » (parent).
   const ROUTES = [
-    { id: 'now', label: 'Maintenant', icon: 'now' },
-    { id: 'sim', label: 'Simuler', icon: 'sim' },
-    { id: 'time', label: 'Temps', icon: 'time' },
-    { id: 'quests', label: 'Quêtes', icon: 'quests' },
-    { id: 'science', label: 'Science', icon: 'science' }
+    { id: 'now', label: 'Aujourd\'hui', icon: 'now' },
+    { id: 'path', label: 'Mon chemin', icon: 'path' },
+    { id: 'me', label: 'Moi', icon: 'user' },
+    { id: 'health', parent: 'me' }, { id: 'sim', parent: 'me' }, { id: 'time', parent: 'me' }, { id: 'quests', parent: 'me' }, { id: 'science', parent: 'me' }
   ];
+  const tabOf = (id) => { const r = ROUTES.find((x) => x.id === id); return r ? r.parent || r.id : id; };
+  // Retour vers « Moi » sur les écrans rangés ; reposé si l'écran se redessine lui-même.
+  function backLink(view) {
+    const child = view.dataset.route && tabOf(view.dataset.route) !== view.dataset.route, old = view.querySelector(':scope > .me-back');
+    if (!child) { if (old) old.remove(); return; }
+    if (old && view.firstChild === old) return;
+    const a = old || document.createElement('a');
+    a.className = 'btn me-back'; a.href = '#me'; a.innerHTML = icon('left') + '<span>Moi</span>';
+    view.insertBefore(a, view.firstChild);
+  }
   function shell() {
-    const nav = ROUTES.map((r) => `<a class="tab" href="#${r.id}" data-route="${r.id}">${icon(r.icon)}<span>${r.label}</span></a>`).join('');
+    const nav = ROUTES.filter((r) => !r.parent).map((r) => `<a class="tab" href="#${r.id}" data-route="${r.id}">${icon(r.icon)}<span>${r.label}</span></a>`).join('');
     document.getElementById('app').innerHTML = `
       <aside class="rail">
         <a class="brand" href="#now">${LOGO}<span class="brand-word">LIFESPAN</span></a>
@@ -447,6 +458,8 @@
       </header>
       <main id="view" tabindex="-1"></main>
       <nav class="tabbar" aria-label="Navigation principale">${nav}</nav>`;
+    const main = document.getElementById('view');
+    if (window.MutationObserver && main && main.nodeType) new MutationObserver(() => backLink(main)).observe(main, { childList: true });
     document.addEventListener('click', (e) => {
       const o = e.target.closest('[data-open]');
       if (o) { e.preventDefault(); openSheet(o.dataset.open, o.dataset); }
@@ -460,18 +473,20 @@
       $$('[data-initial]').forEach((el) => (el.textContent = '+'));
       $$('.tab').forEach((t) => t.setAttribute('aria-current', 'false'));
       const v = $('#view');
-      v.innerHTML = `<div class="empty-state"><h1>Bienvenue sur Lifespan</h1><p class="sub">Crée ton profil pour découvrir ton espérance de vie, tes années en bonne santé, tes leviers et tes projections. Deux minutes suffisent.</p>
-        <div class="row" style="justify-content:center"><button class="btn primary" type="button" data-open="edit" data-new="1">${icon('plus')} Créer mon profil</button><button class="btn" type="button" id="load-ex">Explorer avec un profil exemple</button></div></div>`;
-      $('#load-ex').addEventListener('click', () => { const ex = makeExample(); store.data.profiles[ex.id] = ex; store.data.activeId = ex.id; store.save(); invalidate(); render(); });
+      delete v.dataset.route;
+      // Premier profil : âge et sexe, puis le choix du but (start.js)
+      if (APP.quickForm) { v.innerHTML = '<div class="empty-state qs-empty"><h1>Bienvenue sur Lifespan</h1>' + APP.quickForm() + '</div>'; APP.bindQuickForm(v); }
       return;
     }
     $$('[data-name]').forEach((el) => (el.textContent = prof.name));
     $$('[data-initial]').forEach((el) => (el.textContent = (prof.name || '?').trim().charAt(0).toUpperCase()));
     let r = currentRoute();
     if (r === 'profile') { r = 'now'; setTimeout(() => openSheet('profiles'), 0); }
-    $$('.tab').forEach((t) => t.setAttribute('aria-current', t.dataset.route === r ? 'page' : 'false'));
+    $$('.tab').forEach((t) => t.setAttribute('aria-current', t.dataset.route === tabOf(r) ? 'page' : 'false'));
     const view = $('#view');
-    APP.views[r](view, prof);
+    view.dataset.route = r;
+    (APP.views[r] || APP.views.now)(view, prof);
+    backLink(view);
     APP.fillSlots(view, prof);
     APP.emit('render', { route: r, prof });
     if (r === 'science' && award(prof, 'scientist')) store.save();
