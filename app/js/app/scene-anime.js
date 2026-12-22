@@ -117,7 +117,7 @@
     function stop() { if (S.raf) root.cancelAnimationFrame(S.raf); S.raf = 0; S.last = 0; }
     // Plan rendu (film.js) : posé par-dessus le canvas, qui s'arrête ; en cas d'échec le dessin reprend.
     function plate() {
-      const F = LS.Film, st = S.st; if (!F || !st) return false; const p = F.pick(st.metaphor + '/' + (st.tod || 'day'), st.metaphor, st.metaphor === 'classic' ? 'home' : ''); if (!p) { if (S.film) { S.film.destroy(); S.film = null; S.filmSrc = ''; cv.style.visibility = ''; } return false; }
+      const F = LS.Film, st = S.st; if (!F || !st) return false; const p = F.pick(st.metaphor + '/monde' + (st.world && st.world.index), st.metaphor, st.metaphor === 'classic' ? 'home' : ''); if (!p) { if (S.film) { S.film.destroy(); S.film = null; S.filmSrc = ''; cv.style.visibility = ''; } return false; }
       if (S.film && S.filmSrc === p.src) return true; if (S.film) S.film.destroy(); S.film = F.mount(el, p, { still: still(), onFail: () => { S.film = null; S.filmSrc = ''; cv.style.visibility = ''; if (S.alive) { rebuild(); start(); } } }); S.filmSrc = S.film ? p.src : ''; cv.style.visibility = S.film ? 'hidden' : ''; if (S.film) stop(); return !!S.film;
     }
     const onVis = () => { if (doc.hidden) stop(); else start(); }, onTap = () => { if (S.pose === 'idle' && !still()) { S.pose = 'wave'; S.poseT = S.t; } };

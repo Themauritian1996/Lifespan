@@ -7,7 +7,10 @@
   const PLATES = (LS.FilmPlates = LS.FilmPlates || {});
   const safe = (p) => !!p && typeof p.src === 'string' && /^assets\/film\/[\w-]+\.(mp4|webm|webp|jpg)$/.test(p.src) && (!p.poster || /^assets\/film\/[\w-]+\.(webp|jpg)$/.test(p.poster));
   const dead = new Set();
-  function pick(...keys) { for (const k of keys) if (Object.prototype.hasOwnProperty.call(PLATES, k) && safe(PLATES[k]) && !dead.has(PLATES[k].src)) return PLATES[k]; return null; }
+  // Genre du héros : 'f' | 'm' | 'x' (neutre : tous les plans conviennent). Une clé « f:… » passe toujours avant pour un héros féminin.
+  const genre = () => { try { const p = LS.app && LS.app.active && LS.app.active(), g = p && p.game && p.game.hero && p.game.hero.g; return g === 'f' || g === 'm' ? g : 'x'; } catch (e) { return 'x'; } };
+  const get = (k) => (Object.prototype.hasOwnProperty.call(PLATES, k) && safe(PLATES[k]) && !dead.has(PLATES[k].src) ? PLATES[k] : null);
+  function pick(...keys) { const g = genre(); for (const k of keys) { const v = g === 'f' ? get('f:' + k) : null; if (v) return v; const p = get(k); if (p && !(p.who && g !== 'x' && p.who !== g)) return p; } return null; }
   function mount(el, plate, o) {
     const op = o || {}, doc = root.document, video = /\.(mp4|webm)$/.test(plate.src), save = !!(root.navigator && root.navigator.connection && root.navigator.connection.saveData), asImage = !video || op.still || save;
     if (asImage && video && !plate.poster) return null;
@@ -21,5 +24,5 @@
     else { n.muted = true; const from = +plate.loopFrom || 0; n.loop = plate.loop !== false && !from; if (from) n.addEventListener('ended', () => { if (!alive) return; n.currentTime = from; see(); }); if (plate.loop === false && op.onEnd) n.addEventListener('ended', op.onEnd); n.playsInline = true; n.setAttribute('playsinline', ''); n.setAttribute('muted', ''); n.preload = 'metadata'; if (plate.poster) n.poster = plate.poster; n.src = plate.src; n.addEventListener('loadeddata', see, { once: true }); doc.addEventListener('visibilitychange', see); if (root.IntersectionObserver) { io = new root.IntersectionObserver((e) => { api.off = !e[e.length - 1].isIntersecting; see(); }); io.observe(n); } }
     el.insertBefore(n, el.firstChild); return api;
   }
-  LS.Film = { pick, mount, safe };
+  LS.Film = { pick, mount, safe, genre };
 })(typeof window !== 'undefined' ? window : globalThis);

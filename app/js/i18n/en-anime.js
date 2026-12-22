@@ -7,7 +7,7 @@
     "Trait plein : années en bonne santé. Trait clair : jusqu'à l'âge attendu. Ce sont des moyennes, pas des dates.": 'Solid line: years in good health. Light line: up to expected age. These are averages, not dates.',
     'Des années en bonne santé devant toi. Change une habitude plus bas et regarde le paysage répondre.': 'Healthy years ahead of you. Change a habit below and watch the landscape respond.',
     'Le pas ralentit un peu. Change une habitude plus bas pour prolonger la belle saison.': 'The pace slows a little. Change a habit below to make the good season last.',
-    "Une pause sous l'arbre : c'est l'âge attendu, en moyenne. Beaucoup continuent la route.": 'A rest under the tree: this is the expected age, on average. Many people keep walking.',
+    "Le temps de souffler : c'est l'âge attendu, en moyenne. Beaucoup continuent la route.": 'Time to catch your breath: this is the expected age, on average. Many people keep walking.',
     'Les deux chemins avancent ensemble. Leur écart se creuse plus loin.': 'Both paths move together. The gap widens further on.', 'Les deux chemins avancent ensemble.': 'Both paths move together.',
     "Avec ces changements, le pas reste vif ici. Avec les habitudes d'aujourd'hui, il a déjà ralenti.": "With these changes, the pace is still brisk here. With today's habits, it has already slowed.",
     'Avec ce scénario, le pas ralentit plus tôt. Essaie un autre réglage.': 'In this scenario the pace slows sooner. Try another setting.',

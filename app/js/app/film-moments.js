@@ -21,7 +21,7 @@
   // Au plus un plan toutes les 20 s, pour ne pas ralentir quelqu'un qui coche toute sa liste.
   APP.on('habit-done', (d) => {
     const F = LS.Film, now = Date.now(); if (!F || now - lastAt < 20000) return; let items = [], stat = ''; try { items = APP.todayItems ? APP.todayItems(d.prof) : []; const it = items.find((x) => x.key === d.id) || items.find((x) => d.id && String(x.key).endsWith(String(d.id))); stat = it && LS.habitsLogic.statOf ? LS.habitsLogic.statOf(it) : ''; } catch (e) { stat = ''; }
-    if (stat && typeof stat === 'object') stat = stat.id || ''; const all = items.length > 0 && items.every((x) => x.done), k = all && F.pick('act/sommet') ? 'sommet' : String(stat).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), p = F.pick('act/' + k); if (p && show(p, T(TEXT[k] || ''))) lastAt = now;
+    if (stat && typeof stat === 'object') stat = stat.id || ''; const all = items.length > 0 && items.every((x) => x.done), k = all && F.pick('act/sommet') ? 'sommet' : String(stat).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), p = F.pick(k === 'esprit' && d.id && /sleep|insomnia|sommeil/i.test(String(d.id)) ? 'act/sommeil' : 'act/' + k); if (p && show(p, T(TEXT[k] || ''))) lastAt = now;
   });
   APP.filmMoment = show;
 })();
