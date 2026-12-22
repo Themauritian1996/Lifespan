@@ -72,7 +72,7 @@ test('libellés composés : le mot de l\'univers et la quantité sont traduits',
 });
 
 // Tâche G : aucun texte accentué des modules de jeu ne reste sans traduction.
-// (chronique, maitre, expedition, saisons et refuge ont leurs propres tests.)
+// (chronique, maitre et expedition ont leurs propres tests.)
 const html = readApp('../index.html');
 const FULL = loadLS([...html.matchAll(/src="js\/(i18n(?:-en\.js|\/[^"]+))"/g)].map((m) => m[1]));
 // core.js ajoute ses propres textes (écrans de sécurité) au dictionnaire au démarrage.
