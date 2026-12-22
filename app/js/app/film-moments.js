@@ -1,5 +1,6 @@
 /* Lifespan — petits moments de cinéma : quand un objectif est fait, le plan rendu de l'action correspondante se joue (≈ 5 s, passable).
    Clés du manifeste : act/<statistique> (vigueur, force, vitalite, esprit, calme, lien) et act/sommet (tout est fait).
+   Le coup au gardien (combat.js) passe avant : ce moment calme reste pour le mode Repos et quand le gardien est déjà apaisé.
    Rien ne s'affiche si le plan n'existe pas, si les animations sont réduites ou si l'utilisateur a coupé l'option (prefs.film = 'off'). */
 (function () {
   const LS = window.LS = window.LS || {}, APP = LS.app = LS.app || {};
@@ -20,8 +21,10 @@
   const TEXT = { vigueur: 'Tes jambes te remercient.', force: 'Un peu plus de force, pierre après pierre.', vitalite: 'De quoi tenir la route.', esprit: 'Le repos éclaircit les idées.', calme: 'Une respiration, et le monde ralentit.', lien: 'On avance mieux à plusieurs.', sommet: 'Tout est fait pour aujourd’hui. Regarde la vue.' };
   // Au plus un plan toutes les 20 s, pour ne pas ralentir quelqu'un qui coche toute sa liste.
   APP.on('habit-done', (d) => {
-    const F = LS.Film, now = Date.now(); if (!F || now - lastAt < 20000) return; let items = [], stat = ''; try { items = APP.todayItems ? APP.todayItems(d.prof) : []; const it = items.find((x) => x.key === d.id) || items.find((x) => d.id && String(x.key).endsWith(String(d.id))); stat = it && LS.habitsLogic.statOf ? LS.habitsLogic.statOf(it) : ''; } catch (e) { stat = ''; }
-    if (stat && typeof stat === 'object') stat = stat.id || ''; const all = items.length > 0 && items.every((x) => x.done), k = all && F.pick('act/sommet') ? 'sommet' : String(stat).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), p = F.pick(k === 'esprit' && d.id && /sleep|insomnia|sommeil/i.test(String(d.id)) ? 'act/sommeil' : 'act/' + k); if (p && show(p, T(TEXT[k] || ''))) lastAt = now;
+    const F = LS.Film, now = Date.now(); let items = [], stat = ''; try { items = APP.todayItems ? APP.todayItems(d.prof) : []; const it = items.find((x) => x.key === d.id) || items.find((x) => d.id && String(x.key).endsWith(String(d.id))); stat = it && LS.habitsLogic.statOf ? LS.habitsLogic.statOf(it) : ''; } catch (e) { stat = ''; }
+    if (stat && typeof stat === 'object') stat = stat.id || ''; const name = String(stat).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (APP.combat && APP.combat.hit(d, { stat: name, text: TEXT[name] || '' })) { lastAt = now; return; } if (!F || now - lastAt < 20000) return;
+    const all = items.length > 0 && items.every((x) => x.done), k = all && F.pick('act/sommet') ? 'sommet' : name, p = F.pick(k === 'esprit' && d.id && /sleep|insomnia|sommeil/i.test(String(d.id)) ? 'act/sommeil' : 'act/' + k); if (p && show(p, T(TEXT[k] || ''))) lastAt = now;
   });
   APP.filmMoment = show;
 })();

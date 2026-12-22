@@ -193,11 +193,12 @@
     } else {
       const v = view(t.q, lang());
       const choice = (c, i) => { const k = A.chance(prof, c.stat, c.dc); return `<button type="button" class="gf-btn alt rc-choice" data-c="${i}"${st.actions ? '' : ' disabled'}><span data-notr>${esc(c.label)}</span><span class="rc-odds"><b>${STAT[c.stat]}</b> <span data-notr>· ${k.pct} %</span></span></button>`; };
-      body = `<div class="rc-plate" data-plate></div>${note ? `<p class="rc-note" role="status">${esc(note)}</p>` : ''}<h3 class="rc-title" data-notr>${esc(v.title)}</h3><p class="rc-story" data-notr>${esc(v.text)}</p>
-        <div data-zone>${t.done ? resultHtml(v, t.done) : `<div class="rc-choices">${v.choices.map(choice).join('')}</div><p class="rc-cost">${st.actions ? `<span>Coûte 1 action.</span> <span>Il t'en reste</span> <b data-notr>${st.actions}</b>` : `<span>Pas d'action pour le moment : un objectif réel t'en redonnera.</span> <b data-notr>${st.xpToNext} XP</b>`}</p>`}</div><p class="sr-only" aria-live="assertive" data-live></p>`;
+      body = `<div class="cb-cine"><div class="rc-plate" data-plate></div><div class="cb-panel">${note ? `<p class="rc-note" role="status">${esc(note)}</p>` : ''}<h3 class="rc-title" data-notr>${esc(v.title)}</h3><p class="rc-story" data-notr>${esc(v.text)}</p>
+        <div data-zone>${t.done ? resultHtml(v, t.done) : `<div class="rc-choices">${v.choices.map(choice).join('')}</div><p class="rc-cost">${st.actions ? `<span>Coûte 1 action.</span> <span>Il t'en reste</span> <b data-notr>${st.actions}</b>` : `<span>Pas d'action pour le moment : un objectif réel t'en redonnera.</span> <b data-notr>${st.xpToNext} XP</b>`}</p>`}</div><p class="sr-only" aria-live="assertive" data-live></p></div></div>`;
     }
     const back = APP.sheet('Le Maître du jeu', `<div class="gf rc">${body}</div>`), box = back.querySelector('.rc'), q = (s) => back.querySelector(s);
     if (t.q) LS.Chronique.mountPlate(q('[data-plate]'), ['adv/' + t.q.meta + '/0', 'adv/rencontre', 'garden', 'tower']);
+    const C = APP.combat, resume = C && t.q && !t.done && st.actions ? C.hold(q('[data-plate]')) : () => {}; // arrêt sur image pendant le choix
     if (!back.contains(document.activeElement)) { const h = q('.rc-h, .rc-title, .rc-story'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
     const preview = () => { const pre = q('.rc-data pre'); if (pre && !t.q) pre.textContent = JSON.stringify(aiData(prof, idea), null, 2); };
     preview();
@@ -224,13 +225,13 @@
       if (b.dataset.c == null) return;
       const r = play(prof, Number(b.dataset.c));
       if (!r.ok) { open(prof); return; }
-      busy = true; APP.store.save(); APP.emit('adv', { prof }); // enregistré avant l'animation
+      busy = true; APP.store.save(); APP.emit('adv', { prof }); resume(); // enregistré avant l'animation
       roll(q('[data-zone]'), r, () => {
         if (!back.isConnected) return;
         const v = view(today(prof).q || t.q, lang()), zone = q('[data-zone]');
-        zone.innerHTML = resultHtml(v, r);
+        zone.innerHTML = resultHtml(v, r); const film = !!C && C.fin(q('[data-plate]'), r.result);
         q('[data-live]').textContent = (LS.i18n ? LS.i18n.t(RES[r.result]) : RES[r.result]) + ' ' + (r.result === 'win' || r.result === 'crit' ? v.choices[r.i].win : v.choices[r.i].fail);
-        const h = zone.querySelector('h3'); h.focus({ preventScroll: true }); zone.scrollIntoView({ block: 'nearest' });
+        const h = zone.querySelector('h3'); h.focus({ preventScroll: true }); (film ? q('[data-plate]') : zone).scrollIntoView({ block: film ? 'start' : 'nearest' }); // plan de fin : on le montre
       });
     });
   }

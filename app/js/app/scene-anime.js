@@ -117,15 +117,15 @@
     function stop() { if (S.raf) root.cancelAnimationFrame(S.raf); S.raf = 0; S.last = 0; }
     // Plan rendu (film.js) : posé par-dessus le canvas, qui s'arrête ; en cas d'échec le dessin reprend.
     function plate() {
-      const F = LS.Film, st = S.st; if (!F || !st) return false; const p = F.pick(st.metaphor + '/monde' + (st.world && st.world.index), st.metaphor, st.metaphor === 'classic' ? 'home' : ''); if (!p) { if (S.film) { S.film.destroy(); S.film = null; S.filmSrc = ''; cv.style.visibility = ''; } return false; }
+      const F = LS.Film, st = S.st; if (!F || !st) return false; const mood = (LS.app && LS.app.combat && LS.app.combat.mood(st)) || '', p = F.pick(mood, st.metaphor + '/monde' + (st.world && st.world.index), st.metaphor, st.metaphor === 'classic' ? 'home' : ''); if (!p) { if (S.film) { S.film.destroy(); S.film = null; S.filmSrc = ''; cv.style.visibility = ''; } return false; }
       if (S.film && S.filmSrc === p.src) return true; if (S.film) S.film.destroy(); S.film = F.mount(el, p, { still: still(), onFail: () => { S.film = null; S.filmSrc = ''; cv.style.visibility = ''; if (S.alive) { rebuild(); start(); } } }); S.filmSrc = S.film ? p.src : ''; cv.style.visibility = S.film ? 'hidden' : ''; if (S.film) stop(); return !!S.film;
     }
     const onVis = () => { if (doc.hidden) stop(); else start(); }, onTap = () => { if (S.pose === 'idle' && !still()) { S.pose = 'wave'; S.poseT = S.t; } };
     const api = {
       update(st) {
         if (!S.alive || !st) return; const first = !S.st, n0 = S.st ? nodeCount(S.st.total) : -1; S.st = st;
-        // Boss de la semaine apaisé sous nos yeux : petit film, puis la scène reprend
-        const bw = bossOf(st.boss), wonNow = !first && !!(bw && bw.won) && S.bossWas; if (wonNow && LS.Film && LS.app && LS.app.filmMoment) { const p = LS.Film.pick('adv/paix'); if (p) root.setTimeout(() => LS.app.filmMoment(p, LS.i18n && LS.i18n.t ? LS.i18n.t('La Brume s’endort enfin. Le ciel te remercie.') : 'La Brume s’endort enfin. Le ciel te remercie.'), 900); }
+        // Boss de la semaine apaisé sous nos yeux : combat.js joue déjà ce film ; sans lui, petit film puis la scène reprend
+        const bw = bossOf(st.boss), wonNow = !first && !!(bw && bw.won) && S.bossWas; if (wonNow && LS.Film && LS.app && LS.app.filmMoment && !LS.app.combat) { const p = LS.Film.pick('adv/paix'); if (p) root.setTimeout(() => LS.app.filmMoment(p, LS.i18n && LS.i18n.t ? LS.i18n.t('La Brume s’endort enfin. Le ciel te remercie.') : 'La Brume s’endort enfin. Le ciel te remercie.'), 900); }
         if (plate()) { S.bossWas = !!bw && !bw.won; return; } rebuild(); const i = heroIndex(st.done, st.total); if (first || n0 !== nodeCount(st.total) || still()) S.hx = xOf(i); S.target = i;
         const b = bossOf(st.boss), won = !!(b && b.won); if (!first && won && S.bossWas) { S.wonAt = S.t; petals(S.W * 0.8, S.H * 0.6, 40); } S.bossWas = !!b && !b.won;
         if (still()) { stop(); S.t = 2; S.pose = 'idle'; draw(0); } else start();

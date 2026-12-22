@@ -13,3 +13,6 @@ L'animation dessinée par code sert de repli. Dès qu'un plan rendu existe, il l
 | `voyage/<spring, summer, autumn, winter>` | Simulateur | Une saison de la vie, plan qui avance |
 | `adv/<univers>/<0..4>` | Carte d'aventure | Entrée dans la région |
 | `adv/camp`, `adv/tresor`, `adv/gardien` | Étapes | Courte scène |
+| `atk/<statistique>` | Combat | 6 s ; champ `impact` = seconde où le coup touche |
+| `fin/{critique,reussite,echec,maladresse}` | Résultat d'un jet | Conséquence filmée |
+| `coffre/{commun,rare,legendaire}`, `corps/{1,2,3}`, `humeur/{fatigue,triomphe}` | Trésors, fiche, accueil | Selon l'état réel |
