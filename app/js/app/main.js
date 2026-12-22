@@ -20,6 +20,11 @@
   const toast = (...a) => APP.toast(...a);
   const welcome = (...a) => APP.welcome(...a);
 
+  // Données d'un autre appareil. APP.pulling : attendu (4 s au plus) par le widget et Health Connect avant d'écrire (health.js).
+  function pull(say) {
+    APP.pulling = LS.Cloud.pullIfNewer().then((data) => { if (data) { store.load(data); invalidate(); simState.forId = null; render(); if (say) toast('Données mises à jour depuis un autre appareil'); } }).catch(() => {});
+    return APP.pulling;
+  }
   let started = false;
   function start() {
     applySettings();
@@ -36,7 +41,7 @@
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { store.flushAll(); return; }
       checkWebReminders();
-      if (store.mode === 'account') LS.Cloud.pullIfNewer().then((data) => { if (data) { store.load(data); invalidate(); simState.forId = null; render(); toast('Données mises à jour depuis un autre appareil'); } }).catch(() => {});
+      if (store.mode === 'account') pull(true);
     });
     LS.Cloud.onStatus(updateSyncBadge);
     updateSyncBadge();
@@ -61,7 +66,7 @@
     const Cl = LS.Cloud, sess = Cl.session();
     if (sess) {
       if (sess.hasKey) {
-        try { const r = await Cl.resume(); if (r && r.data) { enter(r.data, 'account'); Cl.pullIfNewer().then((d) => { if (d) { store.load(d); invalidate(); render(); } }).catch(() => {}); return; } }
+        try { const r = await Cl.resume(); if (r && r.data) { enter(r.data, 'account'); pull(false); return; } }
         catch (e) { /* réseau ou cache : on redemande la connexion */ }
       }
       authScreen('signin', { email: sess.email });

@@ -257,7 +257,7 @@
   // Avant → après : l'estimation sans changement, puis au rythme réel (ou plan tenu tant que les données manquent)
   function gainHtml() {
     let p = null; try { p = APP.quest.projection(); } catch (e) { p = null; } const h = p && p.hale; if (!h || !isFinite(h.now)) return ''; const real = p.enough && isFinite(h.pace) && h.pace != null, to = real ? h.pace : h.kept; if (!(to - h.now >= 0.05)) return '';
-    return `<div class="vic-proj"><p class="label">${esc(T('Années en bonne santé (estimation)'))}</p><p class="vic-row" data-notr><span><b>${esc(yrs(h.now))}</b> ${esc(T('ans'))}<small>${esc(T('Sans changement'))}</small></span><i aria-hidden="true">→</i><span><b>${esc(yrs(to))}</b> ${esc(T('ans'))}<small>${esc(T(real ? 'À ton rythme actuel' : 'En tenant ton plan'))}</small></span></p></div>`;
+    return `<div class="vic-proj"><p class="label">${esc(T('Années en bonne santé (estimation)'))}</p><p class="vic-row" data-notr><span><b>${esc(yrs(h.now))}</b> ${esc(T('ans'))}<small>${esc(T('Sans changement'))}</small></span><i aria-hidden="true">→</i><span><b>${esc(yrs(to))}</b> ${esc(T('ans'))}<small>${esc(T(real ? 'À ton rythme actuel' : 'Si tu gardes ces habitudes'))}</small></span></p>${p.average ? `<p class="xs muted">${esc(T('à partir de valeurs moyennes'))}</p>` : ''}</div>`;
   }
   // LA feuille de victoire : une seule par victoire, après la scène
   function victory() {

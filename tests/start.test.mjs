@@ -26,3 +26,19 @@ test('les textes du départ et de « Mon chemin » ont leur anglais', () => {
   const en = g.LS.I18N_EN;
   ['Ton âge', 'Commencer', 'Choisis ton but', 'Mon chemin', 'Moi', 'estimation', 'Plan tenu', 'Ma santé en détail'].forEach((k) => assert.ok(en[k], k));
 });
+
+function startApp() {
+  const w = {}, saved = {}; ['sources.js', 'model.js', 'engine.js', 'plan.js', 'quest.js'].forEach((f) => new Function('window', 'globalThis', read('js/' + f))(w, w));
+  w.LS.app = { esc: String, uid: () => 'u', own: (o, k) => k in o, POP_HEIGHT: { M: 177, F: 164 }, store: { data: { profiles: {}, activeId: null }, save() {} }, active: () => saved.on && Object.values(w.LS.app.store.data.profiles)[0], invalidate() {}, render() {} };
+  new Function('window', 'navigator', read('js/app/start.js'))(w, { language: 'fr-CA' }); return w.LS;
+}
+test('départ rapide : même IMC moyen pour une femme et un homme', () => {
+  for (const [sex, h] of [['F', 1.64], ['M', 1.77]]) { const S = startApp(); S.app.quickStart(40, sex); const p = Object.values(S.app.store.data.profiles)[0]; assert.ok(Math.abs(p.values.weight / h ** 2 - S.BASE_PROFILE.bmi) < 0.2, sex + p.values.weight); }
+});
+
+test('changer la durée garde le titre réécrit, le retrait et le plan de l’IA', () => {
+  const S = startApp(), P = { sex: 'F', birth: '1992-01-01', height: 165, country: 'CA', values: S.defaultValues() }, a = S.Quest.propose(P, { goal: 'move', weeks: 4 }), b = S.Quest.propose(P, { goal: 'move', weeks: 8 });
+  Object.assign(a.items[0], { title: 'Danser', edited: true }); a.items.splice(1, 1);
+  const r = S.app.goalReweek(a, b, 8); assert.deepEqual(r.items.map((i) => i.varId), ['mvpa', 'nature']); assert.equal(r.items[0].title, 'Danser'); assert.equal(r.weeks, 8);
+  const ia = Object.assign(S.Quest.propose(P, { goal: 'move', weeks: 4 }), { ai: true }); assert.equal(S.app.goalReweek(ia, b, 8), ia); assert.equal(ia.plan.weeks, 8);
+});

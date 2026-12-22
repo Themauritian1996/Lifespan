@@ -16,7 +16,7 @@
     'Années en bonne santé (estimation)': 'Healthy years (estimate)',
     'Sans changement': 'With no change',
     'À ton rythme actuel': 'At your current pace',
-    'En tenant ton plan': 'If you keep your plan',
+    'Si tu gardes ces habitudes': 'If you keep these habits',
     'Coup porté !': 'Nice hit!',
     'Coup porté au gardien': 'Hit on the guardian',
     'coups d’affilée': 'hits in a row',

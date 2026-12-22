@@ -1,7 +1,7 @@
 /* Lifespan — pont de la Chasse (APP.quest) entre le moteur pur (quest.js) et l'app. Contrat : docs/CONTRATS-CHASSE.md.
    APP.quest = { battle(), today(), projection(), mark(key, grade, el, opts), start(proposal), advance() } — profil actif.
    mark : gradation 0 (annuler), 1 (un peu), 2 (à moitié), 3 (fait). Avec un élément (toucher à l'écran), refaire la même gradation l'annule.
-   opts = { day: 'AAAA-MM-JJ' (aujourd'hui ou hier), from: 'widget' | 'health' } : ces sources ne font jamais reculer un geste
+   opts = { day: 'AAAA-MM-JJ' (aujourd'hui ou hier), exact: true (jamais d'annulation implicite), from: 'widget' | 'health' } : ces sources ne font jamais reculer un geste
    et leurs appels rapprochés donnent un seul « hunt-hit » groupé { n, keys }.
    Les objectifs cochés ailleurs (« habit-done », « quest-done ») sont repris ici de la même façon. */
 (function (root) {
@@ -88,6 +88,10 @@
     if (r) APP.emit('hunt-start', { prof, mon: r.mon, lvl: r.lvl, comeback: false });
   }
 
+  // Geste d'hier arrivé après coup (widget) : le gel dépensé pour ce jour vide est rendu
+  const frozen = (prof, day) => { const w = prof.game && prof.game.wallet; return !!(w && w.frozenDays && w.frozenDays[day]); };
+  function unfreeze(prof, day) { const w = prof.game.wallet; delete w.frozenDays[day]; w.freezes = Math.min(2, (Number(w.freezes) || 0) + 1); }
+
   /* ---------- Marquer un geste ---------- */
   const statOf = (it) => { const s = Q.statOfKey(it.key); if (s) return s; try { return LS.habitsLogic.statOf(it); } catch (e) { return 'vitalite'; } };
   function mark(key, grade, el, opts) {
@@ -100,7 +104,7 @@
     if (!it) return false;
     const has = it.done ? 3 : Q.gestures(prof, day)[key] || 0;
     if (far && has >= g) return false; // déjà noté : ni double paiement, ni recul
-    if (el && has === g) g = 0; // retoucher annule
+    if (el && !o.exact && has === g) g = 0; // retoucher annule (exact : l'écran a déjà décidé)
     if (has === g) return false;
     if (!far) flush();
     refresh(prof);
@@ -108,6 +112,7 @@
     const before = hpBefore(prof);
     if (!far) reset();
     if (far) { const b = open(prof, before); if (b.before == null) b.before = hpBefore(minus(prof, b.hits)); }
+    const thaw = day !== now && g > has && frozen(prof, day);
     busy++;
     try {
       if (it.done) APP.toggleItem(prof, it, el || null, far, day === now ? undefined : day); // décoche
@@ -121,6 +126,7 @@
         if (APP.checkBadges) APP.checkBadges(prof);
       }
     } finally { busy--; }
+    if (thaw) unfreeze(prof, day);
     const hit = { key, grade: g, day, stat: statOf(it) };
     if (far) { push(batch.hits, hit); save(); return true; }
     finish(prof, before, g > has ? [hit] : []);

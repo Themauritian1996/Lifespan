@@ -33,12 +33,18 @@
     const flat = !p.none && (le.kept == null || le.kept - le.now < 0.05) && (hale.kept == null || hale.kept - hale.now < 0.05);
     let msg = '';
     if (p.none) msg = 'Choisis un but pour voir ce qu\'un plan tenu pourrait changer.';
+    else if (p.unsaid) msg = 'Ton profil dit que tu n\'as jamais fumé. Précise ton tabac : ces chiffres n\'en tiennent pas compte.';
+    else if (flat && p.quit && p.quit.hale >= 0.05) msg = 'Réduire sans arrêter change peu le risque dans ce modèle ; c\'est un bon premier pas vers l\'arrêt.';
     else if (flat) msg = 'Le modèle ne chiffre pas de gain pour ce but. Les gestes comptent quand même.';
     else if (!p.enough) msg = 'Pas encore assez de données pour estimer « à ton rythme » : il faut 5 jours avec des gestes.';
     return `<section class="tile pth-proj" aria-labelledby="pth-proj-h"><div class="tile-head"><h2 id="pth-proj-h">Projection</h2><span class="chip">estimation</span></div>
       ${chart('Années en bonne santé', hale, max)}${chart('Espérance de vie', le, max)}
       ${!p.none && !p.enough ? `<p class="xs muted"><span>Jours avec des gestes</span> : <b data-notr>${Math.min(5, p.days || 0)} / 5</b></p>` : ''}
       ${msg ? `<p class="small muted">${msg}</p>` : ''}
+      ${p.quit && p.quit.hale >= 0.05 ? `<p class="small"><span>Avec un arrêt complet du tabac, années en bonne santé (estimation) :</span> <b data-notr>+${esc(APP.f1(p.quit.hale))}</b></p>` : ''}
+      ${!p.none && !flat ? '<p class="xs muted">Ces gains supposent que tu gardes ces habitudes dans la durée, bien après la fin du plan.</p>' : ''}
+      ${prof.game && prof.game.quick ? '<p class="small">Tes habitudes ne sont pas encore précisées : ces chiffres partent de valeurs moyennes, pas des tiennes.</p>' : ''}
+      ${p.unsaid ? '<button type="button" class="btn" data-open="edit">Préciser mes habitudes</button>' : ''}
       <p class="xs muted">Une estimation statistique à partir de moyennes de population, pas une prédiction pour toi.</p></section>`;
   }
   function goalHTML(prof) {
@@ -74,7 +80,7 @@
       <h1>Mon chemin</h1>
       ${goalHTML(prof)}
       ${projectionHTML(prof)}
-      ${prof.game && prof.game.quick ? '<div class="pth-quick"><p class="small">Précise tes habitudes pour une meilleure estimation.</p><button type="button" class="btn" data-open="edit">Préciser mes habitudes</button></div>' : ''}
+      ${prof.game && prof.game.quick && !(huntOf(prof) && huntOf(prof).goal === 'smoke') ? '<div class="pth-quick"><p class="small">Précise tes habitudes pour une meilleure estimation.</p><button type="button" class="btn" data-open="edit">Préciser mes habitudes</button></div>' : ''}
       ${galleryHTML(prof)}
       ${badgesHTML(prof)}
       <details class="tile pth-fold" data-fold-k="more" ${open.more ? 'open' : ''}><summary><h2>Plus de jeu</h2><span class="label">Aventure, récits, expédition</span></summary>

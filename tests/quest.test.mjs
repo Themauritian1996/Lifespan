@@ -276,3 +276,51 @@ test('pont : retour après une absence, profil exemple, aucun profil', async () 
   const e = pont({ example: true }); const b = e.q.battle(); assert.ok(b.hp > 0 && b.hp < b.max); assert.equal(e.q.today().main.length, 3); assert.ok(e.q.projection().enough);
   e.st.prof = undefined; assert.equal(e.q.battle(), null); assert.equal(e.q.projection(), null); assert.equal(e.q.mark('x', 3), false); assert.equal(e.q.start({}), null);
 });
+
+/* ---------- Relecture critique ---------- */
+test('ajuster le même but en plein deuxième monstre : combat, avancée du plan, titres et retraits gardés', () => {
+  const p = go('move'); finir(p, D0); Q.settle(p, noon(D0)); Q.advance(p, noon(D0)); assert.equal(bat(p, D(1)).mon, 'golem');
+  tick(p, D(1), 'm:p:mvpa'); const h = bat(p, D(1)).hp, debut = p.game.plan.start; p.game.plan.steps.mvpa.title = 'Danser'; delete p.game.plan.steps.nature;
+  assert.equal(Q.replaces(p, 'move', noon(D(9))), null);
+  const r = Q.propose(p, { goal: 'move', weeks: 8, keep: true, now: noon(D(9)) }); assert.deepEqual(J(r.items.map((i) => i.varId)), ['mvpa', 'steps']); assert.equal(r.items[0].title, 'Danser');
+  p.game.plan.speed = 1.15; Q.start(p, r, noon(D(9))); const c = p.game.hunt.cur.mon === 'voleur' ? p.game.hunt.paused : p.game.hunt.cur;
+  assert.equal(c.mon, 'golem'); assert.equal(p.game.plan.start, debut); assert.equal(p.game.plan.speed, 1.15); assert.equal(p.game.plan.weeks, 8); assert.equal(p.game.plan.steps.mvpa.title, 'Danser'); assert.equal(p.game.hunt.since, D0);
+  Q.start(p, Q.propose(p, { goal: 'move', now: noon(D(1)) }), noon(D(1))); assert.ok(bat(p, D(1)).hp <= h, 'jamais de vie rendue');
+});
+
+test('remplacer un plan, un combat ou un gardien en cours : annoncé avant, rien pour une personne neuve', () => {
+  assert.equal(Q.replaces(prof(), 'move', noon(D0)), null);
+  const p = prof(); LS.Plan.save(p, LS.Plan.build({ goal: 'longevity', cats: ['activity', 'sleep', 'nutrition'], weeks: 8 }, p, noon(D0))); p.game.wallet = { boss: { week: D0, hp: 5, max: 9, won: false } };
+  assert.deepEqual(J(Q.replaces(p, 'move', noon(D0))), { plan: true, fight: false, boss: true });
+  const q = go('move'); tick(q, D0, 'm:p:mvpa'); assert.deepEqual(J(Q.replaces(q, 'sleep', noon(D0))), { plan: true, fight: true, boss: false });
+  LS.Plan.save(q, LS.Plan.build({ goal: 'longevity', cats: ['activity', 'sleep', 'nutrition'], weeks: 8 }, q, noon(D0))); assert.ok(Q.replaces(q, 'move', noon(D0)).plan, 'plan élargi ailleurs : prévenir aussi');
+});
+
+test('décocher puis recocher après la victoire ne frappe pas le monstre suivant', () => {
+  const p = go('move'); finir(p, D0); Q.settle(p, noon(D0)); const l = p.game.days[D0]; p.game.days[D0] = l.filter((k) => k !== 'm:p:mvpa');
+  Q.advance(p, noon(D0)); p.game.days[D0] = l; const b = bat(p, D0); assert.equal(b.hp, b.max);
+});
+
+test('voleur apaisé puis objectif coché ailleurs : le geste compte pour le combat repris', () => {
+  const p = go('move'); tick(p, D0, 'm:p:mvpa'); const h = bat(p, D0).hp; Q.sync(p, noon(D(6))); tick(p, D(6), 'lv:a', 'lv:b'); Q.settle(p, noon(D(6)));
+  tick(p, D(6), 'm:p:steps'); Q.advance(p, noon(D(6)), ['m:p:steps']); assert.equal(bat(p, D(6)).hp, h - 5);
+});
+
+test('tabac : non précisé signalé ; précisé après coup, l\'arrêt est chiffré et « Ajuster » propose l\'objectif', () => {
+  const p = go('smoke'); assert.ok(Q.projection(p, noon(D0)).unsaid); p.values.smoke = 'current'; p.values.cpd = 20;
+  const x = Q.projection(p, noon(D0)); assert.ok(!x.unsaid && x.quit.hale > 1); assert.equal(Q.propose(p, { goal: 'smoke', keep: true, now: noon(D0) }).items[0].varId, 'smoke');
+});
+
+test('projection = moteur du simulateur aux mêmes valeurs, de 20 à 85 ans, fumeur et maladie cardiovasculaire', () => {
+  for (const birth of ['2006-01-01', '1941-01-01']) for (const v of [{}, { smoke: 'current', cpd: 20, cvd_hist: true }]) for (const g of Q.goals()) {
+    const p = go(g.id, v, { birth }, 8), x = Q.projection(p, noon(D0)), E = LS.engine, b = E.flat(p, p.values, noon(D0)), k = Object.assign({}, b);
+    x.per.forEach((i) => { if (i.id !== 'smoke') k[i.id] = i.id === 'insomnia' ? Math.round(i.to) : i.to; else if (i.to <= 0) Object.assign(k, { smoke: 'former', quit_years: 0 }); });
+    assert.ok(Math.abs(E.core(b).leTotal - x.le.now) < 0.011); assert.ok(Math.abs(E.core(k).haleTotal - x.hale.kept) < 0.011, g.id);
+  }
+});
+
+test('pont : geste d\'hier par le widget rend le gel ; « exact » n\'annule jamais un objectif déjà fait', async () => {
+  const t = pont(); t.st.day = D(1); t.S.Rewards.ensureWallet(t.p); t.p.game.wallet.frozenDays[D0] = true; t.p.game.wallet.freezes = 0;
+  assert.equal(t.q.mark('m:p:mvpa', 3, null, { day: D0, from: 'widget' }), true); assert.equal(t.p.game.wallet.freezes, 1); assert.ok(!t.p.game.wallet.frozenDays[D0]); await t.wait();
+  t.q.mark('m:p:steps', 3, null, { from: 'health' }); await t.wait(); assert.equal(t.q.mark('m:p:steps', 3, el, { exact: true }), false); assert.ok(t.p.game.days[D(1)].includes('m:p:steps'));
+});

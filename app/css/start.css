@@ -29,3 +29,5 @@
 .pg-items .icon-btn { width: 44px; height: 44px; flex: none; }
 .pg-note:empty { display: none; }
 .pg .sheet-foot { justify-content: space-between; }
+.pg-warn { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--warn); border-radius: var(--r-ctl); font-size: var(--fs-2); }
+.pg-warn p { margin: 0; }

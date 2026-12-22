@@ -27,7 +27,7 @@ test('la page n’est reconstruite que si le monstre ou la liste change', () => 
 test('projection : estimation chiffrée seulement si le modèle voit un gain', () => {
   assert.deepEqual(plain(L.projLine({ hale: { now: 60, kept: 61.84 } })), { kind: 'gain', years: 1.8 });
   for (const p of [null, {}, { hale: { now: 60, kept: 60.01 } }, { hale: { now: 60, kept: 50 } }, { hale: { now: NaN, kept: 3 } }]) assert.equal(L.projLine(p).kind, 'plain');
-  assert.match(SRC, /environ \+\{y\} an\(s\) en bonne santé \(estimation\)/); assert.doesNotMatch(SRC, /mourr|décès|\bmort\b/);
+  assert.match(SRC, /Si tu gardes ces habitudes : environ \+\{y\} an\(s\) en bonne santé \(estimation\)/); assert.doesNotMatch(SRC, /mourr|décès|\bmort\b/);
 });
 
 test('saisie du jour : complète le bilan sans l’écraser, ignore l’invraisemblable', () => {
@@ -51,6 +51,12 @@ test('un titre h1 par état, boutons nommés, au plus 3 objectifs, vidéos coup�
 
 test('tout texte français de l’écran et des combats a une traduction', () => {
   const html = readApp('../index.html'), D = loadLS([...html.matchAll(/src="js\/(i18n(?:-en\.js|\/[^"]+))"/g)].map((m) => m[1])).I18N_EN, missing = [];
-  const need = [...[...SRC.matchAll(/(?:T|fill)\('((?:[^'\\]|\\.)*)'/g), ...readApp('app/combat.js').matchAll(/\bT\('((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]), 'Choisis ton but', 'Choisir mon but', 'Jour de repos', 'Rien ne presse. Le combat attend, ta série aussi.', 'Il dort, apaisé. Bravo.', 'Monstre suivant', 'Fait', 'Un peu', 'À moitié', 'Point faible', 'Combat du jour', 'Objectifs du jour', 'Vie du monstre', 'Habitudes du jour', 'Autres habitudes', 'Saisie du jour', 'Pas', 'Sommeil (h)', 'Enregistrer', 'Progression du niveau', 'Profil exemple, chiffres fictifs.', 'Rien de nouveau à enregistrer', 'Saisie enregistrée', 'Chaque geste compte.', 'Touché : ton geste compte.', 'Touché en plein point faible.', 'Il s’endort enfin, apaisé.', 'Coup porté au monstre', 'À ton rythme actuel', 'En tenant ton plan'];
+  const need = [...[...SRC.matchAll(/(?:T|fill)\('((?:[^'\\]|\\.)*)'/g), ...readApp('app/combat.js').matchAll(/\bT\('((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]), 'Choisis ton but', 'Choisir mon but', 'Jour de repos', 'Rien ne presse. Le combat attend, ta série aussi.', 'Il dort, apaisé. Bravo.', 'Monstre suivant', 'Fait', 'Un peu', 'À moitié', 'Point faible', 'Combat du jour', 'Objectifs du jour', 'Vie du monstre', 'Habitudes du jour', 'Autres habitudes', 'Saisie du jour', 'Pas', 'Sommeil (h)', 'Enregistrer', 'Progression du niveau', 'Profil exemple, chiffres fictifs.', 'Rien de nouveau à enregistrer', 'Saisie enregistrée', 'Chaque geste compte.', 'Touché : ton geste compte.', 'Touché en plein point faible.', 'Il s’endort enfin, apaisé.', 'Coup porté au monstre', 'À ton rythme actuel', 'Si tu gardes ces habitudes', 'à partir de valeurs moyennes'];
   for (const s of new Set(need)) if (D[s] == null && !/^[A-Z]{1,3}$/.test(s)) missing.push(s); assert.deepEqual(missing, []);
+});
+
+test('nouveau jour : la page d’hier n’est jamais réutilisée ; tabac non précisé ou arrêt seul chiffré', () => {
+  const o = { day: '2026-12-22', id: 'p', mode: 'fight', main: [], more: [] }; assert.notEqual(L.signature(o), L.signature({ ...o, day: '2026-12-23' }));
+  assert.match(SRC, /visibilitychange[^\n]*newDay\(\)/); assert.match(SRC, /if \(newDay\(\)\)/);
+  const h = { now: 60, kept: 60 }; assert.equal(L.projLine({ unsaid: true, hale: h }).kind, 'smoke'); assert.deepEqual(plain(L.projLine({ goal: 'smoke', hale: h, quit: { hale: 3.44 } })), { kind: 'quit', years: 3.4 });
 });

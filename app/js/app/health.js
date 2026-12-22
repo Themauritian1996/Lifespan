@@ -470,20 +470,23 @@
   APP.on('adv', (d) => { const p = d && d.prof; if (p && ((p.game || {}).smartRem || {}).on) remSchedule(p); }); // mode Repos activé ou terminé
   ['xp', 'checkin', 'missions', 'rewards', 'quest-done', 'adv', 'hunt', 'hunt-hit', 'hunt-win', 'hunt-start'].forEach((ev) => APP.on(ev, (d) => widgetPush(d && d.prof)));
   // À l'ouverture et au retour au premier plan : file du widget vidée, relecture Health Connect, puis validation des cibles atteintes
-  const refresh = (p) => widgetDrain(p).then(() => hcSync(p)).catch(() => []).then((days) => { const done = autoCheck(p); widgetPush(p); if (((days && days.length) || done.length) && APP.render) APP.render(); });
+  // Données d'un autre appareil d'abord : un toucher du widget écrit sur l'ancienne version serait perdu
+  const pulled = () => (APP.pulling ? Promise.race([APP.pulling, new Promise((r) => setTimeout(r, 4000))]) : Promise.resolve());
+  const refresh = () => pulled().then(() => { const p = APP.active(); return p ? refreshNow(p) : null; });
+  const refreshNow = (p) => widgetDrain(p).then(() => hcSync(p)).catch(() => []).then((days) => { const done = autoCheck(p); widgetPush(p); if (((days && days.length) || done.length) && APP.render) APP.render(); });
   let booted = false;
   APP.on('render', (d) => {
     const p = (d && d.prof) || APP.active();
     if (!p || booted) return;
     booted = true;
     remSchedule(p);
-    setTimeout(() => refresh(p), 0);
+    setTimeout(refresh, 0);
   });
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('visibilitychange', () => {
       const p = APP.active && APP.active(); if (!p) return;
       if (document.visibilityState === 'hidden') { widgetWrite(p); notifSync(p); }
-      else { remSchedule(p); refresh(p); }
+      else { remSchedule(p); setTimeout(refresh, 0); }
     });
   }
   APP.slot('health', (el, prof) => healthPanel(el, prof));

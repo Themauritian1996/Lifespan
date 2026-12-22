@@ -279,6 +279,7 @@
     h.beaten[c.mon] = { n: b.n + 1, first: b.first, last: today };
     h.hist = h.hist.concat({ mon: c.mon, lvl: c.lvl, from: c.start, to: today }).slice(-MAX_HIST);
     c.won = today;
+    c.base[today] = Object.assign({}, c.base[today], gestures(prof, today, h.part)); // déjà servis : décocher puis recocher ne frappe pas le monstre suivant
     const coins = c.mon === 'voleur' ? COINS_THIEF : first ? COINS_FIRST : COINS;
     write(prof, h);
     try { if (LS.Rewards && LS.Rewards.ensureWallet) { const w = LS.Rewards.ensureWallet(prof); w.coins += coins; w.earned += coins; } } catch (e) { /* portefeuille absent */ }
@@ -288,18 +289,21 @@
   function advance(prof, now, skip) {
     const h = read(prof, now);
     if (!h || !h.goal || !h.cur || !h.cur.won) return null;
-    const today = dk(now), thief = h.cur.mon === 'voleur', back = thief && h.paused;
+    const today = dk(now), thief = h.cur.mon === 'voleur', back = thief && h.paused, spent = h.cur.base[today] || {};
+    const fresh = (Array.isArray(skip) ? skip : []).filter((k) => !spent[k]); // gestes tout neufs, pas déjà comptés dans la victoire
     if (back) {
       // Le combat reprend intact : les gestes offerts au voleur ne comptent pas deux fois
       const c = h.paused, from = h.cur.start;
-      gestureDays(prof, h.part).forEach((d) => { if (d >= from) c.base[d] = Object.assign({}, c.base[d], gestures(prof, d, h.part)); });
+      gestureDays(prof, h.part).forEach((d) => { if (d >= from) c.base[d] = Object.assign({}, c.base[d], h.cur.base[d], gestures(prof, d, h.part)); });
+      if (c.base[today]) fresh.forEach((k) => delete c.base[today][k]);
       c.skip += Math.max(0, gap(from, today));
       h.cur = c; h.paused = null;
     } else {
       // Après un voleur venu une fois le monstre apaisé, on passe aussi au suivant
       h.step += 1;
       h.cur = newCur(prof, h, seq(h)[h.step % 3], now, { days: DAYS, target: targetOf(prof, now, h) });
-      if (Array.isArray(skip) && h.cur.base[today]) skip.forEach((k) => delete h.cur.base[today][k]);
+      if (h.cur.base[today]) fresh.forEach((k) => delete h.cur.base[today][k]);
+      if (Object.keys(spent).length) { const b = Object.assign({}, h.cur.base[today]); Object.keys(spent).forEach((k) => { b[k] = Math.max(b[k] || 0, spent[k]); }); h.cur.base[today] = b; }
       h.paused = null;
     }
     write(prof, h);
@@ -314,17 +318,29 @@
     try { list = A.ctxFor ? A.ctxFor(prof).lev.list : E.levers(E.flat(prof)).list; } catch (e) { list = []; }
     return (Array.isArray(list) ? list : []).map((l) => l && l.id).filter((id) => P && own(P.SPEC, id) && own(VAR_MON, id));
   }
+  // Objectifs actuels du même but (titres, jours, retraits compris), pour les ajuster sans repartir de zéro
+  function mine(prof, goal) {
+    const h = read(prof), p = LS.Plan ? LS.Plan.planOf(prof) : null;
+    if (!h || h.goal !== goal || !p) return null;
+    const ms = plain(prof.game.missions) && Array.isArray(prof.game.missions.custom) ? prof.game.missions.custom.filter((m) => plain(m) && typeof m.title === 'string' && HUNT_RE.test('m:' + m.id)) : [];
+    const vals = plain(prof.values) ? prof.values : {};
+    if (goal === 'smoke' && vals.smoke === 'current' && !p.steps.smoke) return null; // tabac précisé depuis : l'objectif chiffré devient possible
+    return Object.keys(p.steps).length + ms.length ? { steps: p.steps, ms } : null;
+  }
   function propose(prof, opts) {
     const o = plain(opts) ? opts : {}, goal = own(GOALS, o.goal) ? o.goal : 'move', g = GOALS[goal], P = LS.Plan;
     const weeks = [2, 4, 8].includes(Number(o.weeks)) ? Number(o.weeks) : 4, vals = plain(prof) && plain(prof.values) ? prof.values : {};
     const ex = plain(prof) && Array.isArray(prof.excluded) ? prof.excluded : [];
     const lev = goal === 'long' ? leverVars(prof) : null;
-    const vars = lev ? (lev.length ? lev.concat(['mvpa', 'fv', 'sleep']) : ['mvpa', 'fv', 'sleep']) : g.vars;
+    const old = o.keep ? mine(prof, goal) : null;
+    const vars = old ? Object.keys(old.steps) : lev ? (lev.length ? lev.concat(['mvpa', 'fv', 'sleep']) : ['mvpa', 'fv', 'sleep']) : g.vars;
     // Gestes sans variable à placer d'abord
     const first = (g.first || []).slice();
-    if (goal === 'smoke' && vals.smoke !== 'current' && !ex.includes('smoke')) first.push(vals.smoke === 'former' ? 'smokeFree' : 'cigLess');
-    if (goal === 'screens' && !(num(vals.insomnia, 0) > 0 && !ex.includes('insomnia'))) first.push('screens');
+    if (old) first.length = 0;
+    else if (goal === 'smoke' && vals.smoke !== 'current' && !ex.includes('smoke')) first.push(vals.smoke === 'former' ? 'smokeFree' : 'cigLess');
+    if (!old && goal === 'screens' && !(num(vals.insomnia, 0) > 0 && !ex.includes('insomnia'))) first.push('screens');
     const plan = P.buildFor(vars, { goal: PLAN_GOAL[goal] || 'energy', pace: o.pace, weeks, max: MAX_MAIN - first.length }, prof, isDay(o.now) ? noon(o.now) : o.now);
+    if (old) Object.keys(plan.steps).forEach((id) => { const s = old.steps[id]; if (s.title) plan.steps[id].title = s.title; if (s.days) plan.steps[id].days = s.days.slice(); });
     const items = [];
     const probe = Object.keys(plan.steps);
     probe.forEach((id) => {
@@ -334,8 +350,9 @@
       else delete plan.steps[id];
     });
     const extra = first.map((k) => GEST[k]).map((x) => ({ title: x.title, mini: x.mini, days: x.days.slice(), varId: null, stat: x.stat, xp: 10 }));
-    const all = extra.concat(items);
-    for (const k of g.fill) { if (all.length >= MAX_MAIN) break; const x = GEST[k]; all.push({ title: x.title, mini: x.mini, days: x.days.slice(), varId: null, stat: x.stat, xp: 10 }); }
+    const kept = old ? old.ms.map((m) => { const x = Object.values(GEST).find((y) => y.title === m.title); return { title: m.title, mini: x ? x.mini : null, days: Array.isArray(m.days) ? m.days.slice() : ALL.slice(), varId: null, stat: statOfKey('m:' + m.id), xp: num(m.xp, 10) }; }) : [];
+    const all = kept.concat(extra, items);
+    if (!old || !all.length) for (const k of g.fill) { if (all.length >= MAX_MAIN) break; const x = GEST[k]; all.push({ title: x.title, mini: x.mini, days: x.days.slice(), varId: null, stat: x.stat, xp: 10 }); }
     const lead = lev && items.length ? VAR_MON[items[0].varId] : null;
     return { goal, weeks, pace: plan.pace, plan, vars: Object.keys(plan.steps), items: all.slice(0, MAX_MAIN), mon: g.mon || lead || 'brume' };
   }
@@ -378,9 +395,13 @@
     if (!plain(prof.game)) prof.game = {};
     dropMissions(prof);
     custom.filter((c, i) => custom.findIndex((x) => x.id === c.id) === i).forEach((c) => addMission(prof, c));
-    LS.Plan.save(prof, plan);
+    const before = LS.Plan.planOf(prof);
     const h = had || { v: 1, beaten: {}, hist: [], part: {}, paused: null, seenAt: null };
-    const again = had && had.goal === goal && had.cur && !had.cur.won && had.cur.mon === mon;
+    const again = had && had.goal === goal && had.cur && !had.cur.won; // même but, quel que soit le monstre en cours (voisin, voleur)
+    if (again && before && Object.keys(plan.steps).length && Object.keys(plan.steps).every((id) => own(before.steps, id))) { // le plan ajusté garde son avancée, ses bilans et sa vitesse
+      plan.start = before.start; plan.created = before.created; plan.speed = before.speed; plan.reviews = before.reviews;
+    }
+    LS.Plan.save(prof, plan);
     Object.assign(h, { goal, head: mon, weeks: [2, 4, 8].includes(Number(proposal.weeks)) ? Number(proposal.weeks) : [2, 4, 8].includes(plan.weeks) ? plan.weeks : 4, seenAt: null });
     if (!again) { // même but ajusté en cours de route : le combat et ses dégâts restent
       const recent = h.hist.some((x) => x.mon !== 'voleur' && gap(x.to, today) < FRESH_DAYS);
@@ -389,6 +410,14 @@
     }
     write(prof, h);
     return { prof, mon: h.cur.mon, lvl: h.cur.lvl, comeback: false, kept: !!again };
+  }
+  // Ce que « Commencer » remplacerait, à dire AVANT : { plan, fight, boss } ou null. Même but simplement ajusté : rien.
+  function replaces(prof, goal, now) {
+    const h = read(prof, now), p = LS.Plan ? LS.Plan.planOf(prof) : null, g = plain(prof) && plain(prof.game) ? prof.game : {}, W = plain(g.wallet) && plain(g.wallet.boss) ? g.wallet.boss : null;
+    if (h && h.goal === goal) return p && Object.keys(p.steps).length > MAX_MAIN ? { plan: true, fight: false, boss: false } : null; // plan plus large créé ailleurs : il serait réduit à 3 objectifs
+    const b = h && h.goal ? battle(prof, now) : null;
+    const out = { plan: !!(p && Object.keys(p.steps).length), fight: !!(b && !b.won && b.hp < b.max), boss: !(h && h.goal) && !!(W && !W.won && num(W.max, 0) > 0 && num(W.hp, 0) < W.max) };
+    return out.plan || out.fight || out.boss ? out : null;
   }
 
   /* ---------- Gradation (sans XP : voir quest-app.js) ---------- */
@@ -459,8 +488,8 @@
     let pl = p.leTotal, ph = p.haleTotal;
     mix.forEach((m) => { const c = E.core(Object.assign({}, pace, { [m.id]: m.to })); pl += m.a * (c.leTotal - p.leTotal); ph += m.a * (c.haleTotal - p.haleTotal); });
     const tri = (now0, k0, p0) => { const lo = r(now0), hi = Math.max(lo, r(k0)); return { now: lo, kept: hi, pace: enough ? clamp(r(p0), lo, hi) : null }; };
-    const out = { le: tri(n.leTotal, k.leTotal, pl), hale: tri(n.haleTotal, k.haleTotal, ph), adherence: adh == null ? null : r(adh), days, enough, per };
-    if (base.smoke === 'current' && !ex.includes('smoke') && per.some((x) => x.id === 'smoke')) { const q = E.core(Object.assign({}, base, { smoke: 'former', quit_years: 0 })); out.quit = { le: r(Math.max(0, q.leTotal - n.leTotal)), hale: r(Math.max(0, q.haleTotal - n.haleTotal)) }; }
+    const out = { goal: h.goal, average: !!prof.game.quick, unsaid: h.goal === 'smoke' && !ex.includes('smoke') && base.smoke === 'never', le: tri(n.leTotal, k.leTotal, pl), hale: tri(n.haleTotal, k.haleTotal, ph), adherence: adh == null ? null : r(adh), days, enough, per };
+    if (base.smoke === 'current' && !ex.includes('smoke') && (h.goal === 'smoke' || per.some((x) => x.id === 'smoke'))) { const q = E.core(Object.assign({}, base, { smoke: 'former', quit_years: 0 })); out.quit = { le: r(Math.max(0, q.leTotal - n.leTotal)), hale: r(Math.max(0, q.haleTotal - n.haleTotal)) }; }
     return out;
   }
 
@@ -480,7 +509,7 @@
   }
 
   LS.Quest = {
-    MONSTERS, goals, propose, start, today, battle, settle, advance, projection,
+    MONSTERS, goals, propose, replaces, start, today, battle, settle, advance, projection,
     // Aides du pont et des tests
     read, sync, setPart, gestures, planned, adherence, damageOf, planKey, statOfKey, isActive: active, seedExample, dk, shift,
     BALANCE: Object.freeze({ DMG, WEAK, OFF_DMG, OFF_MAX, FIRST_DAYS, DAYS, T0, T_FIRST, T_MIN, T_MAX, IDLE, THIEF_HP, ENOUGH, COINS, COINS_FIRST, COINS_THIEF })

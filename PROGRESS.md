@@ -68,3 +68,9 @@
 | 2026-12-22 | Combat : chaque objectif frappe le gardien (dégâts réels, combo, victoire), choix sur film figé, humeur et carrure | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
 | 2026-12-22 | 18 plans Flow : 6 attaques, 4 fins de dé, 3 carrures, 3 coffres, 2 humeurs | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
 | 2026-12-22 | Films : mémoire et préparation d'avance, première image exacte, départ sans pause, hors ligne | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | La Chasse : moteur (monstres, dégâts, adaptation, voleur, projection) | claude | opus | — | ✅ vérifié (Chrome ; APK compilé, pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Écran Aujourd'hui et combats par monstre | claude | opus | — | ✅ vérifié (Chrome ; APK compilé, pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Trois onglets, Mon chemin, Moi, départ en 4 touches | claude | sonnet | — | ✅ vérifié (Chrome ; APK compilé, pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Widget Android touchable | claude | sonnet | — | ✅ vérifié (Chrome ; APK compilé, pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | 18 plans Flow de monstres et Brume rebouclée | claude | opus | — | ✅ vérifié (Chrome ; APK compilé, pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Relecture indépendante : 4 graves et 5 moyens corrigés | claude | opus | — | ✅ vérifié (Chrome ; APK compilé, pas de vrai téléphone) | feat/anime |

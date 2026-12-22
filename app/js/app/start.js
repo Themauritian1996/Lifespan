@@ -63,7 +63,8 @@
     const birth = new Date(); birth.setFullYear(birth.getFullYear() - age); birth.setMonth(birth.getMonth() - 6);
     const values = LS.defaultValues(), now = new Date().toISOString();
     const height = (APP.POP_HEIGHT && APP.POP_HEIGHT[sex]) || 170;
-    const p = { id: APP.uid(), name: T('Moi'), sex, birth: birth.toISOString(), country: country(), height, values, history: [{ date: now, values: Object.assign({}, values) }], checkins: {}, xpLog: {}, quests: [], xp: 0, badges: {}, goal: null, created: now, game: { quick: true, onboarded: true } };
+    if (LS.BASE_PROFILE) values.weight = Math.round(LS.BASE_PROFILE.bmi * Math.pow(height / 100, 2) * 2) / 2; // IMC moyen, pas le même poids pour toutes les tailles
+    const p = { id: APP.uid(), name: T('Moi'), sex, birth: birth.toISOString(), country: country(), height, values, history: [{ date: now, values: Object.assign({}, values) }], checkins: {}, xpLog: {}, quests: [], xp: 0, badges: {}, goal: null, created: now, game: { quick: true, onboarded: true, hero: { g: sex === 'F' ? 'f' : 'm' } } }; // le personnage suit, modifiable dans Moi
     store.data.profiles[p.id] = p; store.data.activeId = p.id;
     if (APP.award) APP.award(p, 'first_profile');
     APP.invalidate(); store.save(); APP.render();
@@ -71,8 +72,8 @@
   }
 
   /* ---------- Choix du but : cartes, puis durée et objectifs ---------- */
-  function propose(prof, goal, weeks) {
-    try { return Q().propose ? Q().propose(prof, { goal, weeks }) : null; } catch (e) { console.error('propose', e); return null; }
+  function propose(prof, goal, weeks, keep) {
+    try { return Q().propose ? Q().propose(prof, { goal, weeks, keep }) : null; } catch (e) { console.error('propose', e); return null; }
   }
   // Le plan revu par l'IA et ses missions deviennent les objectifs affichés (3 au plus) : ce qu'on voit est ce qui démarre.
   function mergeAi(prop, res) {
@@ -80,7 +81,22 @@
     items.forEach((i) => { const s = i.varId && steps[i.varId]; if (s && s.title && !i.edited) { i.title = i.auto = s.title; if (s.mini) i.mini = s.mini; } });
     Object.keys(steps).forEach((id) => { if (items.length < 3 && steps[id].title && !items.some((i) => i.varId === id)) items.push({ title: steps[id].title, auto: steps[id].title, mini: steps[id].mini, days: steps[id].days, varId: id }); });
     (res.missions || []).forEach((m) => { if (items.length < 3 && m && m.title && !items.some((i) => i.title === m.title)) items.push({ title: m.title, days: m.days, xp: m.xp, varId: null }); });
-    Object.assign(prop, { plan: res.plan, items, vars: Object.keys(steps), missions: [] });
+    Object.assign(prop, { plan: res.plan, items, vars: Object.keys(steps), missions: [], ai: true });
+  }
+  // Durée changée : titres réécrits et objectifs retirés à l'écran sont gardés ; un plan revu par l'IA garde ses étapes.
+  function reweek(old, next, weeks) {
+    if (!old || !next) return next;
+    if (old.ai) { old.weeks = weeks; old.plan.weeks = weeks; return old; }
+    const src = (i) => i.varId || i.src || i.title, was = new Map((old.items || []).map((i) => [src(i), i]));
+    const items = next.items.filter((i) => was.has(src(i)));
+    if (items.length) next.items = items;
+    next.items.forEach((i) => { const o = was.get(src(i)); if (o && o.edited) Object.assign(i, { src: src(i), title: o.title, edited: true }); });
+    return next;
+  }
+  function warning(prof, goal) {
+    let r = null; try { r = Q().replaces ? Q().replaces(prof, goal) : null; } catch (e) { console.error('replaces', e); }
+    if (!r) return '';
+    return `<div class="pg-warn" role="note">${r.plan ? '<p>Commencer remplace ton plan actuel par ces objectifs.</p>' : ''}${r.fight ? '<p>Le combat en cours s\'arrête là.</p>' : ''}${r.boss ? '<p>Le gardien de la semaine laisse sa place au monstre.</p>' : ''}<p>Tes quêtes, tes missions, tes badges et ta série restent.</p></div>`;
   }
   function pickGoal(opts) {
     const prof = APP.active();
@@ -88,6 +104,7 @@
     const o = opts || {};
     const hunt = (prof.game && prof.game.hunt) || null;
     let goal = o.goal || null, weeks = (hunt && hunt.weeks) || 4, prop = null, note = '';
+    const keep = !!o.goal;
     const back = APP.sheet('Choisis ton but', '<div class="pg" data-pg></div>');
     const box = back.querySelector('[data-pg]');
     const top = () => { const sc = back.querySelector('.sheet-body'); if (sc) sc.scrollTop = 0; };
@@ -101,28 +118,29 @@
       const mon = (prop && (typeof prop.mon === 'string' ? prop.mon : prop.mon && prop.mon.id)) || g.mon;
       const m = mon && monster(mon);
       const items = (prop && prop.items) || [];
-      const ai = APP.aiReady && APP.aiReady().ready && APP.planAi && APP.planAi.customize;
+      const ai = APP.aiReady && APP.aiReady().ready && APP.planAi && APP.planAi.customize, warn = warning(prof, goal);
       box.innerHTML = `
         <div class="pg-head">${monPortrait(mon)}<div><b>${esc(T(g.title))}</b>${m ? `<div class="small">${esc(T(m.name))}</div>` : ''}${m && m.text && m.text.meet ? `<div class="xs muted">${esc(T(m.text.meet))}</div>` : ''}</div></div>
         <div class="seg pg-weeks" role="group" aria-label="Durée">${[2, 4, 8].map((w) => `<button type="button" data-weeks="${w}" aria-pressed="${weeks === w}">${w} semaines</button>`).join('')}</div>
         <ul class="pg-items">${items.map((it, i) => `<li><div class="pg-item"><input type="text" maxlength="60" data-title="${i}" aria-label="Objectif" value="${esc(T(it.title || ''))}">${it.mini ? `<span class="xs muted"><span>Version mini :</span> <span>${esc(T(it.mini))}</span></span>` : ''}</div>${items.length > 1 ? `<button type="button" class="icon-btn" data-drop="${i}" aria-label="Retirer">${APP.icon('close')}</button>` : ''}</li>`).join('')}</ul>
         ${items.length ? '' : '<p class="small muted">Impossible de préparer des objectifs pour ce but.</p>'}
+        ${warn}
         <p class="xs muted pg-note" role="status">${esc(note)}</p>
         ${ai ? '<button type="button" class="btn pg-ai" data-ai>Affiner avec l\'IA</button>' : ''}
-        <div class="sheet-foot"><button type="button" class="btn" data-back>Retour</button><button type="button" class="btn primary" data-go ${items.length ? '' : 'disabled'}>Commencer</button></div>`;
+        <div class="sheet-foot"><button type="button" class="btn" data-back>Retour</button><button type="button" class="btn primary" data-go ${items.length ? '' : 'disabled'}>${warn ? 'Remplacer et commencer' : 'Commencer'}</button></div>`;
     };
-    const load = () => { note = ''; prop = propose(prof, goal, weeks); plan(); };
+    const load = () => { note = ''; prop = propose(prof, goal, weeks, keep && goal === o.goal); plan(); };
     const focus = (sel) => { const b = box.querySelector(sel); if (b) b.focus({ preventScroll: true }); };
 
     box.addEventListener('input', (e) => {
       const i = e.target.dataset && e.target.dataset.title;
-      if (i != null && prop && prop.items[i]) { const v = e.target.value.trim(); if (v) { prop.items[i].title = v; prop.items[i].edited = true; } }
+      if (i != null && prop && prop.items[i]) { const v = e.target.value.trim(); if (v) { if (!prop.items[i].src) prop.items[i].src = prop.items[i].title; prop.items[i].title = v; prop.items[i].edited = true; } }
     });
     box.addEventListener('click', async (e) => {
       const b = e.target.closest('button');
       if (!b || b.disabled) return;
       if (b.dataset.goal) { goal = b.dataset.goal; load(); top(); focus('[data-go]'); }
-      else if (b.dataset.weeks) { weeks = Number(b.dataset.weeks); load(); focus(`[data-weeks="${weeks}"]`); }
+      else if (b.dataset.weeks) { weeks = Number(b.dataset.weeks); prop = reweek(prop, propose(prof, goal, weeks, keep && goal === o.goal), weeks); plan(); focus(`[data-weeks="${weeks}"]`); }
       else if (b.dataset.drop != null) { prop.items.splice(Number(b.dataset.drop), 1); plan(); focus('[data-go]'); }
       else if (b.hasAttribute('data-back')) { cards(); focus(`[data-goal="${goal}"]`); }
       else if (b.hasAttribute('data-ai')) {
@@ -147,5 +165,5 @@
     return back;
   }
 
-  Object.assign(APP, { pickGoal, quickForm, bindQuickForm, quickStart, monPortrait, monsterList: monsters, goalList: goals });
+  Object.assign(APP, { pickGoal, goalReweek: reweek, quickForm, bindQuickForm, quickStart, monPortrait, monsterList: monsters, goalList: goals });
 })();

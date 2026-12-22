@@ -111,3 +111,11 @@ test('natif : PendingIntent immuables, mêmes ids dans les deux tailles, récept
   const { patchManifest } = await import('../android-extra/patch-android.mjs');
   assert.match(patchManifest('<application></application>'), /LifespanWidgetProvider"\s+android:exported="false"/);
 });
+
+test('app : le vidage du widget attend les données de l\'autre appareil', async () => {
+  const { APP, native } = app(); const h = {}; const src = readApp('app/health.js');
+  const ctx = { console, setTimeout, clearTimeout, capacitorExports: { registerPlugin: (n) => (n === 'LifespanWidget' ? { peek: async () => ({ queue: JSON.stringify(native.queue) }), ack: async () => { native.queue = []; }, refresh: async () => {} } : { get: async () => ({ value: null }), set: async () => {} }) } };
+  ctx.window = ctx; let done; APP.on = (n, f) => { (h[n] = h[n] || []).push(f); }; APP.pulling = new Promise((r) => { done = r; }); ctx.LS = { app: APP }; vm.createContext(ctx); vm.runInContext(src, ctx);
+  native.queue = [tap('a', 3)]; h.render.forEach((f) => f({ prof: APP.active() })); await new Promise((r) => setTimeout(r, 20)); assert.equal(native.marks.length, 0);
+  done(); await new Promise((r) => setTimeout(r, 20)); assert.equal(native.marks.length, 1);
+});
