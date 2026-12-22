@@ -123,7 +123,10 @@
     const onVis = () => { if (doc.hidden) stop(); else start(); }, onTap = () => { if (S.pose === 'idle' && !still()) { S.pose = 'wave'; S.poseT = S.t; } };
     const api = {
       update(st) {
-        if (!S.alive || !st) return; const first = !S.st, n0 = S.st ? nodeCount(S.st.total) : -1; S.st = st; size(); if (plate()) return; rebuild(); const i = heroIndex(st.done, st.total); if (first || n0 !== nodeCount(st.total) || still()) S.hx = xOf(i); S.target = i;
+        if (!S.alive || !st) return; const first = !S.st, n0 = S.st ? nodeCount(S.st.total) : -1; S.st = st;
+        // Boss de la semaine apaisé sous nos yeux : petit film, puis la scène reprend
+        const bw = bossOf(st.boss), wonNow = !first && !!(bw && bw.won) && S.bossWas; if (wonNow && LS.Film && LS.app && LS.app.filmMoment) { const p = LS.Film.pick('adv/paix'); if (p) root.setTimeout(() => LS.app.filmMoment(p, LS.i18n && LS.i18n.t ? LS.i18n.t('La Brume s’endort enfin. Le ciel te remercie.') : 'La Brume s’endort enfin. Le ciel te remercie.'), 900); }
+        if (plate()) { S.bossWas = !!bw && !bw.won; return; } rebuild(); const i = heroIndex(st.done, st.total); if (first || n0 !== nodeCount(st.total) || still()) S.hx = xOf(i); S.target = i;
         const b = bossOf(st.boss), won = !!(b && b.won); if (!first && won && S.bossWas) { S.wonAt = S.t; petals(S.W * 0.8, S.H * 0.6, 40); } S.bossWas = !!b && !b.won;
         if (still()) { stop(); S.t = 2; S.pose = 'idle'; draw(0); } else start();
       },

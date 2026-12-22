@@ -12,7 +12,7 @@
     "Avec ces changements, le pas reste vif ici. Avec les habitudes d'aujourd'hui, il a déjà ralenti.": "With these changes, the pace is still brisk here. With today's habits, it has already slowed.",
     'Avec ce scénario, le pas ralentit plus tôt. Essaie un autre réglage.': 'In this scenario the pace slows sooner. Try another setting.',
     'Encore du chemin : ces années-là viennent de tes nouvelles habitudes.': 'More road ahead: these years come from your new habits.', 'Le pas est plus doux, mais la route continue.': 'The pace is gentler, but the road goes on.',
-    'Continuer': 'Continue', 'Tes jambes te remercient.': 'Your legs thank you.', 'Un peu plus de force, pierre après pierre.': 'A little stronger, stone by stone.', 'De quoi tenir la route.': 'Fuel for the road.', 'Le repos éclaircit les idées.': 'Rest clears the mind.',
+    'La Brume s’endort enfin. Le ciel te remercie.': 'The Mist is asleep at last. The sky thanks you.', 'Continuer': 'Continue', 'Tes jambes te remercient.': 'Your legs thank you.', 'Un peu plus de force, pierre après pierre.': 'A little stronger, stone by stone.', 'De quoi tenir la route.': 'Fuel for the road.', 'Le repos éclaircit les idées.': 'Rest clears the mind.',
     'Une respiration, et le monde ralentit.': 'One breath, and the world slows down.', 'On avance mieux à plusieurs.': 'We go further together.', 'Tout est fait pour aujourd’hui. Regarde la vue.': 'All done for today. Enjoy the view.'
   });
   (LS.I18N_EN_PATTERNS = LS.I18N_EN_PATTERNS || []).push([/^Sentier : arche atteinte, (\d+) lanternes? allumées?$/, 'Path: arch reached, $1 lantern(s) lit'], [/^Sentier : (\d+) lanternes? sur (\d+)$/, 'Path: $1 of $2 lanterns lit']);
