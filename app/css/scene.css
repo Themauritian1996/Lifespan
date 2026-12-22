@@ -36,6 +36,7 @@
 .fm { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(20, 29, 46, 0.6); opacity: 0; transition: opacity 0.24s ease; }
 .fm.on { opacity: 1; }
 .fm-card { width: min(720px, 100%); background: var(--surface); border-radius: var(--r-tile); overflow: hidden; display: grid; justify-items: center; padding-bottom: 16px; }
+.fm-view .film-plate { object-position: center top; }
 .fm-view { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #1c2740; }
 .fm-text { margin: 14px 20px 12px; font-family: var(--f-brand); font-size: 18px; text-align: center; }
 .fm-skip { min-height: 44px; min-width: 120px; }
