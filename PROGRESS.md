@@ -78,3 +78,4 @@
 | 2026-12-22 | Monstre fixe à l'accueil, animé une fois au toucher ; films sans boucle hors Voyage | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | fix/images-monstres |
 | 2026-12-22 | Réglages en menu à rubriques | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | fix/images-monstres |
 | 2026-12-22 | Page Longévité : 4 scénarios, courbe de survie, leviers, risques | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | fix/images-monstres |
+| 2026-12-22 | Essai : Géant de rouille vivant (calques peints animés en WebGL, réaction sur place à chaque geste) | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/monstre-vivant |

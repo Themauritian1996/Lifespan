@@ -49,18 +49,23 @@
 
   /* ---------- Scène : film qui boucle sur sa fin, sinon portrait dessiné ---------- */
   let stage = null; // { el, film, key }
-  function dropStage() { if (stage && stage.film) stage.film.destroy(); stage = null; }
+  function dropStage() { if (stage && stage.pending) stage.pending.destroy(); if (stage && stage.film) stage.film.destroy(); stage = null; }
+  // Le combat fait réagir le monstre affiché ; null s'il n'est pas (encore) vivant
+  APP.liveMonster = () => (stage && stage.live && stage.el.isConnected && stage.live.ready() ? stage.live : null);
   function hold(on) { const f = stage && stage.film; if (!f || !f.node || f.node.tagName !== 'VIDEO') return; if (on) { f.off = true; f.node.pause(); } else { f.off = false; if (!document.hidden && f.node.isConnected) { const p = f.node.play(); if (p && p.catch) p.catch(() => {}); } } }
   function drawStage(root, st) {
     const cam = root.querySelector('.tdy-cam'); if (!cam) return; const pct = L.pctOf(st.b), asleep = st.mode === 'won' || st.mode === 'rest', key = [st.mode, st.mon, asleep ? 0 : Math.ceil(pct * 4), APP.reducedMotion()].join('|');
-    const film = [st.mode, st.mon, APP.reducedMotion()].join('|'); if (stage && stage.el === cam && (stage.key === key || (stage.film && stage.filmKey === film))) return; dropStage(); cam.textContent = '';
+    const film = [st.mode, st.mon, APP.reducedMotion()].join('|'); if (stage && stage.el === cam && (stage.key === key || (stage.film && stage.filmKey === film))) { if (stage.live) stage.live.set(pct); return; } dropStage(); cam.textContent = '';
     const off = safe(() => LS.Prefs.get().film === 'off', false), brume = st.mon === 'brume', keys = st.mode === 'none' ? ['home'] : st.mode === 'won' ? ['mon/' + st.mon + '/defaite', brume ? 'adv/paix' : ''] : st.mode === 'rest' ? [] : ['mon/' + st.mon + '/rencontre', brume ? 'adv/gardien' : ''];
     const portrait = () => { if (!LS.Anime || !LS.Anime.monsterCanvas) return; if (st.mode === 'none') { ['golem', 'hibou', 'tempete'].forEach((m) => { const p = LS.FilmPlates && LS.FilmPlates['mon/' + m + '/rencontre']; if (p && p.poster) { const i = document.createElement('img'); i.src = p.poster; i.alt = ''; cam.appendChild(i); } else cam.appendChild(LS.Anime.monsterCanvas(m, { w: 360, h: 480 })); }); cam.classList.add('trio'); } else { const h = 480, w = Math.round(Math.max(480, Math.min(1500, (h * cam.clientWidth) / Math.max(1, cam.clientHeight)))); cam.appendChild(LS.Anime.monsterCanvas(st.mon, { w, h, ratio: pct, asleep })); } };
     cam.classList.remove('trio'); stage = { el: cam, film: null, key, filmKey: film }; const mine = stage, p = LS.Film ? LS.Film.pick(...keys.filter(Boolean)) : null; if (!p) { portrait(); return; }
     // Au repos : une image fixe (aucune vidéo en route sur la page). Un toucher rejoue le film une fois, puis l'image revient.
     const poster = () => { mine.film = safe(() => LS.Film.mount(cam, p, { still: true, onFail: () => { mine.film = null; if (stage === mine) portrait(); } }), null); if (!mine.film) portrait(); };
     poster(); const btn = root.querySelector('.tdy-play'); if (!btn) return; btn.hidden = off || !/\.(mp4|webm)$/.test(p.src);
+    // Monstre vivant (LS.Puppet) : posé sur l'image dès qu'il est prêt ; sinon le toucher joue le film, comme avant
+    if (st.mode === 'fight' && !off && LS.Puppet && LS.Puppet.has(st.mon)) { const l = safe(() => LS.Puppet.mount(cam, st.mon, { ratio: pct, onReady: () => { if (stage === mine) mine.live = l; else l.destroy(); }, onFail: () => { mine.live = mine.pending = null; } }), null); mine.pending = l; }
     btn.onclick = () => {
+      if (stage === mine && mine.live) { if (!mine.live.busy() && !(APP.combat && APP.combat.busy())) mine.live.poke(); return; }
       if (stage !== mine || mine.busy || (APP.combat && APP.combat.busy())) return; mine.busy = true; btn.hidden = true;
       const back = () => { if (!mine.busy) return; mine.busy = false; clearTimeout(tm); if (stage !== mine) return; const old = mine.film; poster(); const n = mine.film && mine.film.node, end = () => { if (old && old !== mine.film) old.destroy(); }; if (n && n.tagName === 'IMG' && !n.complete) { cam.appendChild(n); n.addEventListener('load', end, { once: true }); n.addEventListener('error', end, { once: true }); } else end(); btn.hidden = false; };
       const img = mine.film, tm = setTimeout(back, 14000), f = safe(() => LS.Film.mount(cam, Object.assign({}, p, { loop: false, loopFrom: 0, first: '' }), { onEnd: back, onFail: () => { mine.film = img; mine.busy = false; clearTimeout(tm); btn.hidden = true; } }), null);

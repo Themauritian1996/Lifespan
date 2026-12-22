@@ -181,7 +181,8 @@
     const st = doc.querySelector('.tdy-stage'); if (!st || doc.querySelector('#sheet')) return false; const r = st.getBoundingClientRect(), top = 56, seen = Math.min(r.bottom, root.innerHeight - 64) - Math.max(r.top, top); if (!r.height || seen < r.height * 0.55) return false;
     if (small) small(); const cv = doc.createElement('canvas'), n = doc.createElement('b'); let on = true, tm = 0; cv.className = 'cb-ink'; n.className = 'tdy-dmg'; n.textContent = '−' + hit.dmg; [cv, n].forEach((x) => { x.setAttribute('aria-hidden', 'true'); st.appendChild(x); });
     const stop = paint(cv, hit.stat, hit.grade < 3 ? 'lite' : clean(hit), () => on && cv.isConnected), cam = st.querySelector('.tdy-cam'); small = () => { if (!on) return; on = false; small = null; clearTimeout(tm); stop(); cv.remove(); n.remove(); }; tm = setTimeout(small, 1750);
-    if (cam && cam.animate) cam.animate(hit.grade < 3 ? SHAKE.slice(3) : SHAKE, { duration: hit.grade < 3 ? 280 : 480 }); if (LS.FX && LS.FX.cue) LS.FX.cue('hit'); const live = doc.querySelector('[data-tdy-live]'); if (live) live.textContent = T(hit.name) + ' : −' + hit.dmg + ' ' + PV() + ', ' + hit.after + ' / ' + hit.max; return true;
+    const live = still() || !APP.liveMonster ? null : APP.liveMonster(); if (live) live.hit(hit.grade < 2 ? 0.45 : hit.grade < 3 ? 0.7 : 1, hit.before / hit.max);
+    if (cam && cam.animate) cam.animate(live || hit.grade < 3 ? SHAKE.slice(3) : SHAKE, { duration: live || hit.grade < 3 ? 280 : 480 }); if (LS.FX && LS.FX.cue) LS.FX.cue('hit'); const say = doc.querySelector('[data-tdy-live]'); if (say) say.textContent = T(hit.name) + ' : −' + hit.dmg + ' ' + PV() + ', ' + hit.after + ' / ' + hit.max; return true;
   }
 
   /* Scène complète */
@@ -250,6 +251,8 @@
     if (mode === 'sheet') return; // la feuille s'ouvre avec hunt-win
     if (mode === 'still') { showMini(h, run, true); return; }
     if (mode === 'stage') { if (!busy() && !onStage(h)) showMini(h, 1); return; }
+    // Monstre vivant à l'écran : il réagit tout de suite, sur place, sans film
+    if (!h.win && !busy() && APP.liveMonster && APP.liveMonster() && onStage(h)) return;
     const near = since < L.NEAR_MS; if (open) { open.next = h; return; } if (wait) clearTimeout(wait.tm); dropMini();
     wait = { win: h.win, tm: setTimeout(() => { wait = null; scene(h, near); }, L.HIT_DELAY) };
   }
