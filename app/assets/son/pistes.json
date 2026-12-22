@@ -2,43 +2,31 @@
  {
   "id": "mus-chemin",
   "title": "Le long chemin",
-  "dur": 91.836735,
-  "bpm": 84,
-  "mood": "voyage tranquille, doux-amer"
+  "dur": 118.85
  },
  {
   "id": "mus-aube",
   "title": "Aube sur la plaine",
-  "dur": 88.163265,
-  "bpm": 66,
-  "mood": "lumineux, contemplatif"
+  "dur": 118.7
  },
  {
   "id": "mus-veillee",
   "title": "Veillée au coin du feu",
-  "dur": 75.232653,
-  "bpm": 96,
-  "mood": "intime, chaleureux"
+  "dur": 118.6
  },
  {
   "id": "mus-combat",
   "title": "L'épreuve",
-  "dur": 76.530612,
-  "bpm": 126,
-  "mood": "tendu, courageux, sans agressivité"
+  "dur": 120.5
  },
  {
   "id": "mus-nuit",
   "title": "Sous les étoiles",
-  "dur": 86.096939,
-  "bpm": 56,
-  "mood": "très calme, nocturne"
+  "dur": 113.2
  },
  {
   "id": "mus-fete",
   "title": "Fête au village",
-  "dur": 68.877551,
-  "bpm": 112,
-  "mood": "joyeux, dansant"
+  "dur": 118.78
  }
 ]

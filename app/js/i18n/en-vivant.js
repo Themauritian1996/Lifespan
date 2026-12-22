@@ -11,7 +11,7 @@
     "Aucune musique": "No music",
     "Silence": "Silence",
     "Volume de la musique": "Music volume",
-    "Six morceaux originaux, joués en boucle. Touche un titre pour l'écouter.": "Six original pieces, played on a loop. Tap a title to listen.",
+    "Six morceaux créés pour le jeu avec Gemini, joués en boucle. Touche un titre pour l'écouter.": "Six pieces made for the game with Gemini, played on a loop. Tap a title to listen.",
     "Le long chemin": "The Long Road",
     "Aube sur la plaine": "Dawn over the Plain",
     "Veillée au coin du feu": "Evening by the Fire",
@@ -21,8 +21,8 @@
     "Marche tranquille, luth et flûte": "Gentle walk, lute and flute",
     "Harpe et cordes, lumineux": "Harp and strings, bright",
     "Valse intime, violoncelle": "Intimate waltz, cello",
-    "Combat, cordes et timbales": "Battle, strings and timpani",
-    "Très calme, carillon et harpe": "Very calm, bells and harp",
+    "Combat, violon et tambours": "Battle, violin and drums",
+    "Très calme, boîte à musique et harpe": "Very calm, music box and harp",
     "Danse enjouée, sifflet et luth": "Lively dance, whistle and lute"
   });
 })(typeof window !== 'undefined' ? window : globalThis);

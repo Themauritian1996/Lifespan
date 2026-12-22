@@ -33,7 +33,7 @@ test('musique : coupée par défaut, six morceaux présents, choisie selon le mo
   const src = read('js/app/musique.js'); assert.match(src, /includes\(m\) \? m : 'off'/);
   const list = [...src.matchAll(/id: '(mus-[a-z]+)', title: '((?:[^'\\]|\\.)+)', dur: ([\d.]+), mood: '((?:[^'\\]|\\.)+)'/g)]; assert.equal(list.length, 6);
   const g = {}; new Function('window', read('js/i18n/en-vivant.js'))(g); const json = JSON.parse(read('assets/son/pistes.json'));
-  list.forEach(([, id, title, dur, mood]) => { const f = at(`assets/son/${id}.mp3`); assert.ok(existsSync(f), id); assert.ok(statSync(f).size < 1.3e6, id); assert.ok(Math.abs(json.find((x) => x.id === id).dur - dur) < 0.002, id); [title, mood].forEach((s) => assert.ok(g.LS.I18N_EN[s.replace(/\\'/g, "'")], s)); });
+  list.forEach(([, id, title, dur, mood]) => { const f = at(`assets/son/${id}.mp3`); assert.ok(existsSync(f), id); assert.ok(statSync(f).size < 1.9e6, id); assert.ok(Math.abs(json.find((x) => x.id === id).dur - dur) < 0.002, id); [title, mood].forEach((s) => assert.ok(g.LS.I18N_EN[s.replace(/\\'/g, "'")], s)); });
   const moment = new Function('return ' + src.match(/function moment\([\s\S]*?\n/)[0])();
   assert.equal(moment(12, 'now', true), 'mus-fete'); assert.equal(moment(23, 'now'), 'mus-nuit'); assert.equal(moment(7, 'now'), 'mus-aube'); assert.equal(moment(19, 'me'), 'mus-veillee'); assert.equal(moment(14, 'now'), 'mus-chemin'); assert.equal(moment(14, 'quests'), 'mus-combat');
 });

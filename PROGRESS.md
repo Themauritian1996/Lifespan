@@ -82,3 +82,4 @@
 | 2026-12-22 | Dix monstres vivants, chacun ses mouvements (puppet-rigs.js) | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/monstre-vivant |
 | 2026-12-22 | Héros et héroïne vivants : six attitudes, entrée en scène, portrait dans Moi | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/monstre-vivant |
 | 2026-12-22 | Six musiques originales, lecteur et réglages | claude | opus | — | ✅ mesuré (niveau, boucle, justesse) ; jamais écouté par l'agent | feat/monstre-vivant |
+| 2026-12-22 | Musiques refaites avec Gemini (Lyria), mises en boucle | claude | opus | — | ✅ mesuré (niveau, reprise) ; à juger à l'oreille | feat/monstre-vivant |
