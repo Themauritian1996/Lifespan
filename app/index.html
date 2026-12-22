@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.anthropic.com https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.anthropic.com https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Lifespan</title>
 <meta name="description" content="Simule ta vie : espérance de vie, années en bonne santé, risques et bonheur selon tes habitudes. Sources scientifiques et formules ouvertes.">
 <meta name="theme-color" content="#0a0a0b">
@@ -13,9 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..700&family=Geist+Mono:wght@400;500&family=Michroma&display=swap">
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="css/univers.css">
 <link rel="stylesheet" href="css/gamify.css">
@@ -31,6 +29,8 @@
 <link rel="stylesheet" href="css/plan.css">
 <link rel="stylesheet" href="css/rewards.css">
 <link rel="stylesheet" href="css/extras.css">
+<link rel="stylesheet" href="css/spirits.css">
+<link rel="stylesheet" href="css/voyage.css">
 </head>
 <body>
 <div id="app" class="app"></div>
@@ -51,6 +51,8 @@
 <script src="js/i18n/en-plan.js"></script>
 <script src="js/i18n/en-rewards.js"></script>
 <script src="js/i18n/en-extras.js"></script>
+<script src="js/i18n/en-anime.js"></script>
+<script src="js/i18n/en-spirits.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/sources.js"></script>
@@ -58,6 +60,7 @@
 <script src="js/engine.js"></script>
 <script src="js/wellbeing.js"></script>
 <script src="js/charts.js"></script>
+<script src="js/anime.js"></script>
 <script src="js/avatar.js"></script>
 <script src="js/hero.js"></script>
 <script src="js/ai.js"></script>
@@ -75,10 +78,8 @@
 <script src="js/app/univers.js"></script>
 <script src="js/app/habits.js"></script>
 <script src="js/app/wellbeing-ui.js"></script>
-<script src="js/vendor/three.min.js"></script>
+<script src="js/app/scene-anime.js"></script>
 <script src="js/app/scene.js"></script>
-<script src="js/app/level3d.js"></script>
-<script src="js/app/scene3d.js"></script>
 <script src="js/app/hero-ui.js"></script>
 <script src="js/app/fx.js"></script>
 <script src="js/app/missions.js"></script>
@@ -90,6 +91,8 @@
 <script src="js/app/health.js"></script>
 <script src="js/app/report.js"></script>
 <script src="js/app/challenge.js"></script>
+<script src="js/app/voyage.js"></script>
+<script src="js/app/spirits.js"></script>
 <script src="js/app/main.js"></script>
 </body>
 </html>

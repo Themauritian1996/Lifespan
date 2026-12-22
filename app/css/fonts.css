@@ -1,0 +1,5 @@
+/* Lifespan — polices embarquées (licence SIL OFL, voir fonts/OFL.txt) : disponibles hors ligne, aucun appel externe. */
+@font-face { font-family: 'Zen Maru Gothic'; font-weight: 400; font-display: swap; src: url('../fonts/zen-400.woff2') format('woff2'); }
+@font-face { font-family: 'Zen Maru Gothic'; font-weight: 500; font-display: swap; src: url('../fonts/zen-500.woff2') format('woff2'); }
+@font-face { font-family: 'Zen Maru Gothic'; font-weight: 700; font-display: swap; src: url('../fonts/zen-700.woff2') format('woff2'); }
+@font-face { font-family: 'Kiwi Maru'; font-weight: 500; font-display: swap; src: url('../fonts/kiwi-500.woff2') format('woff2'); }

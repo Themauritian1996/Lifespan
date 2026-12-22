@@ -6,7 +6,6 @@
   const $$ = (...a) => APP.$$(...a);
   const U = (...a) => APP.U(...a);
   const addGoalTargets = (...a) => APP.addGoalTargets(...a);
-  const avatarParams = (...a) => APP.avatarParams(...a);
   const award = (...a) => APP.award(...a);
   const ctxFor = (...a) => APP.ctxFor(...a);
   const deltaClass = (...a) => APP.deltaClass(...a);
@@ -16,7 +15,6 @@
   const fromUi = (...a) => APP.fromUi(...a);
   const icon = (...a) => APP.icon(...a);
   const invalidate = (...a) => APP.invalidate(...a);
-  const mountAvatar = (...a) => APP.mountAvatar(...a);
   const nf = (...a) => APP.nf(...a);
   const pct = (...a) => APP.pct(...a);
   const sign = (...a) => APP.sign(...a);
@@ -154,7 +152,9 @@
         <div><div class="k">Âge de risque</div><div class="v" data-o="drisk">±0,0</div></div>
         <div class="sim-sticky-act" data-sim-sticky-act hidden><span class="xs muted" data-o="nchg">0 changement</span><button class="btn primary" id="sim-goal-quick" type="button">Définir l'objectif</button></div>
       </div>
+      <div data-slot="sim-voyage"></div>
       <div class="presets" role="group" aria-label="Scénarios rapides">${PRESETS.filter((pr) => !pr.when || pr.when(base)).map((pr) => `<button class="btn sm" type="button" data-preset-sim="${pr.id}">${esc(pr.label)}</button>`).join('')}</div>
+      <div data-slot="sim-defi"></div>
       <div class="tile sim-goal-card" id="sim-goal-card">
         <div class="tile-head"><h2>En faire un objectif</h2><span class="chip accent" data-o="nchg">0 changement</span></div>
         <div class="sim-goal-summary" data-sim-summary></div>
@@ -170,10 +170,6 @@
       <div class="sim-layout" style="margin-top:12px">
         <div id="sim-ctls">${LS.DOMAINS.map(domHTML).join('')}</div>
         <div class="sim-panel">
-          <div class="duo">
-            <div class="tile"><canvas id="av-a" role="img" aria-label="Avatar : aujourd&#39;hui"></canvas><span class="cap label">Aujourd'hui</span></div>
-            <div class="tile"><canvas id="av-b" role="img" aria-label="Avatar : scénario simulé"></canvas><span class="cap label" style="color:var(--accent)">Simulé</span></div>
-          </div>
           <div class="deltas" aria-live="polite">
             ${[['le', 'Âge attendu', 'ans'], ['hale', 'En bonne santé', 'ans'], ['risk', 'Âge de risque', 'ans'], ['m10', 'Décès à 10 ans', ''], ['happy', 'Bonheur', '/100'], ['stress', 'Stress', '/100']].map(([k, l]) => `<div class="dcell"><span class="label">${l}</span><span class="v" data-v="${k}">—</span><span class="delta" data-d="${k}">—</span></div>`).join('')}
           </div>
@@ -181,8 +177,6 @@
         </div>
       </div>`;
 
-    const avA = mountAvatar($('#av-a'), avatarParams(base, c.ev));
-    const avB = mountAvatar($('#av-b'), avatarParams(base, c.ev));
     const baseSurv = E.survival(base).filter((o) => o.x <= 105).map((o) => ({ x: o.x, y: o.y * 100 }));
     let survTimer = null, raf = null;
 
@@ -210,7 +204,8 @@
       }
       const stAct = $('[data-sim-sticky-act]');
       if (stAct) stAct.hidden = n === 0;
-      if (avB) avB.set(avatarParams(q, ev));
+      // Le Voyage (voyage.js) et le défi (spirits.js) suivent chaque réglage en direct
+      APP.emit('sim', { prof, base, q, evBase: c.ev, ev, changed: changed.map((v) => v.id) });
       clearTimeout(survTimer);
       survTimer = setTimeout(() => {
         const el = $('#sim-surv'); if (!el) return;
