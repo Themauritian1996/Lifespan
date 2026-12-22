@@ -67,3 +67,4 @@
 | 2026-12-22 | Accord IA au clavier, pluriels, repli des longues listes sur téléphone | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
 | 2026-12-22 | Combat : chaque objectif frappe le gardien (dégâts réels, combo, victoire), choix sur film figé, humeur et carrure | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
 | 2026-12-22 | 18 plans Flow : 6 attaques, 4 fins de dé, 3 carrures, 3 coffres, 2 humeurs | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Films : mémoire et préparation d'avance, première image exacte, départ sans pause, hors ligne | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |

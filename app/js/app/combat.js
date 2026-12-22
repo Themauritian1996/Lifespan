@@ -249,5 +249,12 @@
     const p = d && d.prof; if (!p || !p.id) return; const now = tier(p), was = seen.has(p.id) ? seen.get(p.id) : tier(L.without(p, d.id, d.day || APP.todayKey())); seen.set(p.id, Math.max(was, now)); const pl = now > was ? pick('corps/' + now) : null; if (!pl) return;
     let n = 0; const go = () => { if (open) { if (n++ < 40) setTimeout(go, 500); return; } if (APP.filmMoment && APP.active() === p) APP.filmMoment(pl, T('Ton corps change : la route se voit sur toi.')); }; setTimeout(go, 600);
   });
+  // Prépare d'avance les films des objectifs restants (puis ceux du dé sur l'écran Quêtes), une fois l'écran posé
+  let prep = 0; APP.on('render', (d) => {
+    clearTimeout(prep); if (!LS.Film || !LS.Film.preload || !d || !d.prof) return; prep = setTimeout(() => {
+      let left = []; try { left = (APP.todayItems ? APP.todayItems(d.prof) : []).filter((x) => !x.done).map((x) => 'atk/' + L.normStat(LS.habitsLogic.statOf(x))); } catch (e) { left = []; }
+      if (d.route === 'now') LS.Film.preload(...new Set(left)); else if (d.route === 'quests') LS.Film.preload('fin/reussite', 'fin/echec', 'fin/critique', 'fin/maladresse', ...new Set(left));
+    }, 1500);
+  });
   APP.combat = { hit, hold, fin, chest, mood, tier, busy: () => !!open, stats: () => ({ open: !!open, phase: open ? open.seq.phase() : '', mini: !!mini, run }) };
 })(typeof window !== 'undefined' ? window : globalThis);

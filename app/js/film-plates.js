@@ -3,7 +3,7 @@
    who : 'm' ou 'f' quand le héros est bien reconnaissable ; un plan de l'autre genre est alors écarté (voir film.js).
    Version féminine d'un plan : même clé précédée de « f: », fichier « f-<nom>.mp4 ». */
 (function (r) {
-  const LS = (r.LS = r.LS || {}), P = (n, x) => Object.assign({ src: 'assets/film/' + n + '.mp4', poster: 'assets/film/' + n + '.webp' }, x), M = { who: 'm' }, once = { who: 'm', loop: false }, hit = (t) => ({ who: 'm', loop: false, impact: t });
+  const LS = (r.LS = r.LS || {}), P = (n, x) => Object.assign({ src: 'assets/film/' + n + '.mp4', poster: 'assets/film/' + n + '.webp', first: 'assets/film/' + n + '-0.webp' }, x), M = { who: 'm' }, once = { who: 'm', loop: false }, hit = (t) => ({ who: 'm', loop: false, impact: t });
   LS.FilmPlates = {
     home: P('prairie', { loopFrom: 5, who: 'm' }), portrait: P('portrait', M),
     'classic/monde1': P('monde-classic', M), tower: P('monde-tower'), trail: P('monde-trail', M), space: P('monde-space', M), garden: P('monde-garden'),
