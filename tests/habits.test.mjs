@@ -70,3 +70,10 @@ test('annulation d\'une coche manuelle : la donnée santé ne la recoche pas', (
   assert.equal(s.APP.autoValidate(s.prof).length, 0);
   assert.equal(s.prof.xp, 0);
 });
+
+test('mémoire du jour abîmée : ni la validation d\'office ni la bascule ne tombent en erreur', () => {
+  const items = [{ key: 'm:a', done: false, type: 'mission', m: { varId: 'steps', amount: 1000, unit: 'pas' } }];
+  assert.equal(L.autoDue(items, { steps: 2000 }, {}).length, 1);
+  const g = { autoSeen: { '2026-12-22': {} } }; L.blockAuto(g, '2026-12-22', 'm:a');
+  assert.deepEqual([...g.autoSeen['2026-12-22']], ['m:a']);
+});

@@ -164,3 +164,16 @@ test('partie complète : jamais d\'XP donnée, histoire finie, puis nouveau tour
 test('données absentes : refus propre, sans dépenser d\'action', () => {
   const D = LS.AdventureData; delete LS.AdventureData; const p = prof(), r = A.choose(p, 0, seq(0.5), NOW); LS.AdventureData = D; assert.equal(r.reason, 'nodata'); assert.equal(A.state(p, NOW).actions, 3);
 });
+
+test('XP remise à zéro dans les réglages : l\'aventure reste jouable, histoire et sac gardés', () => {
+  const p = prof({ xp: 3000 }), a = A.clean(p, NOW); a.startXp = 0; a.spent = 90; a.bag = { p_pai: 2 }; a.maps = { classic: { at: '0-1', done: { '0-0': 'win' }, tries: 0 } };
+  p.xp = 0; A.rebase(p, NOW); const s = A.state(p, NOW);
+  assert.equal(s.actions, 3); assert.equal(s.at, '0-1'); assert.equal(s.bag.p_pai, 2);
+  p.xp = 30; assert.equal(A.state(p, NOW).actions, 4);
+});
+
+test('mode Repos : lisible par les rappels sans modifier le profil ; valeurs abîmées tolérées', () => {
+  const p = prof(); assert.equal(A.isResting(p, NOW), false); eq(p.game, {});
+  A.setRest(p, day(-3), NOW); assert.equal(A.isResting(p, NOW), true); assert.equal(A.isResting(p, at(4)), false);
+  p.game.adv.rest = 'x'; assert.equal(A.isResting(p, NOW), false); assert.equal(A.isResting(null, NOW), false);
+});

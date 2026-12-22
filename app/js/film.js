@@ -13,7 +13,8 @@
     if (asImage && video && !plate.poster) return null;
     const n = doc.createElement(asImage ? 'img' : 'video'); n.className = 'film-plate'; n.setAttribute('aria-hidden', 'true');
     let alive = true, io = null; const fail = () => { if (!alive) return; dead.add(plate.src); api.destroy(); if (op.onFail) op.onFail(); };
-    const see = () => { if (!alive || asImage) return; if (doc.hidden || api.off) n.pause(); else { const p = n.play(); if (p && p.catch) p.catch(() => {}); } };
+    const see = () => { if (!alive || asImage) return; if (!n.isConnected) { // écran quitté ou feuille fermée : la vidéo est libérée
+       api.destroy(); return; } if (doc.hidden || api.off) n.pause(); else { const p = n.play(); if (p && p.catch) p.catch(() => {}); } };
     const api = { off: false, node: n, destroy() { if (!alive) return; alive = false; if (io) io.disconnect(); doc.removeEventListener('visibilitychange', see); if (!asImage) { n.pause(); n.removeAttribute('src'); n.load(); } n.remove(); } };
     n.addEventListener('error', fail);
     if (asImage) { n.alt = ''; n.src = video ? plate.poster : plate.src; }

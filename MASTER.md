@@ -223,13 +223,10 @@ Aucun personnage, décor ou logo d'une œuvre existante.
 
 ---
 
-## 6 bis. Avatar
-
-Nuage de points 3D en rotation lente (glisser pour tourner). Silhouette : IMC, sexe, tour de taille ;
-posture voûtée si âge de risque > 60 ; respiration ; cœur au rythme de la FC de repos ; cheveux gris
-selon l'âge ; points éteints si vitalité basse ; halos d'organes (cerveau, poumons, cœur, métabolisme)
-colorés selon le risque relatif, avec annotations sur le tableau de bord ; socle holographique dont
-l'arc = score de potentiel.
+## 6 bis. Personnage et animation
+Plans animés rendus en priorité (`app/assets/film/`, `docs/PLANS-FILM.md`), dessin par code en repli (`anime.js`, `anime-cast.js`).
+Le personnage se façonne à l'entrée de l'Aventure ; force, éclat et posture évoluent avec les habitudes tenues (`LS.Adventure.lookOf`), jamais en négatif.
+L'Aventure (`adventure.js`, `docs/CONTRATS-AVENTURE.md`) : objectifs réels → actions → jets de d20 ; ne rapporte jamais d'XP.
 
 ## 6 ter. Données et sécurité
 

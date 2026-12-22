@@ -5,6 +5,9 @@
 (function (root) {
   const LS = (root.LS = root.LS || {});
   const TAU = Math.PI * 2;
+  // Android WebView avant la version 99 : roundRect n'existe pas et tout le dessin s'arrêterait
+  const P2 = root.CanvasRenderingContext2D && root.CanvasRenderingContext2D.prototype;
+  if (P2 && !P2.roundRect) P2.roundRect = function (x, y, w, h, r) { const q = Math.max(0, Math.min(+(Array.isArray(r) ? r[0] : r) || 0, Math.abs(w) / 2, Math.abs(h) / 2)); this.moveTo(x + q, y); this.arcTo(x + w, y, x + w, y + h, q); this.arcTo(x + w, y + h, x, y + h, q); this.arcTo(x, y + h, x, y, q); this.arcTo(x, y, x + w, y, q); this.closePath(); };
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const lerp = (a, b, t) => a + (b - a) * t;
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };

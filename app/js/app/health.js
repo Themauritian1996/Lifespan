@@ -31,27 +31,34 @@
   function summarize(recs, key) {
     const b = dayBounds(key), out = { steps: null, sleep: null, active: null };
     const overlap = (s, e) => Math.max(0, Math.min(e, b.end) - Math.max(s, b.start));
+    // Téléphone et montre écrivent souvent les mêmes pas et la même nuit : un total par application source, on garde le plus grand
+    const src = (r) => { const o = r && r.metadata && r.metadata.dataOrigin; return String((o && o.packageName) || o || ''); };
+    const sum = () => { const m = new Map(); return { add: (r, n) => m.set(src(r), (m.get(src(r)) || 0) + n), top: () => (m.size ? Math.max(...m.values()) : null) }; };
+    const steps = sum(), sleep = sum(), spans = [];
     (recs.Steps || []).forEach((r) => {
       const s = ms(r.startTime), e = ms(r.endTime), n = Number(r.count);
       if (!isFinite(s) || !isFinite(n) || n < 0) return;
       const len = isFinite(e) && e > s ? e - s : 0;
       const share = len ? overlap(s, e) / len : (s >= b.start && s < b.end ? 1 : 0);
-      if (share > 0) out.steps = (out.steps || 0) + n * share;
+      if (share > 0) steps.add(r, n * share);
     });
+    out.steps = steps.top();
     // Sommeil : nuits qui se terminent ce jour-là, phases « éveillé » (1) et « hors du lit » (3) retirées
     (recs.SleepSession || []).forEach((r) => {
       const s = ms(r.startTime), e = ms(r.endTime);
       if (!isFinite(s) || !isFinite(e) || e <= s || e < b.start || e >= b.end) return;
       let awake = 0;
       (r.stages || []).forEach((st) => { if (st && (st.stage === 1 || st.stage === 3)) { const a = ms(st.startTime), z = ms(st.endTime); if (z > a) awake += Math.min(z, e) - Math.max(a, s); } });
-      out.sleep = (out.sleep || 0) + Math.max(0, e - s - Math.max(0, awake)) / 3600e3;
+      sleep.add(r, Math.max(0, e - s - Math.max(0, awake)) / 3600e3);
     });
+    out.sleep = sleep.top();
     (recs.ExerciseSession || []).forEach((r) => {
       const s = ms(r.startTime), e = ms(r.endTime);
       if (!isFinite(s) || !isFinite(e) || e <= s) return;
-      const m = overlap(s, e) / 60e3;
-      if (m > 0) out.active = (out.active || 0) + m;
+      if (overlap(s, e) > 0) spans.push([Math.max(s, b.start), Math.min(e, b.end)]);
     });
+    // Séances qui se chevauchent (même effort noté deux fois) : chaque minute compte une fois
+    let end = 0; spans.sort((x, y) => x[0] - y[0]).forEach(([s, e]) => { const m = (e - Math.max(s, end)) / 60e3; if (m > 0) { out.active = (out.active || 0) + m; end = e; } });
     if (out.steps != null) out.steps = Math.round(out.steps);
     if (out.sleep != null) out.sleep = Math.min(16, Math.round(out.sleep * 10) / 10);
     if (out.active != null) out.active = Math.min(1440, Math.round(out.active));
@@ -301,7 +308,7 @@
     try {
       const pend = await ln.getPending();
       const mine = ((pend && pend.notifications) || []).filter((n) => Number(n.id) >= 9000 && Number(n.id) <= 9009);
-      if (!sr || !sr.on || prof.example) { if (mine.length) await ln.cancel({ notifications: mine.map((n) => ({ id: n.id })) }); return false; }
+      if (!sr || !sr.on || prof.example || (LS.Adventure && LS.Adventure.isResting && LS.Adventure.isResting(prof))) { if (mine.length) await ln.cancel({ notifications: mine.map((n) => ({ id: n.id })) }); return false; }
       if (mine.some((n) => Number(n.id) === REMINDER_ID && n.schedule && n.schedule.on && n.schedule.on.hour === sr.hour)) return true;
       let perm = await ln.checkPermissions();
       if (perm.display !== 'granted') perm = await ln.requestPermissions();
@@ -367,6 +374,7 @@
 
   /* Branchements */
   APP.on('habit-done', (d) => { const p = (d && d.prof) || APP.active(); if (!p || p.example) return; if (!d || !d.auto) { recordHour(p); save(); } widgetPush(p); });
+  APP.on('adv', (d) => { const p = d && d.prof; if (p && ((p.game || {}).smartRem || {}).on) remSchedule(p); }); // mode Repos activé ou terminé
   ['xp', 'checkin', 'missions', 'rewards', 'quest-done', 'adv'].forEach((ev) => APP.on(ev, (d) => widgetPush(d && d.prof)));
   // À l'ouverture et au retour au premier plan : relecture Health Connect, puis validation des cibles atteintes
   const refresh = (p) => hcSync(p).catch(() => []).then((days) => { const done = autoCheck(p); widgetPush(p); if (((days && days.length) || done.length) && APP.render) APP.render(); });

@@ -6,13 +6,16 @@
   if (!APP.on) return;
   let open = null, lastAt = 0;
   const T = (s) => (LS.i18n && LS.i18n.t ? LS.i18n.t(s) : s);
-  function close() { if (!open) return; const o = open; open = null; clearTimeout(o.tm); o.el.classList.remove('on'); document.removeEventListener('keydown', o.key); setTimeout(() => { o.film.destroy(); o.el.remove(); }, 260); if (o.back && o.back.isConnected) o.back.focus({ preventScroll: true }); }
+  function close() { if (!open) return; const o = open; open = null; clearTimeout(o.tm); o.el.classList.remove('on'); document.removeEventListener('keydown', o.key, true); setTimeout(() => { o.film.destroy(); o.el.remove(); }, 260); const k = o.k, b = o.back && o.back.isConnected ? o.back : k ? Array.from(document.querySelectorAll('[data-k]')).find((x) => x.dataset.k === k) : null; if (b && o.el.contains(document.activeElement)) b.focus({ preventScroll: true }); }
   function show(plate, text) {
     if (open || !plate || APP.reducedMotion() || (LS.Prefs && LS.Prefs.get().film === 'off')) return false;
-    const el = document.createElement('div'); el.className = 'fm'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', text);
+    const el = document.createElement('div'); el.className = 'fm'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', text);
     el.innerHTML = '<div class="fm-card"><div class="fm-view"></div><p class="fm-text"></p><button type="button" class="btn sm fm-skip"></button></div>'; el.querySelector('.fm-text').textContent = text; const b = el.querySelector('.fm-skip'); b.textContent = T('Continuer');
     const film = LS.Film.mount(el.querySelector('.fm-view'), plate, { onFail: close, onEnd: () => {} }); if (!film) return false;
-    document.body.appendChild(el); const key = (e) => { if (e.key === 'Escape') close(); }; open = { el, film, key, back: document.activeElement, tm: setTimeout(close, 6200) }; document.addEventListener('keydown', key); el.addEventListener('click', (e) => { if (e.target === el || e.target === b) close(); }); requestAnimationFrame(() => el.classList.add('on')); b.focus({ preventScroll: true }); return true;
+    document.body.appendChild(el); const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); b.focus({ preventScroll: true }); } }; open = { el, film, key, back: document.activeElement, tm: setTimeout(close, 6200) }; document.addEventListener('keydown', key, true); // capture : passe avant une feuille ouverte dessous
+    el.addEventListener('click', (e) => { if (e.target === el || e.target === b) close(); }); requestAnimationFrame(() => el.classList.add('on')); b.focus({ preventScroll: true });
+    // La liste des objectifs se redessine juste après et reprend le focus : sans ce rappel, « Entrée » décocherait l'objectif au lieu de continuer.
+    setTimeout(() => { if (!open || open.el !== el) return; const a = document.activeElement; if (a && a !== document.body && a !== b) { open.back = a; open.k = a.dataset ? a.dataset.k : null; } b.focus({ preventScroll: true }); }, 0); return true;
   }
   const TEXT = { vigueur: 'Tes jambes te remercient.', force: 'Un peu plus de force, pierre après pierre.', vitalite: 'De quoi tenir la route.', esprit: 'Le repos éclaircit les idées.', calme: 'Une respiration, et le monde ralentit.', lien: 'On avance mieux à plusieurs.', sommet: 'Tout est fait pour aujourd’hui. Regarde la vue.' };
   // Au plus un plan toutes les 20 s, pour ne pas ralentir quelqu'un qui coche toute sa liste.

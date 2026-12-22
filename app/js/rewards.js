@@ -369,7 +369,7 @@
     if (rawFreezes <= 0) return { applied: [], freezes: 0 };
     const w = ensureWallet(prof);
     const today = noon(now || new Date());
-    const missing = [];
+    const missing = [], rested = restedOf(prof);
     let foundPrior = false;
     // On remonte depuis hier jusqu'à trouver un jour actif (série à sauver)
     // On s'arrête dès que le nombre de jours manqués non gelés dépasse les gels disponibles
@@ -377,7 +377,7 @@
     for (let i = 0; i < 400; i++) {
       const k = dk(d);
       if (isDayActive(prof, k)) { foundPrior = true; break; }
-      if (own(w.frozenDays, k) && w.frozenDays[k]) {
+      if ((own(w.frozenDays, k) && w.frozenDays[k]) || rested(k)) {
         d.setDate(d.getDate() - 1);
         continue;
       }
@@ -398,11 +398,17 @@
     if (applied.length) pruneFrozen(w);
     return { applied, freezes: w.freezes };
   }
+  // Mode Repos de l'Aventure (prof.game.adv.rest) : la série attend, sans dépenser de gel
+  function restedOf(prof) {
+    const r = isPlain(prof.game) && isPlain(prof.game.adv) && isPlain(prof.game.adv.rest) ? prof.game.adv.rest : null;
+    return (k) => !!r && typeof r.from === 'string' && typeof r.until === 'string' && k >= r.from && k <= r.until;
+  }
   function streak(prof, now) {
     if (!isPlain(prof)) return 0;
     const today = noon(now || new Date());
     const tk = dk(today);
     const frozen = isPlain(prof.game) && isPlain(prof.game.wallet) && isPlain(prof.game.wallet.frozenDays) ? prof.game.wallet.frozenDays : {};
+    const rested = restedOf(prof);
     let n = 0;
     const d = noon(today);
     if (isDayActive(prof, tk)) n++;
@@ -410,7 +416,7 @@
     for (let i = 0; i < 800; i++) {
       const k = dk(d);
       if (isDayActive(prof, k)) { n++; d.setDate(d.getDate() - 1); }
-      else if (own(frozen, k) && frozen[k] && k < tk) { d.setDate(d.getDate() - 1); }
+      else if (((own(frozen, k) && frozen[k]) || rested(k)) && k < tk) { d.setDate(d.getDate() - 1); }
       else break;
     }
     return n;

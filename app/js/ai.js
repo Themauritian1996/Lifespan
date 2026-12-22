@@ -256,7 +256,7 @@
         else if (!prev && ctx.values) {
           const v = spec.cur && isNum(ctx.values[spec.cur]) ? ctx.values[spec.cur] : null;
           if (g.var === 'sleep') cap = v === null ? spec.hi : Math.max(spec.lo, v + 0.5);
-          else cap = v === null ? spec.start : Math.max(spec.start, (v * G_UP) / (spec.weekly ? days.length : 1));
+          else { const per = v / (spec.weekly ? days.length : 1); cap = !v ? spec.start : Math.max(per * G_UP, per + spec.step); } // départ à partir du niveau réel, jamais d'un saut
         }
         if (timed) cap = Math.min(cap, left);
         const amount = fit(spec, g.amount, cap);

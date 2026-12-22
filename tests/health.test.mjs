@@ -169,3 +169,14 @@ test('widget : prochain objectif, actions et pourcentage en plus des champs d\'o
   const java = readFileSync('android-extra/java/app/lifespan/simulator/LifespanWidgetProvider.java', 'utf8');
   for (const m of java.matchAll(/R\.id\.(\w+)/g)) assert.ok(xml.includes('@+id/' + m[1]), m[1]);
 });
+
+test('Health Connect : deux applications sources ne doublent ni les pas, ni la nuit, ni les séances', () => {
+  const day = '2026-06-10', from = (o, r) => Object.assign({ metadata: { dataOrigin: o } }, r);
+  const night = { startTime: at('2026-06-09', 23), endTime: at(day, 7) };
+  const r = H.summarize({
+    Steps: [from('tel', { startTime: at(day, 8), endTime: at(day, 9), count: 3500 }), from('montre', { startTime: at(day, 8), endTime: at(day, 9), count: 3000 }), from('montre', { startTime: at(day, 10), endTime: at(day, 11), count: 1000 })],
+    SleepSession: [from('tel', night), from('montre', night)],
+    ExerciseSession: [from('tel', { startTime: at(day, 12), endTime: at(day, 12, 30) }), from('montre', { startTime: at(day, 12, 10), endTime: at(day, 12, 40) }), from('montre', { startTime: at(day, 18), endTime: at(day, 18, 20) })]
+  }, day);
+  assert.deepEqual({ ...r }, { steps: 4000, sleep: 8, active: 60 });
+});

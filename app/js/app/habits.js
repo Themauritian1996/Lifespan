@@ -198,14 +198,14 @@
   }
   // Objectifs à valider d'office : cible atteinte, pas encore faits, ni déjà validés ni annulés aujourd'hui
   const autoDue = (items, ci, blocked) => (items || []).filter((i) => {
-    if (!i || i.done || (blocked || []).includes(i.key)) return false;
+    if (!i || i.done || (Array.isArray(blocked) && blocked.includes(i.key))) return false;
     const p = progressOf(i, ci);
     return !!(p && p.metric && p.cur != null && p.cur >= p.target);
   });
   // Mémoire du jour : un objectif validé d'office ou annulé à la main n'est plus jamais recoché automatiquement ce jour-là
   function blockAuto(g, day, key) {
     if (!g.autoSeen || typeof g.autoSeen !== 'object') g.autoSeen = {};
-    const l = g.autoSeen[day] || (g.autoSeen[day] = []);
+    const l = Array.isArray(g.autoSeen[day]) ? g.autoSeen[day] : (g.autoSeen[day] = []);
     if (!l.includes(key)) l.push(key);
     Object.keys(g.autoSeen).sort().slice(0, -3).forEach((k) => delete g.autoSeen[k]);
   }
@@ -221,7 +221,8 @@
   const fmtMult = (m) => String(m).replace('.', LS.i18n && LS.i18n.lang === 'en' ? '.' : ',');
   const G = (prof) => {
     const g = prof.game || (prof.game = {});
-    if (!g.days) g.days = {}; if (!g.perfect) g.perfect = {}; if (!g.bonus) g.bonus = {}; if (!g.weeks) g.weeks = {};
+    if (!plain(g.days)) g.days = {}; const td = APP.todayKey(); if (g.days[td] != null && !Array.isArray(g.days[td])) delete g.days[td]; // journée abîmée : recochable
+    if (!g.perfect) g.perfect = {}; if (!g.bonus) g.bonus = {}; if (!g.weeks) g.weeks = {};
     return g;
   };
   const LEVER_XP = 15;

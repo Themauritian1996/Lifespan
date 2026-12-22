@@ -224,7 +224,12 @@
     });
     return out;
   }
+  // Mode Repos de l'Aventure : aucun rappel ne part (ils reviennent à la première ouverture après le repos)
+  const resting = () => { try { return !!(LS.Adventure && LS.Adventure.isResting(active())); } catch (e) { return false; } };
+  let wasResting = null;
+  if (APP.on) APP.on('adv', () => { const r = resting(); if (wasResting !== null && r !== wasResting) syncReminders(false); wasResting = r; });
   async function syncReminders(ask) {
+    wasResting = resting();
     const ln = nativeLN();
     if (!ln) return;
     try {
@@ -233,7 +238,7 @@
       const pend = await ln.getPending();
       if (pend.notifications && pend.notifications.length) { const mine = pend.notifications.filter((n) => !(n.id >= 9000 && n.id < 9100)); if (mine.length) await ln.cancel({ notifications: mine.map((n) => ({ id: n.id })) }); } // 9000–9099 : rappels intelligents (health.js)
       if (perm.display !== 'granted') return;
-      const items = reminderItems();
+      const items = resting() ? [] : reminderItems();
       if (items.length) await ln.schedule({ notifications: items.map((it) => {
         const [h, m] = it.time.split(':').map(Number);
         const on = { hour: h, minute: m };
@@ -244,7 +249,7 @@
   }
   // Web : vérification périodique tant que l'app est ouverte (ou installée et active)
   function checkWebReminders() {
-    if (isNative() || !store.data || !active()) return;
+    if (isNative() || !store.data || !active() || resting()) return;
     const now = new Date(), hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'), tk = todayKey(now);
     const fired = store.data.settings.fired || (store.data.settings.fired = {});
     const prof = active();

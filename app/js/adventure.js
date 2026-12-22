@@ -192,6 +192,10 @@
   const mapOf = (a, meta) => a.maps[meta] || (a.maps[meta] = freshMap());
   const actionsOf = (prof, a) => clamp(Math.floor((xpOf(prof) - a.startXp) / XP_PER) - a.spent, 0, MAX_ACT);
   const resting = (a, day) => !!(a.rest && day >= a.rest.from && day <= a.rest.until);
+  // Lecture seule (rappels) : la personne est-elle en mode Repos ce jour-là ?
+  const isResting = (prof, now) => { const r = plain(prof) && plain(prof.game) && plain(prof.game.adv) ? prof.game.adv.rest : null, d = dk(now); return plain(r) && isDay(r.from) && isDay(r.until) && d >= r.from && d <= r.until; };
+  // XP remise à zéro dans les réglages : le compteur d'actions repart de là, l'histoire et le sac sont gardés
+  function rebase(prof, now) { const a = clean(prof, now); a.startXp = xpOf(prof) - FREE * XP_PER; a.spent = 0; return a; }
   const log = (a, e) => { a.log.push(e); if (a.log.length > MAX_LOG) a.log = a.log.slice(-MAX_LOG); };
 
   /* ---------- Jet de dé ---------- */
@@ -310,6 +314,8 @@
   // until : dernier jour de repos (AAAA-MM-JJ, 60 jours au plus) ; null = reprendre maintenant (les jours déjà passés restent protégés)
   function setRest(prof, until, now) {
     const a = clean(prof, now), today = dk(now), on = resting(a, today);
+    // Repos précédent terminé : ses jours restent protégés dans la série (mêmes jours que les gels)
+    if (a.rest && !on && LS.Rewards && LS.Rewards.ensureWallet) { const w = LS.Rewards.ensureWallet(prof); if (w && plain(w.frozenDays)) for (let d = a.rest.from, i = 0; d <= a.rest.until && d < today && i < 60; d = shift(d, 1), i++) if (!active(prof, d)) w.frozenDays[d] = true; }
     if (!until) { if (on) a.rest = a.rest.from < today ? { from: a.rest.from, until: shift(today, -1) } : null; return true; }
     if (!isDay(until) || until < today) return false; const cap = shift(today, 60); a.rest = { from: on ? a.rest.from : today, until: until > cap ? cap : until }; return true;
   }
@@ -320,5 +326,5 @@
     return { adv: a, created: !!a.base, meta, map: mapOf(a, meta), at: m.at, region: p ? p.r : REGIONS - 1, step: p ? p.n : STEPS, node: nodeOf(meta, m.at), ended: m.at === 'end', doneCount: Object.keys(m.done).length, actions: act, xpToNext: act >= MAX_ACT ? 0 : (a.spent + act + 1) * XP_PER - (xpOf(prof) - a.startXp),
       hearts: a.hearts, heartsMax: heartsMax(prof, now, st), camped: !a.hearts, down: a.down, stats: st, fx: a.fx.map((f) => Object.assign({}, FX[f.id], { id: f.id, n: f.n })), worn: a.worn, bag: a.bag, chestReady: Object.keys(a.chest).filter((k) => !a.opened[k]).sort()[0] || null, fate, mode: a.mode, resting: resting(a, today), rest: a.rest, fast: a.fast, log: a.log };
   }
-  LS.Adventure = { STATS, ITEMS, ITEM: BY, MODES, FX, RARITY, GUARD, METAS, ORDER, XP_PER, MAX_ACT, PITY, POINTS, clean, state, stats, startStats, create, lookOf, nextLook, heartsMax, statOfKey, bonusOf, dcOf, chance, chanceFor, check, choose, reroll, move, camp, restart, loot, goalDone, openChest, fateDue, rollFate, useItem, equip, setMode, setRest, nodeOf, metaOf, dk, shift };
+  LS.Adventure = { STATS, ITEMS, ITEM: BY, MODES, FX, RARITY, GUARD, METAS, ORDER, XP_PER, MAX_ACT, PITY, POINTS, clean, state, stats, startStats, create, lookOf, nextLook, heartsMax, statOfKey, bonusOf, dcOf, chance, chanceFor, check, choose, reroll, move, camp, restart, loot, goalDone, openChest, fateDue, rollFate, useItem, equip, setMode, setRest, isResting, rebase, nodeOf, metaOf, dk, shift };
 })(typeof window !== 'undefined' ? window : globalThis);

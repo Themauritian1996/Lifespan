@@ -104,6 +104,8 @@
   });
   (LS.I18N_EN_PATTERNS = LS.I18N_EN_PATTERNS || []).push(
     [/^Phase (\d+) sur (\d+)$/, 'Phase $1 of $2'], [/^semaine (\d+) sur (\d+)$/, 'week $1 of $2'],
-    [/^Passer à la phase (\d+) \?$/, 'Move to phase $1?'], [/^(\d+) sem\.$/, '$1 wk']
+    [/^Passer à la phase (\d+) \?$/, 'Move to phase $1?'], [/^(\d+) sem\.$/, '$1 wk'],
+    // Libellé d'un objectif : « titre · quantité unité »
+    [/ · (\d[\d\s.,]*) pas$/, ' · $1 steps'], [/ · (\d[\d\s.,]*) verres$/, ' · $1 glasses'], [/ · (\d[\d\s.,]*) portions$/, ' · $1 servings'], [/ · (\d[\d\s.,]*) pauses$/, ' · $1 breaks'], [/ · (\d[\d\s.,]*) repas$/, ' · $1 meals'], [/ · (\d[\d\s.,]*) fois$/, ' · $1 times']
   );
 })(typeof window !== 'undefined' ? window : globalThis);

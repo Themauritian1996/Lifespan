@@ -28,3 +28,11 @@ test('plans rendus : chaque fichier déclaré existe, reste léger, a une affich
   assert.equal(LS.Film.safe({ src: '../x.mp4' }), false); assert.equal(LS.Film.safe({ src: 'https://a.b/c.mp4' }), false); assert.equal(LS.Film.pick('absent'), null); assert.ok(LS.Film.pick('absent', 'home'));
 });
 test('plus aucune trace de Three.js ni de police externe', () => { const h = read('index.html') + read('sw.js'); assert.doesNotMatch(h, /three\.min|scene3d|fonts\.googleapis/); });
+
+test('plan rendu : la vidéo est libérée quand son écran quitte la page', () => {
+  let io; const doc = { listeners: 0, addEventListener() { this.listeners++; }, removeEventListener() { this.listeners--; }, createElement: () => ({ isConnected: true, src: '', paused: true, setAttribute() {}, removeAttribute() { this.src = ''; }, addEventListener() {}, play() { this.paused = false; }, pause() { this.paused = true; }, load() {}, remove() { this.isConnected = false; } }) };
+  const c = vm.createContext({ console, document: doc, navigator: {}, IntersectionObserver: class { constructor(f) { io = f; } observe() {} disconnect() {} } }); c.window = c;
+  vm.runInContext(read('js/film.js'), c); const api = c.LS.Film.mount({ insertBefore() {} }, { src: 'assets/film/a.mp4', poster: 'assets/film/a.webp' }, {});
+  io([{ isIntersecting: true }]); assert.equal(api.node.paused, false); assert.equal(doc.listeners, 1);
+  api.node.isConnected = false; io([{ isIntersecting: false }]); assert.equal(api.node.src, ''); assert.equal(doc.listeners, 0);
+});

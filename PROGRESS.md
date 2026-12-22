@@ -48,3 +48,13 @@
 | 2026-12-15 | A1 Animations d'interface gamifiées | antigravity | gemini-4-carbon-high | — | ✅ vérifié | Themauritian1996/anim-ui |
 | 2026-12-15 | QA Revue croisée mobile + corrections | claude (opus) → antigravity | opus / gemini-4-neon-medium | — | ✅ 1 bloquant + 5 mineurs corrigés | Themauritian1996/fix-mobile |
 | 2026-12-15 | QA Revue croisée 3D + corrections | antigravity → claude | gemini-4-neon-high / opus | — | ✅ 2 bloquants + 3 importants corrigés | Themauritian1996/niveau-3d |
+| 2026-12-22 | Contrats, polices embarquées, retrait de Three.js | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Moteur de peinture, scène d'accueil, Voyage, personnage évolutif, 12 esprits | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Habillage, graphiques, cadres thématiques par univers | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Carnet des esprits et Défi du vent | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Aventure : moteur, carte, d20, trésors, création et fiche du personnage | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Histoires : 5 univers, 150 étapes, FR et EN | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Objectifs précis, Health Connect, widget, notifications | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Objectifs par IA sur une durée choisie | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Plans animés rendus (Canva H3 Max), 11 clés, repli dessiné | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Revue indépendante : 3 élevés, 3 moyens, 1 faible corrigés ; départ IA réaliste, série protégée en Repos | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |

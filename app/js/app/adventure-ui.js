@@ -5,7 +5,7 @@
   const LS = window.LS, APP = LS.app = LS.app || {}, A = LS.Adventure;
   if (!A || !APP.slot) return;
   const esc = APP.esc, TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
-  const Dw = () => LS.Anime, still = () => APP.reducedMotion(), sgn = (n) => (n < 0 ? '−' : '+') + Math.abs(n);
+  const tr = (s) => (LS.i18n && LS.i18n.t ? LS.i18n.t(s) : s), Dw = () => LS.Anime, still = () => APP.reducedMotion(), sgn = (n) => (n < 0 ? '−' : '+') + Math.abs(n);
   const dark = () => { const t = document.documentElement.getAttribute('data-theme'); return t ? t === 'dark' : !(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches); };
   const hashOf = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
@@ -263,7 +263,7 @@
   // host : <div class="adv-stage"><canvas></div> ; renvoie { roll(list, instant, cb) , open() }
   function mountStage(host, prof, o) {
     const cv = host.querySelector('canvas'), meta = A.metaOf(prof), X = Object.assign({}, o); let film = null, dice = null, seal = null, skipFilm = null;
-    const plate = !X.drawn && LS.Film ? LS.Film.pick('adv/' + meta + '/' + (X.r || 0), 'adv/' + X.type, 'act/' + X.type, 'home') : null;
+    const plate = !X.drawn && LS.Film ? LS.Film.pick('adv/' + meta + '/' + (X.r || 0), 'adv/' + X.type, 'act/' + X.type, meta === 'classic' ? 'home' : '') : null;
     const lay = (pl, o2) => { try { return LS.Film.mount(host, pl, Object.assign({ still: still(), onFail: () => { film = null; if (S) S.redraw(); } }, o2)); } catch (e) { return null; } }; if (plate) film = lay(plate, X.poster ? { still: true } : null);
     const S = stage(cv, (g, W, H, t, dt, Q) => { if (!film) paintScene(g, W, H, t, Q.dpr, prof, X); if (dice) dice.draw(g, W, H, dt); if (seal) paintSeal(g, W, H, (seal.t += dt || 1), seal); });
     host.addEventListener('click', () => { if (dice) dice.skip(); else if (skipFilm) skipFilm(); });
@@ -345,7 +345,7 @@
       const extra = r.passed === 'mixed' ? '<p class="adv-p">Tu passes quand même, un peu de boue sur les bottes.</p>' : r.regionDone ? `<p class="adv-p"><b>Région franchie !</b> <span>${esc(r.ended ? '' : u.regions[Math.min(4, s2.region)].name)}</span></p>` : !r.hearts ? '<p class="adv-p">Plus de cœurs : retour au camp pour souffler.</p>' : '';
       const w = r.canReroll ? A.ITEM[r.canReroll] : null, more = s2.actions > 0 && !s2.camped;
       zone.innerHTML = `<div class="adv-result" data-r="${r.result}"><h3 tabindex="-1">${r.result === 'story' && r.items.length ? 'Trésor trouvé !' : RES[r.result]}</h3>${f}<p class="adv-text">${esc(r.text)}</p>${extra}${gains ? `<div class="adv-chips">${gains}</div>` : ''}${r.items.map(itemCard).join('')}<div class="adv-acts">${w ? `<button type="button" class="gf-btn" data-re>${itemCv(w.id, 'sm')}<span>Relancer le dé</span></button>` : ''}${more || r.ended ? `<button type="button" class="gf-btn ${w ? 'alt' : ''}" data-more>${r.passed ? 'Continuer' : 'Réessayer'}</button>` : ''}<button type="button" class="gf-btn alt" data-close>Voir la carte</button></div></div>`;
-      paintItems(zone); live.textContent = RES[r.result] + ' ' + r.text; const h = zone.querySelector('h3'); if (h) { h.focus({ preventScroll: true }); zone.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' }); }
+      paintItems(zone); live.textContent = tr(RES[r.result]) + ' ' + tr(r.text); const h = zone.querySelector('h3'); if (h) { h.focus({ preventScroll: true }); zone.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' }); }
       on(zone, '[data-re]', () => { const q = A.reroll(prof); if (!q.ok) return; save(prof); show(q); }); on(zone, '[data-more]', () => openStep(prof)); if (good && LS.FX && LS.FX.burst && r.regionDone) { const b = back.querySelector('.adv-stage').getBoundingClientRect(); LS.FX.burst(b.left + b.width / 2, b.top + b.height / 2, { particles: 'petals', intensity: 2 }); }
     }
   }
@@ -358,7 +358,7 @@
     const { back, sc } = notice(prof, 'Te revoilà !', `<div data-zone><p class="adv-text">${gift ? 'Quelqu\'un a laissé un paquet pour toi au bord du sentier.' : 'La route a un peu changé en ton absence. Un dé va dire comment.'}</p>${gift ? '' : `<p class="adv-p">${f.dice === 2 ? 'Mode Héroïque : deux dés, le plus bas compte.' : 'Quoi qu\'il arrive, tu ne perds ni XP, ni objets, ni étape franchie.'}</p>`}<div class="adv-acts"><button type="button" class="gf-btn" data-roll>${gift ? 'Ouvrir le cadeau' : 'Lancer le dé du destin'}</button></div></div><div class="sr-only" aria-live="assertive" data-live></div>`, '', { type: gift ? 'tresor' : 'de', r: s.region, pose: 'idle', poster: true });
     on(back, '[data-roll]', () => {
       const r = A.rollFate(prof); if (!r.ok) { APP.closeSheet(); return; } save(prof); const zone = back.querySelector('[data-zone]'), live = back.querySelector('[data-live]');
-      const end = () => { if (!back.isConnected) return; const T = r.kind === 'gift' ? ['Un cadeau de bienvenue', ''] : FATE[r.fx || 'none']; zone.innerHTML = `<div class="adv-result" data-r="${r.fx && A.FX[r.fx].bad ? 'fail' : 'win'}"><h3 tabindex="-1">${T[0]}</h3>${r.dice && r.dice.length > 1 ? `<p class="adv-p">Tes deux dés : ${r.dice.join(' et ')}</p>` : ''}${T[1] ? `<p class="adv-text">${T[1]}</p>` : ''}${r.item ? itemCard(r.item) : ''}<div class="adv-acts"><button type="button" class="gf-btn" data-more>Reprendre la route</button></div></div>`; paintItems(zone); live.textContent = T.join('. '); zone.querySelector('h3').focus({ preventScroll: true }); on(zone, '[data-more]', () => openStep(prof)); };
+      const end = () => { if (!back.isConnected) return; const T = r.kind === 'gift' ? ['Un cadeau de bienvenue', ''] : FATE[r.fx || 'none']; zone.innerHTML = `<div class="adv-result" data-r="${r.fx && A.FX[r.fx].bad ? 'fail' : 'win'}"><h3 tabindex="-1">${T[0]}</h3>${r.dice && r.dice.length > 1 ? `<p class="adv-p">Tes deux dés : ${r.dice.join(' et ')}</p>` : ''}${T[1] ? `<p class="adv-text">${T[1]}</p>` : ''}${r.item ? itemCard(r.item) : ''}<div class="adv-acts"><button type="button" class="gf-btn" data-more>Reprendre la route</button></div></div>`; paintItems(zone); live.textContent = T.map(tr).join('. '); zone.querySelector('h3').focus({ preventScroll: true }); on(zone, '[data-more]', () => openStep(prof)); };
       if (r.kind === 'gift') { sc.set('open', true); end(); return; } zone.innerHTML = '<p class="adv-p adv-wait">Le dé roule… touche l\'image pour passer.</p>'; sc.fate(r, s.fast, end);
     });
   }

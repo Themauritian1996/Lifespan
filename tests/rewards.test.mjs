@@ -521,3 +521,11 @@ test('intégration gamify.js + habits.js : APP.rewards, APP.streak avec gel, év
   assert.ok(EN['Boss vaincu'], 'traduction EN manquante pour badge Boss vaincu');
   assert.ok(EN['Ne jamais manquer 2 fois'], 'traduction EN manquante pour rattrapage');
 });
+
+test('mode Repos : la série attend, sans dépenser de gel ni compter les jours de repos', () => {
+  const Rewards = loadRewardsOnly();
+  const act = { steps: 5000 }, prof = { checkins: { '2026-12-10': act, '2026-12-11': act, '2026-12-16': act }, game: { adv: { rest: { from: '2026-12-12', until: '2026-12-15' } } } }, now = new Date(2026, 11, 16, 12);
+  assert.equal(Rewards.streak(prof, now), 3);
+  prof.game.wallet = { v: 1, freezes: 2, frozenDays: {} }; assert.equal(Rewards.applyAutoFreezes(prof, now).applied.length, 0);
+  delete prof.game.adv.rest; assert.equal(Rewards.streak(prof, now), 1);
+});
