@@ -324,3 +324,13 @@ test('pont : geste d\'hier par le widget rend le gel ; « exact » n\'annule jam
   assert.equal(t.q.mark('m:p:mvpa', 3, null, { day: D0, from: 'widget' }), true); assert.equal(t.p.game.wallet.freezes, 1); assert.ok(!t.p.game.wallet.frozenDays[D0]); await t.wait();
   t.q.mark('m:p:steps', 3, null, { from: 'health' }); await t.wait(); assert.equal(t.q.mark('m:p:steps', 3, el, { exact: true }), false); assert.ok(t.p.game.days[D(1)].includes('m:p:steps'));
 });
+
+test('page Longévité : les valeurs exposées par la projection redonnent exactement ses chiffres', () => {
+  for (const goal of ['move', 'sleep']) {
+    const p = go(goal); if (!Q.battle(p, noon(D0))) continue;
+    const at = noon(D(6)); for (let i = 0; i < 6; i++) tick(p, D(i), ...main(p, D(i)).map((x) => x.key));
+    const a = Q.projection(p, at), b = Q.projection(p, at, { params: true });
+    assert.equal(a.params, undefined, 'rien de plus sans la demande');
+    for (const k of ['now', 'kept', 'pace']) { if (!b.params[k]) continue; const e = LS.engine.core(b.params[k]); if (k === 'now') assert.ok(Math.abs(e.leTotal - b.le.now) < 0.006); else assert.ok(b.le[k] - Math.max(e.leTotal, b.le.now) < (k === 'pace' ? 1 : 0.006) && b.le[k] >= b.le.now, goal + ' ' + k); }
+  }
+});

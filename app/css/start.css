@@ -10,7 +10,7 @@
 .qs-more .btn, #w-lang button { min-height: 44px; }
 .qs-empty { max-width: 380px; margin: 0 auto; }
 /* La barre d'onglets à trois places */
-.tabbar { grid-template-columns: repeat(3, 1fr); }
+.tabbar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 .pg { display: flex; flex-direction: column; gap: 12px; }
 .pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; padding-bottom: 16px; }

@@ -92,13 +92,36 @@
     if (kind === 'edit') return sheetEdit(ds && ds.new ? null : active());
   }
   const SET_TABS = [['profiles', 'Profils'], ['account', 'Compte'], ['prefs', 'Préférences'], ['univ', 'Univers'], ['rem', 'Rappels'], ['ia', 'IA'], ['sante', 'Santé'], ['data', 'Données']];
-  let setTab = 'profiles';
+  const SET_ICON = {
+    user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/></svg>',
+    star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.9 6.4 20l1.3-6.2L3 9.5l6.3-.7z"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z"/></svg>',
+    spark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3"/></svg>',
+    note: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
+    save: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 10l4 4 4-4M4 17v3h16v-3"/></svg>'
+  };
+  let setTab = 'menu';
   function sheetProfiles(ds) {
     if (ds && ds.tab) setTab = ds.tab === 'sec' ? 'data' : ds.tab;
     const d = store.data, s = d.settings, R = s.reminders, P = LS.Prefs.get(), Cl = LS.Cloud, sess = Cl.session();
-    const tabs = `<div class="seg set-tabs" role="group" aria-label="Rubriques des réglages">${SET_TABS.map(([k, l]) => `<button type="button" data-settab="${k}" aria-pressed="${setTab === k}">${l}</button>`).join('')}</div>`;
+    if (ds && !ds.tab) setTab = 'menu';
+    // Menu : une ligne par rubrique, avec sa valeur actuelle ; chaque rubrique s'ouvre seule, avec un retour.
+    const act = active(), nP = Object.keys(d.profiles).length, rem = R.checkin.on;
+    const NOW = { profiles: (act ? esc(act.name) : 'Aucun profil') + (nP > 1 ? ' · ' + nP : ''), account: store.mode === 'account' && sess ? 'Connecté' : 'Sans compte', prefs: { system: 'Thème du système', dark: 'Thème sombre', light: 'Thème clair' }[P.theme] || '', univ: 'Décor et personnage', rem: rem ? esc(R.checkin.time) : 'Désactivés', musique: LS.Music ? LS.Music.label() : '', ia: 'Facultatif', sante: 'Pas, sommeil, rapport', data: 'Sauvegarde et remise à zéro' };
+    const SUBS = { profiles: ['Profils', 'user'], account: ['Compte', 'lock'], prefs: ['Affichage et unités', 'eye'], rem: ['Rappels', 'bell'], univ: ['Univers', 'star'], musique: ['Musique', 'note'], sante: ['Santé Connect et rapport', 'heart'], ia: ['Intelligence artificielle', 'spark'], data: ['Données', 'save'] };
+    const row = (k) => `<li><button type="button" class="set-item" data-settab="${k}"><span class="set-ic">${SET_ICON[SUBS[k][1]]}</span><span class="grow"><b>${SUBS[k][0]}</b><span class="xs muted"${k === 'profiles' ? ' data-notr' : ''}>${NOW[k]}</span></span>${icon('right')}</button></li>`;
+    const group = (t, ks) => `<h3 class="set-h">${t}</h3><ul class="set-list">${ks.map(row).join('')}</ul>`;
+    const quick = (label, name, cur, opts) => `<div class="set-quick"><span>${label}</span><div class="seg" role="group" aria-label="${label}" data-pref="${name}">${opts.map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${String(cur) === String(k)}">${l}</button>`).join('')}</div></div>`;
+    const tabs = setTab === 'menu' ? '' : `<button type="button" class="btn sm set-back" data-settab="menu">${icon('left')}<span>Réglages</span></button><h3 class="set-title">${SUBS[setTab] ? SUBS[setTab][0] : ''}</h3>`;
     let body = '';
-    if (setTab === 'profiles') {
+    if (setTab === 'menu') {
+      body = `<div class="set-list set-quicks">${quick('<span data-notr>Langue · Language</span>', 'lang', P.lang === 'en' ? 'en' : 'fr', [['fr', 'Français'], ['en', 'English']]).replace(/aria-label="[^"]*"/, 'aria-label="Langue"')}${quick('Animations', 'motion', P.motion, [['auto', 'Activées'], ['reduce', 'Réduites']])}${quick('Sons et vibrations', 'sound', P.sound || 'off', [['off', 'Non'], ['on', 'Oui']])}</div>
+        ${group('Toi', ['profiles', 'account'])}${group('L’application', ['prefs', 'musique', 'rem', 'univ'])}${group('Santé et données', ['sante', 'ia', 'data'])}
+        <p class="xs muted set-about"><span>Lifespan 3.0 · outil d'éducation à la santé, pas un dispositif médical.</span> <a href="https://github.com/Themauritian1996/Lifespan" target="_blank" rel="noopener">Code source</a></p>`;
+    } else if (setTab === 'profiles') {
       const list = Object.values(d.profiles).map((p) => {
         const age = Math.floor(E.ageAt(p.birth, new Date()));
         return `<div class="profile-item ${p.id === d.activeId ? 'active' : ''}"><span class="avatar-dot">${esc((p.name || '?').charAt(0).toUpperCase())}</span><div class="grow"><div>${esc(p.name)} ${p.example ? '<span class="chip">Exemple</span>' : ''}</div><div class="xs muted">${p.sex === 'F' ? 'Femme' : 'Homme'} · ${age} ans · niveau ${levelOf(p.xp)}</div></div>
@@ -136,17 +159,15 @@
         <span class="label">Thème</span>${seg('theme', P.theme, [['system', 'Système'], ['dark', 'Sombre'], ['light', 'Clair']])}
         <span class="label" style="margin-top:8px">Couleur d'accent</span>
         <div class="swatches" role="group" aria-label="Couleur d'accent">${[['signal', '#ff3b30', 'Rouge signal'], ['amber', '#ffb020', 'Ambre'], ['mint', '#3ddc97', 'Menthe'], ['ice', '#6cc5ff', 'Glace'], ['mono', '#f3f3f0', 'Blanc']].map(([k, c, l]) => `<button type="button" data-acc="${k}" aria-pressed="${P.accent === k}" style="background:${c}" aria-label="${l}" title="${l}"></button>`).join('')}</div>
-        <span class="label" style="margin-top:8px">Taille du texte</span>${seg('zoom', P.zoom, [[0.92, 'Compacte'], [1, 'Normale'], [1.1, 'Grande'], [1.22, 'Très grande']])}
-        <span class="label" style="margin-top:8px">Animations</span>${seg('motion', P.motion, [['auto', 'Activées'], ['reduce', 'Réduites']])}
-        <span class="label" style="margin-top:8px">Sons et vibrations</span>${seg('sound', P.sound || 'off', [['off', 'Désactivés'], ['on', 'Activés']])}
+        <span class="label" style="margin-top:8px">Taille du texte</span>${seg('zoom', P.zoom, [[0.92, 'Compacte'], [1, 'Normale'], [1.1, 'Agrandie'], [1.22, 'Très grande']])}
         <span class="label" style="margin-top:8px">Unités</span>
         <div class="row unit-presets" role="group" aria-label="Réglage rapide des unités">${UNIT_PRESETS.map(([k, l]) => `<button class="btn sm" type="button" data-unit-preset="${k}">${esc(l)}</button>`).join('')}</div>
-        <div class="unit-list">${UNIT_ROWS().map(([id, label]) => `<div class="unit-row"><label for="u-${id}">${esc(label)}</label><select id="u-${id}" data-unit-pref="${id}">${APP.unitsOf(id).map((u) => `<option value="${u.key}" ${u.key === APP.unitKey(id) ? 'selected' : ''}>${esc(UNIT_NAMES[u.key] || u.unit)}</option>`).join('')}</select></div>`).join('')}</div>
+        <details class="set-units"><summary>Choisir unité par unité</summary><div class="unit-list">${UNIT_ROWS().map(([id, label]) => `<div class="unit-row"><label for="u-${id}">${esc(label)}</label><select id="u-${id}" data-unit-pref="${id}">${APP.unitsOf(id).map((u) => `<option value="${u.key}" ${u.key === APP.unitKey(id) ? 'selected' : ''}>${esc(UNIT_NAMES[u.key] || u.unit)}</option>`).join('')}</select></div>`).join('')}</div></details>
         <span class="label" style="margin-top:8px">Double unité</span>${seg('dualUnits', P.dualUnits ? 'on' : 'off', [['off', 'Une seule unité'], ['on', 'Afficher aussi l\'autre unité']])}
         <p class="xs muted">Exemple : 70 kg (154 lb). Tu peux aussi changer l'unité d'une variable directement à côté de sa valeur.</p>
-      </div>
-      <hr class="hr" style="margin:18px 0">
-      <div class="stack small muted"><span class="label">À propos</span><span>Lifespan 3.0 · outil d'éducation à la santé, pas un dispositif médical.</span><span>Code source ouvert : <a href="https://github.com/Themauritian1996/Lifespan" target="_blank" rel="noopener">github.com/Themauritian1996/Lifespan</a></span></div>`;
+      </div>`;
+    } else if (setTab === 'musique') {
+      body = LS.Music ? LS.Music.panel() : '';
     } else if (setTab === 'univ') {
       body = '<div data-univ-panel></div>'; // rempli par APP.universePanel (univers.js, T6)
     } else if (setTab === 'sante') {
@@ -173,13 +194,10 @@
         <p class="xs muted">« Réinitialiser » remet à zéro XP, badges, quêtes et check-ins du profil actif, sans toucher à tes valeurs de santé. « Effacer » supprime tous les profils ${store.mode === 'account' ? 'de ton compte' : 'de cet appareil'}.</p>
         <div data-wipe-io></div>`;
     }
-    const langBar = `<div class="row set-lang" style="margin-bottom:10px;gap:10px"><span class="label" data-notr>🌐 Langue · Language</span><div class="seg" role="group" data-pref="lang" aria-label="Langue">${[['fr', 'Français'], ['en', 'English']].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${P.lang === k}">${l}</button>`).join('')}</div></div>`;
-    const back = sheet('Profil et réglages', langBar + tabs + `<div class="set-body" style="margin-top:14px">${body}</div>`);
+    const back = sheet('Réglages', tabs + `<div class="set-body" style="margin-top:14px">${body}</div>`);
     const again = () => { const sc = back.querySelector('.sheet-body') || back.querySelector('.sheet'); const y = sc ? sc.scrollTop : 0; sheetProfiles(); const sh = $('#sheet .sheet-body') || $('#sheet .sheet'); if (sh) sh.scrollTop = y; };
     const up = back.querySelector('[data-univ-panel]');
     if (up && APP.universePanel) APP.universePanel(up, again);
-    const at = back.querySelector('[data-settab][aria-pressed="true"]');
-    if (at && at.scrollIntoView) { try { at.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (e) { /* ancien navigateur */ } }
     const hp = back.querySelector('[data-health-panel]');
     if (hp) { try { if (APP.healthPanel) APP.healthPanel(hp, active()); else hp.innerHTML = '<p class="muted small">Module santé indisponible.</p>'; } catch (e) { console.error('health', e); } }
     const rp = back.querySelector('[data-report-panel]');
@@ -207,7 +225,7 @@
     });
     back.addEventListener('click', async (e) => {
       const t = e.target;
-      const tb = t.closest('[data-settab]'); if (tb) { setTab = tb.dataset.settab; sheetProfiles(); return; }
+      const tb = t.closest('[data-settab]'); if (tb) { const from = setTab; setTab = tb.dataset.settab; sheetProfiles(); const nx = document.querySelector(setTab === 'menu' ? `#sheet [data-settab="${from}"]` : '#sheet .set-back'); if (nx) nx.focus({ preventScroll: setTab !== 'menu' }); return; }
       // Profils
       const use = t.closest('[data-use]'), del = t.closest('[data-del]');
       if (use) { d.activeId = use.dataset.use; simState.forId = null; invalidate(); store.save(); syncReminders(false); closeSheet(); render(); }

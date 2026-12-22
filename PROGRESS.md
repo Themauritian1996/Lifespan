@@ -74,3 +74,12 @@
 | 2026-12-22 | Widget Android touchable | claude | sonnet | — | ✅ vérifié (Chrome ; APK compilé, pas de vrai téléphone) | feat/anime |
 | 2026-12-22 | 18 plans Flow de monstres et Brume rebouclée | claude | opus | — | ✅ vérifié (Chrome ; APK compilé, pas de vrai téléphone) | feat/anime |
 | 2026-12-22 | Relecture indépendante : 4 graves et 5 moyens corrigés | claude | opus | — | ✅ vérifié (Chrome ; APK compilé, pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Sans vidéo : l'image du monstre remplace l'ancien dessin | claude | opus | — | ✅ vérifié (Chrome, vidéos bloquées) | fix/images-monstres |
+| 2026-12-22 | Monstre fixe à l'accueil, animé une fois au toucher ; films sans boucle hors Voyage | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | fix/images-monstres |
+| 2026-12-22 | Réglages en menu à rubriques | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | fix/images-monstres |
+| 2026-12-22 | Page Longévité : 4 scénarios, courbe de survie, leviers, risques | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | fix/images-monstres |
+| 2026-12-22 | Essai : Géant de rouille vivant (calques peints animés en WebGL, réaction sur place à chaque geste) | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/monstre-vivant |
+| 2026-12-22 | Dix monstres vivants, chacun ses mouvements (puppet-rigs.js) | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/monstre-vivant |
+| 2026-12-22 | Héros et héroïne vivants : six attitudes, entrée en scène, portrait dans Moi | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/monstre-vivant |
+| 2026-12-22 | Six musiques originales, lecteur et réglages | claude | opus | — | ✅ mesuré (niveau, boucle, justesse) ; jamais écouté par l'agent | feat/monstre-vivant |
+| 2026-12-22 | Musiques refaites avec Gemini (Lyria), mises en boucle | claude | opus | — | ✅ mesuré (niveau, reprise) ; à juger à l'oreille | feat/monstre-vivant |

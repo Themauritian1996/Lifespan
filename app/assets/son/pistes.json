@@ -1,0 +1,32 @@
+[
+ {
+  "id": "mus-chemin",
+  "title": "Le long chemin",
+  "dur": 118.85
+ },
+ {
+  "id": "mus-aube",
+  "title": "Aube sur la plaine",
+  "dur": 118.7
+ },
+ {
+  "id": "mus-veillee",
+  "title": "Veillée au coin du feu",
+  "dur": 118.6
+ },
+ {
+  "id": "mus-combat",
+  "title": "L'épreuve",
+  "dur": 120.5
+ },
+ {
+  "id": "mus-nuit",
+  "title": "Sous les étoiles",
+  "dur": 113.2
+ },
+ {
+  "id": "mus-fete",
+  "title": "Fête au village",
+  "dur": 118.78
+ }
+]

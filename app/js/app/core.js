@@ -156,6 +156,7 @@
   /* ---------- Icônes ---------- */
   const I = {
     now: '<path d="M3 12h4l2-6 4 12 2-6h6"/>',
+    long: '<path d="M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.1-8.5 11.1z"/><path d="M6 12h3l1.6-2.6 2.6 4.6L14.8 12H18"/>',
     path: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/>',
     sim: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
     time: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
@@ -428,8 +429,9 @@
   const ROUTES = [
     { id: 'now', label: 'Aujourd\'hui', icon: 'now' },
     { id: 'path', label: 'Mon chemin', icon: 'path' },
+    { id: 'longevity', label: 'Longévité', icon: 'long' },
     { id: 'me', label: 'Moi', icon: 'user' },
-    { id: 'health', parent: 'me' }, { id: 'sim', parent: 'me' }, { id: 'time', parent: 'me' }, { id: 'quests', parent: 'me' }, { id: 'science', parent: 'me' }
+    { id: 'health', parent: 'longevity' }, { id: 'sim', parent: 'longevity' }, { id: 'time', parent: 'longevity' }, { id: 'quests', parent: 'me' }, { id: 'science', parent: 'longevity' }
   ];
   const tabOf = (id) => { const r = ROUTES.find((x) => x.id === id); return r ? r.parent || r.id : id; };
   // Retour vers « Moi » sur les écrans rangés ; reposé si l'écran se redessine lui-même.
@@ -438,7 +440,7 @@
     if (!child) { if (old) old.remove(); return; }
     if (old && view.firstChild === old) return;
     const a = old || document.createElement('a');
-    a.className = 'btn me-back'; a.href = '#me'; a.innerHTML = icon('left') + '<span>Moi</span>';
+    const up = ROUTES.find((r) => r.id === tabOf(view.dataset.route)); a.className = 'btn me-back'; a.href = '#' + up.id; a.innerHTML = icon('left') + '<span>' + up.label + '</span>';
     view.insertBefore(a, view.firstChild);
   }
   function shell() {

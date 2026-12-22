@@ -13,6 +13,7 @@
     view.innerHTML = `<div class="me">
       <h1>Moi</h1>
       <section class="tile me-card">
+        <div class="me-live"></div>
         <div class="me-head"><span class="me-av" aria-hidden="true" data-notr>${esc((prof.name || '?').charAt(0).toUpperCase())}</span>
           <div><h2 data-notr>${esc(prof.name)}</h2>${APP.rankInfo ? `<span class="small muted">${esc(APP.rankInfo(prof.xp).name)}</span>` : ''}</div></div>
         <div class="meter accent" role="progressbar" aria-label="Progression vers le niveau suivant" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(((prof.xp - from) / need) * 100)}"><i style="width:${((prof.xp - from) / need) * 100}%"></i></div>
@@ -22,15 +23,10 @@
       ${prof.example ? '<div class="banner"><span><b>Profil exemple.</b> Personnage fictif.</span><button type="button" class="btn sm" data-open="edit">Créer mon profil</button></div>' : ''}
       <ul class="me-list">
         ${quick ? sheet('edit', '', 'Préciser mes habitudes', 'Pour une meilleure estimation') : sheet('edit', '', 'Mes habitudes', 'Modifier mes valeurs')}
-        ${link('#health', 'Ma santé en détail', 'Chiffres, risques, leviers')}
-        ${link('#sim', 'Simulateur', 'Essayer un changement')}
-        ${link('#time', 'Dans le temps', 'Journal et calendrier')}
         ${link('#quests', 'Quêtes', 'Mes quêtes et mon check-in')}
-        ${link('#science', 'Science et sources', 'D\'où viennent les chiffres')}
-        ${sheet('profiles', 'prefs', 'Réglages', 'Thème, unités, profils, données')}
-        ${sheet('profiles', 'ia', 'IA', 'Facultatif, avec ta propre clé')}
-        ${sheet('profiles', 'account', 'Compte', 'Facultatif, sauvegarde chiffrée')}
+        ${sheet('profiles', 'menu', 'Réglages', 'Affichage, rappels, compte, IA, données')}
       </ul></div>`;
+    if (APP.heroPortrait) APP.heroPortrait(view.querySelector('.me-live'));
   }
   APP.views.me = viewMe;
 })();

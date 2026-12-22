@@ -454,7 +454,7 @@
   const GMINI = {}; Object.keys(GEST).forEach((k) => { GMINI[GEST[k].title] = GEST[k].mini; });
 
   /* ---------- Projection : estimation, jamais une promesse ---------- */
-  function projection(prof, now) {
+  function projection(prof, now, o) {
     const h = read(prof, now), E = LS.engine;
     if (!h || !h.goal || !E) return null;
     const A = appOf(), today = dk(now), plan = LS.Plan ? LS.Plan.planOf(prof) : null, ex = Array.isArray(prof.excluded) ? prof.excluded : [];
@@ -490,6 +490,7 @@
     const tri = (now0, k0, p0) => { const lo = r(now0), hi = Math.max(lo, r(k0)); return { now: lo, kept: hi, pace: enough ? clamp(r(p0), lo, hi) : null }; };
     const out = { goal: h.goal, average: !!prof.game.quick, unsaid: h.goal === 'smoke' && !ex.includes('smoke') && base.smoke === 'never', le: tri(n.leTotal, k.leTotal, pl), hale: tri(n.haleTotal, k.haleTotal, ph), adherence: adh == null ? null : r(adh), days, enough, per };
     if (base.smoke === 'current' && !ex.includes('smoke') && (h.goal === 'smoke' || per.some((x) => x.id === 'smoke'))) { const q = E.core(Object.assign({}, base, { smoke: 'former', quit_years: 0 })); out.quit = { le: r(Math.max(0, q.leTotal - n.leTotal)), hale: r(Math.max(0, q.haleTotal - n.haleTotal)) }; }
+    if (o && o.params) out.params = { now: base, pace: enough ? pace : null, kept }; // pour la page Longévité
     return out;
   }
 
