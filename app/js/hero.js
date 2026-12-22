@@ -81,6 +81,15 @@
       const C = {};
       Object.keys(DEF_COLORS).forEach((k) => { const v = own(cin, k) ? cin[k] : null; C[k] = typeof v === 'string' && v.length > 2 && v.length < 64 ? v : DEF_COLORS[k]; });
       const gid = own(hero.gear, meta) && unlocked(meta, rank).includes(hero.gear[meta]) ? hero.gear[meta] : null;
+      // Style « anime peint » (anime-cast.js) ; l'ancien dessin ci-dessous reste le repli si le moteur est absent.
+      const A = LS.Anime;
+      if (A && A.person) {
+        const s = t / 1000;
+        if (gid === 'horse') A.companion(ctx, { kind: 'fox', stage: 3, x: x - h * 0.52, y, s: h * 0.6, t: s, still: !anim, pony: true });
+        if (gid === 'drone') A.companion(ctx, { kind: 'drone', stage: 1, x: x - h * 0.42, y, s: h * 0.42, t: s, still: !anim });
+        A.person(ctx, { x, y, h, t: s, still: !anim, phase: s * 5.2, pose, hero, metaphor: meta, gear: gid });
+        return;
+      }
       const u = h / 100;
       ctx.save(); saved = true;
       ctx.translate(x, y);

@@ -13,7 +13,7 @@
 .rw-pill .rw-ico { width: 16px; height: 16px; flex: none; }
 .rw-pill.rw-coins { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); background: var(--warn-soft); }
 .rw-pill.rw-freezes { color: var(--accent-text, var(--accent)); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--accent-soft); }
-.rw-pill-lbl { font-family: var(--f-mono); font-size: var(--fs-1); text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.9; }
+.rw-pill-lbl { font-family: var(--f-mono); font-size: var(--fs-1); opacity: 0.9; }
 .rw-shop-btn { min-height: 44px; flex: none; }
 .rw-shop-btn .rw-ico { width: 18px; height: 18px; }
 
@@ -199,11 +199,11 @@
 .rw-boss-win-card {
   display: flex; align-items: center; gap: var(--s-3); padding: 12px 14px; border-radius: var(--r-card);
   background: var(--surface); border: 1.5px solid var(--good);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--sh-2);
 }
 .rw-boss-win-card > .rw-ico { width: 22px; height: 22px; color: var(--good); flex: none; }
 .rw-boss-win-txt { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; font-size: var(--fs-2); }
-.rw-boss-win-txt strong { font-weight: 600; color: var(--good); }
+.rw-boss-win-txt strong { font-weight: 700; color: var(--good); }
 
 /* ---------- Animations ---------- */
 @keyframes rw-chest-pulse {

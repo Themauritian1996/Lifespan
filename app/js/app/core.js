@@ -177,7 +177,7 @@
     gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'
   };
   const icon = (n, cls) => `<svg class="${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n] || ''}</svg>`;
-  const LOGO = '<svg class="brand-mark" viewBox="0 0 26 26" aria-hidden="true">' + (() => { let s = ''; for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { const on = (i === 2 || j === 2 || (i + j) % 4 === 0); s += `<circle cx="${3 + j * 5}" cy="${3 + i * 5}" r="${on ? 1.9 : 1.1}" style="fill:${i === 2 && j === 2 ? 'var(--accent)' : on ? 'var(--text)' : 'var(--faint)'}"/>`; } return s; })() + '</svg>';
+  const LOGO = '<svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#bfe0ea"/><circle cx="23" cy="9" r="4" fill="#ffd166"/><path d="M1 22c6-5 12-4 17-1s9 2 13-1a16 16 0 0 1-30 2z" fill="#2f7048"/><path d="M15.5 22v-8" stroke="#23523a" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M15.500 16c-4 .5-7-2-7.500-5.500c4.500-.5 7.500 1.500 7.500 5.500z" fill="#4f9a55"/><path d="M15.500 14c0-4 3-6.500 7-6.300c0 4-2.500 6.500-7 6.300z" fill="#69b05c"/></svg>';
 
   /* ---------- Coffre chiffré (AES-GCM 256, clé dérivée PBKDF2-SHA-256 du code personnel) ----------
      Sel versionné comme cloud.js : "p2.<itérations>.<sel base64>" (600 000 à l'écriture) ;

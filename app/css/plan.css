@@ -32,14 +32,12 @@
   color: var(--accent-text, var(--accent));
   font-family: var(--f-mono);
   font-size: var(--fs-1);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* ---------- Carte d'invitation (sans plan) ---------- */
 .plan-invite {
-  background:
-    radial-gradient(120% 120% at 100% 0%, var(--accent-soft), transparent 62%),
-    var(--surface);
+  background: var(--surface);
   border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
 }
 .plan-inv-grid {
@@ -438,7 +436,7 @@
 .plan-min-badge {
   font-family: var(--f-mono);
   font-size: var(--fs-2);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--accent-text, var(--accent));
 }
 
@@ -523,9 +521,7 @@
 .plan-gain-box {
   padding: 16px;
   border-radius: var(--r-card);
-  background:
-    radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 68%),
-    var(--surface-2);
+  background: var(--surface-2);
   border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
   display: flex;
   flex-direction: column;
@@ -607,7 +603,7 @@
 }
 .plan-from-to b {
   color: var(--text);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .plan-weeks-bar {
@@ -713,9 +709,7 @@
 /* ---------- 4. Bilan du dimanche (plan-review) ---------- */
 .plan-rev {
   border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
-  background:
-    radial-gradient(120% 100% at 100% 0%, var(--accent-soft), transparent 58%),
-    var(--surface);
+  background: var(--surface);
 }
 .plan-rev-hero {
   display: flex;

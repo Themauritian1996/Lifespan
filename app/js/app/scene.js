@@ -497,14 +497,13 @@
   const poseTimers = { cheerUntil: 0, victoryUntil: 0 }; // au niveau du module : survit à un nouveau rendu de la vue
 
   let cur = null; // instance affichée (une seule scène sur Maintenant)
-  // Scène 3D (scene3d.js) : choisie si WebGL est disponible et que les animations ne sont pas réduites ; sinon repli 2D ci-dessous.
-  let lost3d = false; // contexte WebGL perdu pendant la session → 2D jusqu'au rechargement
-  const S3 = () => (LS.Scene3D && typeof LS.Scene3D.mount === 'function' ? LS.Scene3D : null);
+  // Scène « anime peint » (scene-anime.js) ; repli 2D simple ci-dessous si elle est indisponible.
+  let lost3d = false; // erreur du moteur pendant la session → 2D jusqu'au rechargement
+  const S3 = () => (LS.SceneAnime && typeof LS.SceneAnime.mount === 'function' ? LS.SceneAnime : null);
   const want3d = () => {
     const s = S3(); if (!s) return false;
     let ok = false; try { ok = !!s.supported(); } catch (e) { ok = false; }
-    const pick = s.logic && s.logic.rendererChoice ? s.logic.rendererChoice({ supported: ok, reduced: reduced(), lost: lost3d }) : (ok && !reduced() && !lost3d ? '3d' : '2d');
-    return pick === '3d';
+    return ok && !lost3d; // animations réduites : le moteur dessine une image fixe
   };
 
   function create(el, prof) {
@@ -543,11 +542,10 @@
       let extra = '';
       const s = S3();
       if (inst.s3 && s && s.logic) {
-        try { extra = ' · ' + T(s.logic.decorLabel(s.logic.decor3d(inst.st.metaphor, inst.st.stage))); } catch (e) { extra = ''; }
-        try { const lvl = s.logic.levelLabel ? s.logic.levelLabel(inst.st.done, inst.st.total) : ''; if (lvl) extra += ' · ' + T(lvl); } catch (e) { /* sans chemin */ }
+        try { const lvl = s.logic.pathLabel(inst.st.done, inst.st.total); if (lvl) extra += ' · ' + T(lvl); } catch (e) { /* sans chemin */ }
       }
       stage.setAttribute('aria-label', inst.text + reg + extra);
-      stage.dataset.render = inst.s3 ? '3d' : '2d';
+      stage.dataset.render = inst.s3 ? 'anime' : '2d';
     }
     function state3d() {
       const hour = hourNow(), tod = timeOfDay(hour), rw = inst.rewards || rewardsOf(inst.prof, APP.rewards);

@@ -129,6 +129,14 @@
   // Valeur de départ quand une variable inconnue est incluse : défaut du modèle, sinon milieu de l'échelle (sur la grille du pas)
   const defOf = (v) => (v.def != null ? v.def : +(Math.round(((v.min + v.max) / 2) / v.step) * v.step).toFixed(decOf(v.step)));
 
+  // Nouveau dessin de l'écran sans passer par render() : le Voyage en cours est gardé tel quel, les autres emplacements sont remplis.
+  function redraw(view, prof) {
+    const live = view.querySelector('[data-voyage]');
+    viewSim(view, prof);
+    const spot = view.querySelector('[data-voyage]');
+    if (live && live.firstChild && spot) { live.removeAttribute('data-slot'); spot.replaceWith(live); }
+    if (APP.fillSlots) APP.fillSlots(view, prof);
+  }
   function viewSim(view, prof) {
     ensureSim(prof);
     const c = ctxFor(prof);
@@ -152,7 +160,7 @@
         <div><div class="k">Âge de risque</div><div class="v" data-o="drisk">±0,0</div></div>
         <div class="sim-sticky-act" data-sim-sticky-act hidden><span class="xs muted" data-o="nchg">0 changement</span><button class="btn primary" id="sim-goal-quick" type="button">Définir l'objectif</button></div>
       </div>
-      <div data-slot="sim-voyage"></div>
+      <div data-voyage data-slot="sim-voyage"></div>
       <div class="presets" role="group" aria-label="Scénarios rapides">${PRESETS.filter((pr) => !pr.when || pr.when(base)).map((pr) => `<button class="btn sm" type="button" data-preset-sim="${pr.id}">${esc(pr.label)}</button>`).join('')}</div>
       <div data-slot="sim-defi"></div>
       <div class="tile sim-goal-card" id="sim-goal-card">
@@ -249,7 +257,7 @@
         else if (prof.values[id] != null) { list.push(id); simState.values[id] = prof.values[id]; }
         else simState.values[id] = null;
         if (list.length) prof.excluded = list; else delete prof.excluded;
-        store.save(); invalidate(); viewSim(view, prof);
+        store.save(); invalidate(); redraw(view, prof);
         const f = document.getElementById(inc.id); if (f) f.focus();
         toast(inc.checked ? 'Variable incluse dans le calcul' : 'Variable retirée · moyenne de la population utilisée');
         return;
@@ -268,9 +276,9 @@
     $('.presets').addEventListener('click', (e) => {
       const b = e.target.closest('[data-preset-sim]'); if (!b) return;
       const pr = PRESETS.find((x) => x.id === b.dataset.presetSim); pr.apply(simState.values, base);
-      markSim(); viewSim(view, prof);
+      markSim(); redraw(view, prof);
     });
-    $('#sim-reset').addEventListener('click', () => { simState.values = Object.assign({}, prof.values); viewSim(view, prof); });
+    $('#sim-reset').addEventListener('click', () => { simState.values = Object.assign({}, prof.values); redraw(view, prof); });
     $('#sim-deadline').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b) return; simState.months = +b.dataset.m; $$('#sim-deadline button').forEach((x) => x.setAttribute('aria-pressed', x === b)); });
     const collectTargets = () => {
       const t = {};

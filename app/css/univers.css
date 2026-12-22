@@ -221,9 +221,6 @@
     box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 26px -12px color-mix(in srgb, var(--accent) 40%, transparent);
   }
 }
-/* Classique : sobre, un simple liseré de lumière en plus. */
-:root[data-universe='classic'] .tile:not(.flat) { box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.03); }
-:root[data-theme='light'][data-universe='classic'] .tile:not(.flat) { box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
 
 /* ---------- Particules CSS (aperçu du créateur et cartes d'univers) ---------- */
 .univ-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }

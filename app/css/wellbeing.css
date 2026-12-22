@@ -13,7 +13,8 @@
 .wb-mark { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--text); }
 .wb-lever { margin: 0; color: var(--text-2, var(--muted)); }
 .wb-gain { color: var(--good); white-space: nowrap; }
-.wb-seg { margin: 10px 0; max-width: 100%; border-radius: var(--r-card); }
+.wb-seg { margin: 10px 0; max-width: 100%; border-radius: 22px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.wb-seg button { flex: none; white-space: nowrap; }
 .wb-seg button { min-height: 44px; padding: 6px 14px; }
 .wb-svg { width: 100%; max-width: 640px; height: auto; display: block; margin: 8px 0; overflow: visible; }
 .wb-grid { stroke: var(--line); stroke-width: 1; }

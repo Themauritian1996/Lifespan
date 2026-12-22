@@ -70,8 +70,8 @@
           { ground: '#e4dfd6', groundDeep: '#8e8896', rock: '#c4bfd0', foliage: '#5ec996', accent: '#ff3b30', water: '#5cc8ff' })
       ],
       palette: {
-        dark: pal('#0a0a0b', '#141415', '#1d1d1f', '#262629', '#2a2a2d', '#3a3a3e', '#f3f3f0', '#c9c9c6', '#8c8c92', '#55555b', '#ff3b30', '#0a0a0b', 'rgba(255, 59, 48, 0.14)', 'dark'),
-        light: pal('#e9e9e6', '#fafaf8', '#f0f0ec', '#e4e4df', '#d6d6d1', '#bdbdb7', '#0c0c0d', '#2e2e31', '#66666b', '#a3a3a0', '#c72018', '#ffffff', 'rgba(199, 32, 24, 0.1)', 'light')
+        dark: pal('#141d2e', '#1c2740', '#26334f', '#32415f', '#33425f', '#4d5f80', '#f6f1e1', '#d8d8cd', '#a3afc2', '#67758f', '#9ed48a', '#13210f', 'rgba(158, 212, 138, 0.16)', 'dark'),
+        light: pal('#e6f0ee', '#fffdf6', '#f3f2e4', '#e5e8d6', '#d6dccb', '#a9b5a0', '#23352f', '#3c4f47', '#55665d', '#9aa79c', '#2f7048', '#fffdf6', 'rgba(47, 112, 72, 0.12)', 'light')
       }
     },
     {
