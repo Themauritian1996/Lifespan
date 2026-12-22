@@ -100,6 +100,7 @@
     star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.9 6.4 20l1.3-6.2L3 9.5l6.3-.7z"/></svg>',
     heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z"/></svg>',
     spark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3"/></svg>',
+    note: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
     save: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 10l4 4 4-4M4 17v3h16v-3"/></svg>'
   };
   let setTab = 'menu';
@@ -109,8 +110,8 @@
     if (ds && !ds.tab) setTab = 'menu';
     // Menu : une ligne par rubrique, avec sa valeur actuelle ; chaque rubrique s'ouvre seule, avec un retour.
     const act = active(), nP = Object.keys(d.profiles).length, rem = R.checkin.on;
-    const NOW = { profiles: (act ? esc(act.name) : 'Aucun profil') + (nP > 1 ? ' · ' + nP : ''), account: store.mode === 'account' && sess ? 'Connecté' : 'Sans compte', prefs: { system: 'Thème du système', dark: 'Thème sombre', light: 'Thème clair' }[P.theme] || '', univ: 'Décor et personnage', rem: rem ? esc(R.checkin.time) : 'Désactivés', ia: 'Facultatif', sante: 'Pas, sommeil, rapport', data: 'Sauvegarde et remise à zéro' };
-    const SUBS = { profiles: ['Profils', 'user'], account: ['Compte', 'lock'], prefs: ['Affichage et unités', 'eye'], rem: ['Rappels', 'bell'], univ: ['Univers', 'star'], sante: ['Santé Connect et rapport', 'heart'], ia: ['Intelligence artificielle', 'spark'], data: ['Données', 'save'] };
+    const NOW = { profiles: (act ? esc(act.name) : 'Aucun profil') + (nP > 1 ? ' · ' + nP : ''), account: store.mode === 'account' && sess ? 'Connecté' : 'Sans compte', prefs: { system: 'Thème du système', dark: 'Thème sombre', light: 'Thème clair' }[P.theme] || '', univ: 'Décor et personnage', rem: rem ? esc(R.checkin.time) : 'Désactivés', musique: LS.Music ? LS.Music.label() : '', ia: 'Facultatif', sante: 'Pas, sommeil, rapport', data: 'Sauvegarde et remise à zéro' };
+    const SUBS = { profiles: ['Profils', 'user'], account: ['Compte', 'lock'], prefs: ['Affichage et unités', 'eye'], rem: ['Rappels', 'bell'], univ: ['Univers', 'star'], musique: ['Musique', 'note'], sante: ['Santé Connect et rapport', 'heart'], ia: ['Intelligence artificielle', 'spark'], data: ['Données', 'save'] };
     const row = (k) => `<li><button type="button" class="set-item" data-settab="${k}"><span class="set-ic">${SET_ICON[SUBS[k][1]]}</span><span class="grow"><b>${SUBS[k][0]}</b><span class="xs muted"${k === 'profiles' ? ' data-notr' : ''}>${NOW[k]}</span></span>${icon('right')}</button></li>`;
     const group = (t, ks) => `<h3 class="set-h">${t}</h3><ul class="set-list">${ks.map(row).join('')}</ul>`;
     const quick = (label, name, cur, opts) => `<div class="set-quick"><span>${label}</span><div class="seg" role="group" aria-label="${label}" data-pref="${name}">${opts.map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${String(cur) === String(k)}">${l}</button>`).join('')}</div></div>`;
@@ -118,7 +119,7 @@
     let body = '';
     if (setTab === 'menu') {
       body = `<div class="set-list set-quicks">${quick('<span data-notr>Langue · Language</span>', 'lang', P.lang === 'en' ? 'en' : 'fr', [['fr', 'Français'], ['en', 'English']]).replace(/aria-label="[^"]*"/, 'aria-label="Langue"')}${quick('Animations', 'motion', P.motion, [['auto', 'Activées'], ['reduce', 'Réduites']])}${quick('Sons et vibrations', 'sound', P.sound || 'off', [['off', 'Non'], ['on', 'Oui']])}</div>
-        ${group('Toi', ['profiles', 'account'])}${group('L’application', ['prefs', 'rem', 'univ'])}${group('Santé et données', ['sante', 'ia', 'data'])}
+        ${group('Toi', ['profiles', 'account'])}${group('L’application', ['prefs', 'musique', 'rem', 'univ'])}${group('Santé et données', ['sante', 'ia', 'data'])}
         <p class="xs muted set-about"><span>Lifespan 3.0 · outil d'éducation à la santé, pas un dispositif médical.</span> <a href="https://github.com/Themauritian1996/Lifespan" target="_blank" rel="noopener">Code source</a></p>`;
     } else if (setTab === 'profiles') {
       const list = Object.values(d.profiles).map((p) => {
@@ -165,6 +166,8 @@
         <span class="label" style="margin-top:8px">Double unité</span>${seg('dualUnits', P.dualUnits ? 'on' : 'off', [['off', 'Une seule unité'], ['on', 'Afficher aussi l\'autre unité']])}
         <p class="xs muted">Exemple : 70 kg (154 lb). Tu peux aussi changer l'unité d'une variable directement à côté de sa valeur.</p>
       </div>`;
+    } else if (setTab === 'musique') {
+      body = LS.Music ? LS.Music.panel() : '';
     } else if (setTab === 'univ') {
       body = '<div data-univ-panel></div>'; // rempli par APP.universePanel (univers.js, T6)
     } else if (setTab === 'sante') {

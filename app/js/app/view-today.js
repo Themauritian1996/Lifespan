@@ -63,7 +63,7 @@
     const poster = () => { mine.film = safe(() => LS.Film.mount(cam, p, { still: true, onFail: () => { mine.film = null; if (stage === mine) portrait(); } }), null); if (!mine.film) portrait(); };
     poster(); const btn = root.querySelector('.tdy-play'); if (!btn) return; btn.hidden = off || !/\.(mp4|webm)$/.test(p.src);
     // Monstre vivant (LS.Puppet) : posé sur l'image dès qu'il est prêt ; sinon le toucher joue le film, comme avant
-    if (st.mode === 'fight' && !off && LS.Puppet && LS.Puppet.has(st.mon)) { const l = safe(() => LS.Puppet.mount(cam, st.mon, { ratio: pct, onReady: () => { if (stage === mine) mine.live = l; else l.destroy(); }, onFail: () => { mine.live = mine.pending = null; } }), null); mine.pending = l; }
+    if (st.mode === 'fight' && !off && LS.Puppet && LS.Puppet.has(st.mon)) { const l = safe(() => LS.Puppet.mount(cam, st.mon, { ratio: pct, onReady: () => { if (stage === mine) mine.live = l; else l.destroy(); }, onFail: () => { mine.live = mine.pending = null; } }), null); mine.pending = l; if (l && APP.heroPrepare) APP.heroPrepare(); }
     btn.onclick = () => {
       if (stage === mine && mine.live) { if (!mine.live.busy() && !(APP.combat && APP.combat.busy())) mine.live.poke(); return; }
       if (stage !== mine || mine.busy || (APP.combat && APP.combat.busy())) return; mine.busy = true; btn.hidden = true;

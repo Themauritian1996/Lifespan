@@ -179,10 +179,13 @@
   const clean = (hit) => (hit.mon && hit.mon !== 'brume' ? 'clean' : 'full'); let small = null;
   function onStage(hit) {
     const st = doc.querySelector('.tdy-stage'); if (!st || doc.querySelector('#sheet')) return false; const r = st.getBoundingClientRect(), top = 56, seen = Math.min(r.bottom, root.innerHeight - 64) - Math.max(r.top, top); if (!r.height || seen < r.height * 0.55) return false;
+    const land = () => {
     if (small) small(); const cv = doc.createElement('canvas'), n = doc.createElement('b'); let on = true, tm = 0; cv.className = 'cb-ink'; n.className = 'tdy-dmg'; n.textContent = '−' + hit.dmg; [cv, n].forEach((x) => { x.setAttribute('aria-hidden', 'true'); st.appendChild(x); });
-    const stop = paint(cv, hit.stat, hit.grade < 3 ? 'lite' : clean(hit), () => on && cv.isConnected), cam = st.querySelector('.tdy-cam'); small = () => { if (!on) return; on = false; small = null; clearTimeout(tm); stop(); cv.remove(); n.remove(); }; tm = setTimeout(small, 1750);
+      const stop = paint(cv, hit.stat, hit.grade < 3 ? 'lite' : clean(hit), () => on && cv.isConnected), cam = st.querySelector('.tdy-cam'); small = () => { if (!on) return; on = false; small = null; clearTimeout(tm); stop(); cv.remove(); n.remove(); }; tm = setTimeout(small, 1750);
     const live = still() || !APP.liveMonster ? null : APP.liveMonster(); if (live) live.hit(hit.grade < 2 ? 0.45 : hit.grade < 3 ? 0.7 : 1, hit.before / hit.max);
-    if (cam && cam.animate) cam.animate(live || hit.grade < 3 ? SHAKE.slice(3) : SHAKE, { duration: live || hit.grade < 3 ? 280 : 480 }); if (LS.FX && LS.FX.cue) LS.FX.cue('hit'); const say = doc.querySelector('[data-tdy-live]'); if (say) say.textContent = T(hit.name) + ' : −' + hit.dmg + ' ' + PV() + ', ' + hit.after + ' / ' + hit.max; return true;
+    if (cam && cam.animate) cam.animate(live || hit.grade < 3 ? SHAKE.slice(3) : SHAKE, { duration: live || hit.grade < 3 ? 280 : 480 }); if (LS.FX && LS.FX.cue) LS.FX.cue('hit'); const say = doc.querySelector('[data-tdy-live]'); if (say) say.textContent = T(hit.name) + ' : −' + hit.dmg + ' ' + PV() + ', ' + hit.after + ' / ' + hit.max; };
+    // « Fait » contre un monstre vivant : le héros entre d'abord en scène
+    if (small) small(); const live0 = hit.grade === 3 && !still() && APP.liveMonster && APP.liveMonster(); if (!(live0 && APP.heroEnter && APP.heroEnter(st, hit.stat, land))) land(); return true;
   }
 
   /* Scène complète */

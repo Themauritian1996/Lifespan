@@ -13,6 +13,7 @@
     view.innerHTML = `<div class="me">
       <h1>Moi</h1>
       <section class="tile me-card">
+        <div class="me-live"></div>
         <div class="me-head"><span class="me-av" aria-hidden="true" data-notr>${esc((prof.name || '?').charAt(0).toUpperCase())}</span>
           <div><h2 data-notr>${esc(prof.name)}</h2>${APP.rankInfo ? `<span class="small muted">${esc(APP.rankInfo(prof.xp).name)}</span>` : ''}</div></div>
         <div class="meter accent" role="progressbar" aria-label="Progression vers le niveau suivant" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(((prof.xp - from) / need) * 100)}"><i style="width:${((prof.xp - from) / need) * 100}%"></i></div>
@@ -25,6 +26,7 @@
         ${link('#quests', 'Quêtes', 'Mes quêtes et mon check-in')}
         ${sheet('profiles', 'menu', 'Réglages', 'Affichage, rappels, compte, IA, données')}
       </ul></div>`;
+    if (APP.heroPortrait) APP.heroPortrait(view.querySelector('.me-live'));
   }
   APP.views.me = viewMe;
 })();

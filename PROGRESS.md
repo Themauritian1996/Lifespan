@@ -79,3 +79,6 @@
 | 2026-12-22 | Réglages en menu à rubriques | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | fix/images-monstres |
 | 2026-12-22 | Page Longévité : 4 scénarios, courbe de survie, leviers, risques | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | fix/images-monstres |
 | 2026-12-22 | Essai : Géant de rouille vivant (calques peints animés en WebGL, réaction sur place à chaque geste) | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/monstre-vivant |
+| 2026-12-22 | Dix monstres vivants, chacun ses mouvements (puppet-rigs.js) | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/monstre-vivant |
+| 2026-12-22 | Héros et héroïne vivants : six attitudes, entrée en scène, portrait dans Moi | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/monstre-vivant |
+| 2026-12-22 | Six musiques originales, lecteur et réglages | claude | opus | — | ✅ mesuré (niveau, boucle, justesse) ; jamais écouté par l'agent | feat/monstre-vivant |
