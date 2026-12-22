@@ -98,7 +98,7 @@
       };
       const nf = mood.friends; for (let i = nf - 1; i >= 0; i--) if (phaseAt(age, pb) !== 'repos') A.person(g, { x: cx - hh * (0.62 + i * 0.52) - (same ? 0 : hh * 0.1), y: y - H * 0.016, h: hh * (0.95 - i * 0.03), t: t + 1 + i, phase: I.phase + 1.2 + i, pose: walking ? 'walk' : 'idle', hero: friend(i), age: age - 3 + i * 5, stoop: clamp((age - 70) / 34, 0, 0.6), wind: mood.wind, metaphor: 'plain', still: stillN });
       if (!same) who(pa, true, -hh * (nf ? 0.34 : 0.5)); who(pb, false, same ? 0 : hh * 0.12);
-      if (I.note && t - I.note.t < 2.2) { const k = (t - I.note.t) / 2.2, s = I.note.s + ' ' + T('an(s) en santé'); g.save(); g.globalAlpha = clamp((1 - k) * 2, 0, 1); g.font = '700 15px ' + getComputedStyle(document.documentElement).getPropertyValue('--f-body'); g.textAlign = 'center'; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#fffdf6'; const yy = V.pathY - hh * 1.12 - k * 18; g.strokeText(s, cx, yy); g.fillStyle = '#2f7048'; g.fillText(s, cx, yy); g.restore(); }
+      if (I.note && t - I.note.t < 2.2) { const k = (t - I.note.t) / 2.2, s0 = I.note.s + ' ' + T('an(s) en santé'), s = LS.i18n && LS.i18n.plural ? LS.i18n.plural(s0) : s0; g.save(); g.globalAlpha = clamp((1 - k) * 2, 0, 1); g.font = '700 15px ' + getComputedStyle(document.documentElement).getPropertyValue('--f-body'); g.textAlign = 'center'; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#fffdf6'; const yy = V.pathY - hh * 1.12 - k * 18; g.strokeText(s, cx, yy); g.fillStyle = '#2f7048'; g.fillText(s, cx, yy); g.restore(); }
     }
     const buf = document.createElement('canvas');
     function draw(dt) {

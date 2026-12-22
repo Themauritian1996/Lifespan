@@ -1,7 +1,8 @@
 // Refuge et Saisons : logique pure (tâche R, docs/CONTRATS-CAMP.md).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadLS } from './helpers/load.mjs';
+import { readFileSync } from 'node:fs';
+import { loadLS, readApp } from './helpers/load.mjs';
 
 const LS = loadLS(['rewards.js', 'adventure.js', 'app/saisons.js', 'app/refuge.js']);
 const S = LS.saisonsLogic, R = LS.refugeLogic;
@@ -106,4 +107,23 @@ test('jamais d’XP', () => {
   const p = Object.assign(prof(month(2026, 6, 20)), { xp: 100 });
   R.state(p, NOW); S.sync(p, NOW);
   assert.equal(p.xp, 100);
+});
+
+test('horloge reculée : le rattrapage repart d’aujourd’hui au lieu de rester bloqué', () => {
+  const p = prof(month(2026, 6, 10));
+  assert.ok(S.startCatch(p, 2, new Date(2031, 0, 5, 12)));
+  const s = S.sync(p, new Date(2026, 5, 10, 12));
+  assert.equal(s.catch.from, '2026-06-10');
+  assert.equal(s.catch.count, 1);
+});
+
+test('écrans : focus gardé après une action, sol réutilisé, images espacées sur un téléphone lent', () => {
+  const r = readApp('app/refuge.js'), s = readApp('app/saisons.js');
+  assert.match(r, /moving = !moving; words\(\); fiche\(\); focusIn\('\[data-move\]'\)/);
+  assert.match(r, /drop\(\+b\.dataset\.spot\); focusIn\('\[data-move\]'\)/);
+  assert.match(r, /if \(!V\) return;/);
+  assert.match(r, /bg = o\.bg \|\| ground\(/);
+  assert.match(r, /cost \/ 500/);
+  assert.match(s, /show\(\+c\.dataset\.catch\); back\.querySelector\([^\n]*\.focus\(/);
+  assert.match(readFileSync(new URL('../app/css/refuge.css', import.meta.url), 'utf8'), /\.rf-stars i\.on \{ color: color-mix/);
 });

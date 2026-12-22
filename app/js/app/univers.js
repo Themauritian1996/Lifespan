@@ -381,9 +381,9 @@
     if (m) { const i = +m[1]; return i >= 1 && u.ranks.length ? u.ranks[Math.min(i, u.ranks.length) - 1] : null; }
     return u.words[key] || null;
   });
-  APP.setUniverseProvider(() => { const u = current(); return { id: u.id, metaphor: u.metaphor || 'custom', name: u.name, role: u.role, decor: u.decor, ranks: u.ranks, worlds: u.worlds, custom: u.custom, fx: u.fx }; });
+  APP.setUniverseProvider(() => { const u = current(); return { id: u.id, metaphor: u.metaphor || 'custom', name: u.name, role: (APP.accordTitle ? APP.accordTitle(u.role) : u.role), decor: u.decor, ranks: u.ranks, worlds: u.worlds, custom: u.custom, fx: u.fx }; });
   // Rang n° i (0 = premier) de l'univers actif ; null pour Classique (le module de gamification garde ses titres).
-  APP.universeRank = (i) => { const u = current(); if (u.id === 'classic') return null; return u.ranks[Math.max(0, Math.min(u.ranks.length - 1, i | 0))] || null; };
+  APP.universeRank = (i) => { const u = current(); if (u.id === 'classic') return null; const r = u.ranks[Math.max(0, Math.min(u.ranks.length - 1, i | 0))] || null; return r && APP.accordTitle ? APP.accordTitle(r) : r; };
 
   function isLight() {
     const t = document.documentElement.getAttribute('data-theme');
@@ -436,7 +436,7 @@
   function card(u, activeId) {
     const p = paletteOf(u, mode());
     const style = `--m-bg:${p.bg};--m-sf:${p.surface};--m-ac:${p.accent};--m-tx:${p.text}`;
-    return `<button type="button" class="univ-card" data-uv-pick="${esc(u.id)}" aria-pressed="${u.id === activeId}"><span class="univ-mini" aria-hidden="true" style="${style}"><b></b>${fxLayer(u.fx, 3)}</span><span class="univ-card-txt"><b>${esc(u.name)}</b><span class="xs muted">${esc(u.role || METAPHOR_LABELS[u.metaphor])}</span></span></button>`;
+    return `<button type="button" class="univ-card" data-uv-pick="${esc(u.id)}" aria-pressed="${u.id === activeId}"><span class="univ-mini" aria-hidden="true" style="${style}"><b></b>${fxLayer(u.fx, 3)}</span><span class="univ-card-txt"><b>${esc(u.name)}</b><span class="xs muted">${esc((APP.accordTitle ? APP.accordTitle(u.role || METAPHOR_LABELS[u.metaphor]) : u.role || METAPHOR_LABELS[u.metaphor]))}</span></span></button>`;
   }
   function preview(d) {
     const pal = derivePalettes(d.accent, d.bg)[mode()];

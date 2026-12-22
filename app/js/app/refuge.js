@@ -285,7 +285,7 @@
 
   // Monde complet prêt à animer. o : { season, tone, px, state, spirits, companion, hero, gear, metaphor, seasons }
   function world(o) {
-    const A = LS.Anime, st = o.state, bg = ground(o.px, o.season, o.tone, st), night = o.tone === 'night', evening = night || o.tone === 'dusk', winter = o.season === 'winter';
+    const A = LS.Anime, st = o.state, bg = o.bg || ground(o.px, o.season, o.tone, st), night = o.tone === 'night', evening = night || o.tone === 'dusk', winter = o.season === 'winter';
     const items = st.buildings.filter((b) => b.level).map((b) => { const p = SLOTS[b.slot], k = scaleAt(p[1]); return { b, x: p[0], y: p[1], k, s: sprite(b.id, b.level, b.roof, o.px * k * 1.02, o.season) }; });
     const R = A.rng(9), parts = Array.from({ length: winter ? 80 : 30 }, () => ({ x: R() * W, y: R() * H, v: 8 + R() * 14, p: R() * 9, s: 1 + R() * 1.8 }));
     const fires = st.built < 3;
@@ -341,14 +341,14 @@
       });
     }
     const Tn = () => A.TONES[o.tone];
-    return { draw, items, free: () => { bg.width = bg.height = 0; items.forEach((i) => { i.s.c.width = i.s.c.height = 0; }); } };
+    return { draw, items, bg, free: (keep) => { if (!keep) bg.width = bg.height = 0; items.forEach((i) => { i.s.c.width = i.s.c.height = 0; }); } };
   }
   LS.refugeArt = { world, sprite };
 
   /* ---------- Écran ---------- */
   if (!APP.camp || !root.document) return;
   const esc = (s) => APP.esc(s);
-  const fill = (s, v) => T(s).replace(/\{(\w+)\}/g, (_, k) => v[k]);
+  const fill = (s, v) => { const r = T(s).replace(/\{(\w+)\}/g, (_, k) => v[k]); return LS.i18n && LS.i18n.plural ? LS.i18n.plural(r) : r; };
   const save = (prof) => { if (APP.store) APP.store.save(); APP.emit('camp', { prof }); };
   const still = () => !!(APP.reducedMotion && APP.reducedMotion());
 
@@ -365,17 +365,19 @@
     let st = state(prof, now); const ssn = () => (LS.saisonsLogic ? Object.keys(LS.saisonsLogic.sync(prof, now).got).map(Number) : []);
     const seasons = ssn(), season = A.seasonOfMonth(now.getMonth()), tone = toneOfHour(now.getHours()), who = inhabitants(prof);
     prof.game.refuge.seen = st.total; save(prof);
-    const back = APP.sheet(T('Le Refuge'), `<div class="gf rf"><p class="rf-line"></p><div class="rf-stage"><canvas role="img" tabindex="0"></canvas></div><p class="rf-hint"></p><div class="rf-card" aria-live="polite" hidden></div><h3 class="gf-title">${esc(T('Les constructions'))}</h3><ul class="rf-list"></ul></div>`);
+    const back = APP.sheet(T('Le Refuge'), `<div class="gf rf"><p class="rf-line"></p><div class="rf-stage"><canvas role="img"></canvas></div><p class="rf-hint"></p><div class="rf-card" aria-live="polite" hidden></div><h3 class="gf-title">${esc(T('Les constructions'))}</h3><ul class="rf-list"></ul></div>`);
     const cv = back.querySelector('.rf-stage canvas'), g = cv.getContext('2d'), card = back.querySelector('.rf-card'), list = back.querySelector('.rf-list'), line = back.querySelector('.rf-line'), hint = back.querySelector('.rf-hint');
     let V = null, px = 0, t = 0, last = 0, raf = 0, vis = true, dead = false, sel = null, moving = false;
-    const build = () => { if (V) V.free(); V = world(Object.assign({ state: st, season, tone, px, seasons }, who)); };
+    // Le sol n'est repeint que si un emplacement ou la taille change (pas pour une couleur de toit)
+    let bgKey = '', cost = 0;
+    const build = () => { const k = px + ':' + st.buildings.map((b) => (b.level ? b.slot : '-')).join(), bg = V && k === bgKey ? V.bg : null; if (V) V.free(!!bg); V = world(Object.assign({ state: st, season, tone, px, seasons, bg }, who)); bgKey = k; };
     function size() { const w = cv.clientWidth || 340, p = Math.min(2.5, (w / W) * Math.min(2, root.devicePixelRatio || 1)); if (Math.abs(p - px) > 0.02 || !V) { px = p; cv.width = Math.round(W * p); cv.height = Math.round(H * p); build(); } }
     function frame() {
       size(); g.setTransform(px, 0, 0, px, 0, 0); V.draw(g, still() ? 0 : t);
       if (moving) SLOTS.forEach((p, i) => { const k = scaleAt(p[1]); g.save(); g.setLineDash([5, 4]); g.lineWidth = 2.4; g.strokeStyle = sel && sel.slot === i ? '#ffd45c' : '#ffffff'; g.fillStyle = 'rgba(40,30,60,0.28)'; g.beginPath(); g.ellipse(p[0], p[1] - 6 * k, 32 * k, 14 * k, 0, 0, TAU); g.fill(); g.stroke(); g.setLineDash([]); g.fillStyle = '#fff'; g.font = '700 ' + Math.round(14 * k) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), p[0], p[1] - 6 * k); g.restore(); });
     }
     const gone = () => !cv.isConnected;
-    function loop(n) { raf = 0; if (dead) return; if (gone()) return stop(); const raw = last ? (n - last) / 1000 : 0.033; if (!last || raw >= 0.028) { last = n; t += Math.min(0.06, raw); try { frame(); } catch (e) { console.error('refuge', e); return stop(); } } kick(); }
+    function loop(n) { raf = 0; if (dead) return; if (gone()) return stop(); const raw = last ? (n - last) / 1000 : 0.033; if (!last || raw >= Math.max(0.028, Math.min(0.12, cost / 500))) { /* téléphone lent : moins d'images, l'écran reste réactif */ last = n; t += Math.min(0.12, raw); try { const a = performance.now(); frame(); cost = cost * 0.8 + (performance.now() - a) * 0.2; } catch (e) { console.error('refuge', e); return stop(); } } kick(); }
     function kick() { if (!raf && !dead && vis && !document.hidden && !still()) raf = requestAnimationFrame(loop); }
     function redraw() { if (still()) frame(); else kick(); }
     const onVis = () => { last = 0; if (gone()) stop(); else kick(); };
@@ -386,7 +388,7 @@
     const stars = (n) => `<span class="rf-stars" role="img" aria-label="${esc(fill('Niveau {n} sur 3', { n }))}">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}">${i < n ? '★' : '☆'}</i>`).join('')}</span>`;
     const progress = (b) => (b.next ? fill(b.level ? '{n} jour(s) de plus pour le niveau {l}.' : '{n} jour(s) de plus pour le construire.', { n: b.next - b.days, l: b.level + 1 }) : T('Niveau maximal. Merci pour tous ces jours.'));
     function words() {
-      line.textContent = st.built ? fill('{n} construction(s) sur 12. Rien ne se dégrade : chaque jour compte pour toujours.', { n: st.built }) : T('Une tente, un feu, et tout un vallon à peupler. Ta première construction arrive après 3 jours d’un même geste.');
+      line.textContent = st.built ? fill('{n} construction(s) sur 12. Rien ne se dégrade : chaque jour compte pour toujours.', { n: st.built }) : T('Une tente, un feu, et tout un vallon à peupler. Ta première construction arrive après 3 jours d’un même geste.');
       hint.textContent = moving ? T('Touche un emplacement pour y poser la construction.') : st.built ? T('Touche une construction pour connaître son histoire.') : '';
       cv.setAttribute('aria-label', fill('Ton hameau dans le vallon : {n} construction(s).', { n: st.built }));
     }
@@ -396,14 +398,19 @@
       card.hidden = false;
       card.innerHTML = `<div class="rf-head"><h4>${esc(T(b.name))}</h4>${stars(b.level)}</div><p>${esc(T(b.story))}</p><p class="rf-grow"><b>${esc(T(stat[0]))}</b> ${esc(T('grandit quand tu prends le temps de'))} ${esc(T(stat[1]))}.</p><p class="rf-prog">${esc(progress(b))}</p>${b.level ? `<div class="rf-roofs" role="group" aria-label="${esc(T('Couleur du toit'))}">${ROOFS.map((r, i) => `<button type="button" data-roof="${i}" style="--c:${r[0]}" aria-pressed="${b.roof === i}" aria-label="${esc(T(r[1]))}"></button>`).join('')}</div><button type="button" class="gf-btn alt" data-move aria-pressed="${moving}">${esc(T(moving ? 'Annuler le déplacement' : 'Changer d’emplacement'))}</button>${moving ? `<div class="rf-spots" role="group" aria-label="${esc(T('Emplacements'))}">${SLOTS.map((p, i) => `<button type="button" data-spot="${i}" aria-pressed="${b.slot === i}">${i + 1}</button>`).join('')}</div>` : ''}` : ''}`;
     }
+    let levels = ''; const drawn = {};
     function rows() {
-      list.innerHTML = st.buildings.map((b) => `<li><button type="button" data-b="${b.id}" class="${b.level ? '' : 'locked'}"><canvas width="132" height="120" aria-hidden="true"></canvas><span><b>${esc(T(b.name))}</b>${b.level ? stars(b.level) : `<em>${esc(progress(b))}</em>`}<small>${esc(T(STAT[b.stat][0]))}</small></span></button></li>`).join('');
-      list.querySelectorAll('[data-b]').forEach((el) => { const b = st.buildings.find((x) => x.id === el.dataset.b), s = sprite(b.id, b.level || 3, b.roof, 1.5, season), c = el.querySelector('canvas').getContext('2d'); c.drawImage(s.c, 30, 40, 210, 191, 0, 0, 132, 120); if (!b.level) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(94,86,100,0.9)'; c.fillRect(0, 0, 132, 140); } });
+      const lv = st.buildings.map((b) => b.level).join();
+      if (lv !== levels) { levels = lv; Object.keys(drawn).forEach((k) => delete drawn[k]); list.innerHTML = st.buildings.map((b) => `<li><button type="button" data-b="${b.id}" class="${b.level ? '' : 'locked'}"><canvas width="132" height="120" aria-hidden="true"></canvas><span><b>${esc(T(b.name))}</b>${b.level ? stars(b.level) : `<em>${esc(progress(b))}</em>`}<small>${esc(T(STAT[b.stat][0]))}</small></span></button></li>`).join(''); }
+      list.querySelectorAll('[data-b]').forEach((el) => { const b = st.buildings.find((x) => x.id === el.dataset.b); if (drawn[b.id] === b.roof) return; drawn[b.id] = b.roof; const s = sprite(b.id, b.level || 3, b.roof, 1.5, season), c = el.querySelector('canvas').getContext('2d'); c.clearRect(0, 0, 132, 120); c.drawImage(s.c, 30, 40, 210, 191, 0, 0, 132, 120); s.c.width = s.c.height = 0; if (!b.level) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(94,86,100,0.9)'; c.fillRect(0, 0, 132, 140); } });
     }
     function refresh() { const id = sel && sel.id; st = state(prof, now); sel = st.buildings.find((b) => b.id === id) || null; save(prof); build(); words(); fiche(); rows(); redraw(); }
     const choose = (id) => { sel = st.buildings.find((b) => b.id === id); moving = false; words(); fiche(); redraw(); };
     const drop = (slot) => { moving = false; if (move(prof, sel.id, slot, now)) refresh(); };
+    // La fiche est redessinée : le focus clavier reste sur le même bouton
+    const focusIn = (q) => { const f = card.querySelector(q); if (f) f.focus({ preventScroll: true }); };
     cv.addEventListener('click', (e) => {
+      if (!V) return;
       const r = cv.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H;
       if (moving && sel) { let best = 0, d = 1e9; SLOTS.forEach((p, i) => { const q = Math.hypot(x - p[0], y - p[1] + 8); if (q < d) { d = q; best = i; } }); if (d < 50) drop(best); return; }
       if (Math.abs(x - 236) < 18 && y > 290 && y < 350) { V.wave = t; t = Math.ceil(t / 9) * 9; redraw(); return; }
@@ -413,11 +420,11 @@
     back.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.b) { choose(b.dataset.b); card.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' }); }
-      else if (b.dataset.roof != null && sel) { if (paint(prof, sel.id, +b.dataset.roof)) refresh(); const f = card.querySelector(`[data-roof="${b.dataset.roof}"]`); if (f) f.focus({ preventScroll: true }); }
-      else if (b.dataset.move != null) { moving = !moving; words(); fiche(); redraw(); if (moving) cv.scrollIntoView({ block: 'center' }); }
-      else if (b.dataset.spot != null && sel) drop(+b.dataset.spot);
+      else if (b.dataset.roof != null && sel) { if (paint(prof, sel.id, +b.dataset.roof)) refresh(); focusIn(`[data-roof="${b.dataset.roof}"]`); }
+      else if (b.dataset.move != null) { moving = !moving; words(); fiche(); focusIn('[data-move]'); redraw(); if (moving) cv.scrollIntoView({ block: 'center' }); }
+      else if (b.dataset.spot != null && sel) { drop(+b.dataset.spot); focusIn('[data-move]'); }
     });
-    words(); rows();
+    words(); rows(); line.tabIndex = -1; line.focus({ preventScroll: true });
     requestAnimationFrame(() => { if (dead || gone()) return; frame(); if (root.IntersectionObserver) { io = new IntersectionObserver((es) => { vis = es[es.length - 1].isIntersecting; last = 0; kick(); }); io.observe(cv); } if (root.ResizeObserver) { ro = new ResizeObserver(() => redraw()); ro.observe(cv); } document.addEventListener('visibilitychange', onVis); kick(); });
     return back;
   }

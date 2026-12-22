@@ -200,3 +200,27 @@ test('source : surnoms échappés, aucune évaluation ; anglais sans clé vide n
   for (const [k, v] of Object.entries(mine)) { assert.ok(v.trim()); assert.ok(base[k] == null, 'clé redéfinie : ' + k); }
   for (const g of X.GUARDIANS) for (const s of [g.name, g.line, g.win, ...g.story]) assert.ok(mine[s] || base[s], 'sans anglais : ' + s);
 });
+
+test('identifiants importés d\'un mauvais type : écartés, le code d\'effort ne plante pas', () => {
+  const p = profil(); p.game.exped = { cur: { ...spec, me: ['abcd'] }, ids: { a1b2c3: ['abcd'] } };
+  assert.equal(X.read(p).cur, null); assert.deepEqual(J(X.read(p).ids), {});
+  assert.equal(X.effortCode(p, at(0)), null);
+});
+
+test('écran : focus gardé dans la feuille, double toucher sans quitter, rien de peint sous le film', () => {
+  const src = readApp('app/expedition.js');
+  assert.match(src, /if \(had && !box\.contains\(document\.activeElement\)\)/);
+  assert.match(src, /if \(Date\.now\(\) - state\.sure < 700\) return;/);
+  assert.match(src, /if \(film \|\| ms - last < 66\) return;/);
+});
+
+test('code d\'effort daté du futur : refusé, ne gagne pas d\'avance et ne bloque pas les vrais codes', () => {
+  const { all } = groupe(2, 0), [a, b] = all, me = X.read(b).cur.me, id = X.read(a).cur.id;
+  const r = X.merge(a, X.encodeEffort(id, me, eff([8, 8, 8, 8, 8, 8, 8], 65535)), at(0));
+  assert.equal(r.added, 0); assert.equal(r.bad, 1);
+  assert.equal(X.view(a, at(0)).phase, 'active');
+  check(b, 0, 3);
+  assert.equal(X.merge(a, X.effortCode(b, at(0)), at(0)).added, 1);
+  // un proche dans un fuseau en avance d'un jour reste accepté
+  assert.equal(X.merge(a, X.effortCode(b, at(1, 19)), at(0)).updated, 1);
+});

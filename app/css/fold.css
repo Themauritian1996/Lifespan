@@ -1,0 +1,7 @@
+/* Lifespan — Repli des longues listes (fold.js) : téléphone seulement */
+.fold-btn { display: none; }
+@media (max-width: 640px) {
+  .fold-btn { display: flex; width: 100%; justify-content: center; min-height: 44px; margin-top: 12px; }
+  :not(.fold-open) > .fold-x { display: none !important; }
+}
+@media print { .fold-btn { display: none; } :not(.fold-open) > .fold-x { display: revert !important; } }

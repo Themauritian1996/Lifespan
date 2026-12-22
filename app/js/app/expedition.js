@@ -117,7 +117,7 @@
   // Ordre déterministe : le résultat ne dépend pas de l'ordre dans lequel les codes sont collés
   const ranked = (others, d) => Object.keys(others).sort((a, b) => total(others[b].n, d) - total(others[a].n, d) || (a < b ? -1 : 1));
   function cleanCur(c) {
-    if (!validSpec(c) || !ME_RE.test(c.me || '')) return null;
+    if (!validSpec(c) || typeof c.me !== 'string' || !ME_RE.test(c.me)) return null;
     const out = { id: c.id, from: c.from, size: c.size, g: c.g, d: c.d, me: c.me, others: {}, names: {}, end: c.end === 'won' || c.end === 'lost' ? c.end : null, item: typeof c.item === 'string' && /^[a-z]_[a-z]{3}$/.test(c.item) ? c.item : null, coins: int(c.coins, 0, COINS) ? c.coins : 0, seen: c.seen === true };
     const src = plain(c.others) && c.size > 1 ? c.others : {}, ok = {};
     Object.keys(src).forEach((k) => { if (ME_RE.test(k) && k !== c.me && validEffort(src[k])) ok[k] = { t: src[k].t, n: src[k].n.slice() }; });
@@ -128,7 +128,7 @@
   const cleanHist = (h) => (validSpec(h) && int(h.total, 0, 999) ? { id: h.id, from: h.from, size: h.size, g: h.g, d: h.d, total: h.total, won: h.won === true } : null);
   function read(prof) {
     const x = plain(prof) && plain(prof.game) && plain(prof.game.exped) ? prof.game.exped : {}, ids = {};
-    if (plain(x.ids)) Object.keys(x.ids).filter((k) => ID_RE.test(k) && ME_RE.test(x.ids[k])).slice(-20).forEach((k) => { ids[k] = x.ids[k]; });
+    if (plain(x.ids)) Object.keys(x.ids).filter((k) => ID_RE.test(k) && typeof x.ids[k] === 'string' && ME_RE.test(x.ids[k])).slice(-20).forEach((k) => { ids[k] = x.ids[k]; });
     return { v: 1, cur: cleanCur(x.cur), hist: (Array.isArray(x.hist) ? x.hist : []).map(cleanHist).filter(Boolean).slice(-MAX_HIST), claimed: (Array.isArray(x.claimed) ? x.claimed : []).filter((k) => typeof k === 'string' && ID_RE.test(k)).slice(-MAX_CLAIMED), ids };
   }
   function write(prof, x) { if (!plain(prof.game)) prof.game = {}; prof.game.exped = x; return x; }
@@ -168,13 +168,15 @@
     if (busy(x, prof, at)) return { ok: false, error: 'busy' };
     const out = start(prof, x, s, rand); merge(prof, text, at); return out;
   }
-  function merge(prof, text) {
+  function merge(prof, text, now) {
     const x = read(prof), c = x.cur, res = { ok: false, added: 0, updated: 0, same: 0, self: 0, other: 0, bad: 0, found: 0 };
     if (!c) return res;
+    // Un code daté du futur (plus que l'écart maximal entre fuseaux, 26 h) gagnerait d'avance et bloquerait les vrais codes
+    const limit = (new Date(now || Date.now()) - new Date(c.from + 'T00:00:00')) / 6e4 + 26 * 60;
     const seen = {}; // meilleure version de chaque membre dans ce texte
     extract(text, 'LE', SIZE_E).forEach((body) => {
       res.found++; const r = decodeEffort(body);
-      if (!r.ok) res.bad++; else if (r.id !== c.id || c.size === 1) res.other++; else if (r.me === c.me) res.self++; else if (newer(r.effort, seen[r.me])) seen[r.me] = r.effort;
+      if (!r.ok) res.bad++; else if (r.id !== c.id || c.size === 1) res.other++; else if (r.me === c.me) res.self++; else if (r.effort.t > limit) res.bad++; else if (newer(r.effort, seen[r.me])) seen[r.me] = r.effort;
     });
     Object.keys(seen).sort().forEach((k) => { const old = c.others[k]; if (newer(seen[k], old)) { c.others[k] = seen[k]; if (old) res.updated++; else res.added++; } else res.same++; });
     res.ok = res.added + res.updated + res.same + res.self > 0;
@@ -265,7 +267,7 @@
     all.forEach((cv) => one(cv, 2));
     const big = back.querySelector('.ex-stage canvas'); if (!big || APP.reducedMotion()) return;
     let last = 0;
-    const step = (ms) => { if (!big.isConnected) return; raf = requestAnimationFrame(step); if (ms - last < 66) return; last = ms; one(big, ms / 1000); };
+    const step = (ms) => { if (!big.isConnected) return; raf = requestAnimationFrame(step); if (film || ms - last < 66) return; last = ms; one(big, ms / 1000); };
     raf = requestAnimationFrame(step);
   }
   const stage = (gi, calm, label) => `<div class="ex-stage"><canvas data-g="${gi}" data-calm="${calm}" role="img" aria-label="${esc(T(G[gi].name))}"></canvas>${label || ''}</div>`;
@@ -364,12 +366,14 @@
     const prof = APP.active(); if (!back || !back.isConnected || !prof) return;
     if (film) { film.destroy(); film = null; }
     const before = read(prof).cur, ended = settle(prof, now()); if (ended) { save(prof); if (ended === 'won') state.film = true; }
-    const v = view(prof, now()), box = back.querySelector('[data-ex]'), sc = back.querySelector('.sheet-body');
+    const v = view(prof, now()), box = back.querySelector('[data-ex]'), sc = back.querySelector('.sheet-body'), had = box.contains(document.activeElement) || !back.contains(document.activeElement);
     const y = sc ? sc.scrollTop : 0;
     if (v) box.innerHTML = v.cur.end ? endHtml(prof, v) : liveHtml(prof, v);
     else box.innerHTML = state.screen === 'new' ? newHtml() : homeHtml(read(prof));
     if (sc) sc.scrollTop = ended || focus === 'top' ? 0 : y;
     if (focus && focus !== 'top') { const n = box.querySelector(focus); if (n) n.focus({ preventScroll: true }); }
+    // Le bouton touché n'existe plus : le focus va au message, sinon au titre, jamais hors de la feuille
+    if (had && !box.contains(document.activeElement)) { const n = box.querySelector('.ex-msg:not(:empty)') || box.querySelector('h3'); if (n) { n.tabIndex = -1; n.focus({ preventScroll: true }); } }
     animate();
     if (v && state.film && v.cur.end === 'won') { state.film = false; setSeen(prof); save(prof); playFilm(['adv/paix', 'act/lien']); }
     else if (v && state.film === 'start') { state.film = false; playFilm(['adv/gardien']); }
@@ -397,7 +401,7 @@
     else if (b.hasAttribute('data-effort')) { state.out = 'effort'; say(''); draw('#ex-effort'); }
     else if (d.copy) copy(b.closest('.ex-share').querySelector('textarea')).then((ok) => { b.textContent = T(ok ? 'Copié !' : 'Sélectionne le texte et copie-le'); });
     else if (d.share) navigator.share({ text: b.closest('.ex-share').querySelector('textarea').value }).catch(() => {});
-    else if (b.hasAttribute('data-quit')) { if (!state.sure) { state.sure = true; draw('[data-quit]'); return; } state.sure = false; leave(prof); state.screen = 'home'; say(''); save(prof); draw('top'); }
+    else if (b.hasAttribute('data-quit')) { if (!state.sure) { state.sure = Date.now(); draw('[data-quit]'); return; } if (Date.now() - state.sure < 700) return; /* double toucher */ state.sure = false; leave(prof); state.screen = 'home'; say(''); save(prof); draw('top'); }
     else if (b.hasAttribute('data-done')) { leave(prof); state.screen = 'home'; state.out = null; say(''); save(prof); draw('top'); }
   }
   function onSubmit(e) {
@@ -407,7 +411,7 @@
       if (!r.ok) { say(`<span>${ERR[r.error] || ERR.value}</span>`, false); draw(); const a = back.querySelector('#ex-join'); if (a) a.value = area.value; return; }
       state.out = null; state.film = 'start'; say('<span>Tu as rejoint l\'expédition. Envoie ton code d\'effort pour te présenter !</span>'); save(prof); draw('top');
     } else {
-      const r = merge(prof, area.value); report(r);
+      const r = merge(prof, area.value, now()); report(r);
       if (revive(prof, now()) === 'won') state.film = true;
       save(prof); draw();
       if (!r.ok) { const a = back.querySelector('#ex-paste'); if (a) a.value = area.value; }

@@ -110,8 +110,10 @@
   const view = (q, lang) => (q.by === 'ai' ? q : BANK[q.bi][lang === 'en' ? 'en' : 'fr']);
   // Aujourd'hui : quête tirée (ou non) et résultat (ou non). Une quête par jour : jamais remplacée.
   function today(prof, now) {
-    const s = read(prof), day = LS.Adventure.dk(now), done = s.done && s.done.day === day ? s.done : null;
-    return { q: s.q && s.q.day === day ? s.q : null, done };
+    const s = read(prof), day = LS.Adventure.dk(now), played = s.hist.some((h) => h.d === day);
+    // hist : horloge reculée puis remise, la journée déjà jouée ne se rejoue pas
+    const done = s.done && s.done.day === day ? s.done : played ? { day } : null;
+    return { q: s.q && s.q.day === day && !(played && done.i == null) ? s.q : null, done };
   }
   function bankIndex(prof, now) {
     const meta = LS.Adventure.metaOf(prof), list = BANK.map((q, i) => i).filter((i) => BANK[i].meta === meta || BANK[i].meta === '*');
@@ -164,7 +166,7 @@
   const RES = { crit: 'Réussite éclatante !', win: 'Réussi !', fail: 'Raté, mais en douceur', fumble: 'Complication…' };
   const D20 = '<svg viewBox="0 0 100 100" aria-hidden="true"><path class="rc-face" d="M50 4 91 27v46L50 96 9 73V27z"/><path d="M50 22 76 68H24zM50 4v18M91 27 76 68 91 73M9 27l15 41L9 73M24 68l26 28 26-28M9 27l41-5 41 5"/></svg>';
   const die = (n, result) => `<div class="rc-die" data-r="${result || ''}" data-notr>${D20}<b>${n}</b></div>`;
-  let idea = '';
+  let idea = '', ideaOf = null; // idée en cours, jamais montrée à un autre profil
 
   function resultHtml(v, d) {
     const c = v.choices[d.i] || v.choices[0], it = d.item && LS.Adventure.ITEM[d.item], win = d.result === 'win' || d.result === 'crit';
@@ -174,6 +176,7 @@
       <p class="rc-note">Une nouvelle quête t'attendra demain.</p></div>`;
   }
   function open(prof, note) {
+    if (ideaOf !== prof.id) { idea = ''; ideaOf = prof.id; }
     const A = LS.Adventure, now = new Date(), ai = APP.aiReady ? APP.aiReady() : { ready: false };
     let t = today(prof, now);
     if (!t.q && !t.done && !ai.ready) { start(prof, now); APP.store.save(); t = today(prof, now); }
@@ -195,6 +198,7 @@
     }
     const back = APP.sheet('Le Maître du jeu', `<div class="gf rc">${body}</div>`), box = back.querySelector('.rc'), q = (s) => back.querySelector(s);
     if (t.q) LS.Chronique.mountPlate(q('[data-plate]'), ['adv/' + t.q.meta + '/0', 'adv/rencontre', 'garden', 'tower']);
+    if (!back.contains(document.activeElement)) { const h = q('.rc-h, .rc-title, .rc-story'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
     const preview = () => { const pre = q('.rc-data pre'); if (pre && !t.q) pre.textContent = JSON.stringify(aiData(prof, idea), null, 2); };
     preview();
     const input = q('#rc-idea'); if (input) input.addEventListener('input', () => { idea = input.value; preview(); });

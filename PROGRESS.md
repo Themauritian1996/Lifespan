@@ -58,3 +58,10 @@
 | 2026-12-22 | Objectifs par IA sur une durée choisie | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
 | 2026-12-22 | Plans animés rendus (Canva H3 Max), 11 clés, repli dessiné | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
 | 2026-12-22 | Revue indépendante : 3 élevés, 3 moyens, 1 faible corrigés ; départ IA réaliste, série protégée en Repos | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | 12 plans Flow intégrés (quatre saisons du Voyage, Sagesse, Sommeil, histoires), film du boss apaisé | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Personnage féminin / masculin / neutre, titres accordés, anglais complet | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | La Chronique et Le Maître du jeu | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Expédition à plusieurs par codes | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Les Saisons et Le Refuge | claude | sonnet | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Relecture indépendante des 5 modes : 1 grave, 6 moyens et des mineurs corrigés | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |
+| 2026-12-22 | Accord IA au clavier, pluriels, repli des longues listes sur téléphone | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/anime |

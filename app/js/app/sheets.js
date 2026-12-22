@@ -133,8 +133,7 @@
     } else if (setTab === 'prefs') {
       const seg = (name, cur, opts) => `<div class="seg" role="group" data-pref="${name}">${opts.map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${String(cur) === String(k)}">${l}</button>`).join('')}</div>`;
       body = `<div class="stack">
-        <span class="label">Langue</span>${seg('lang', P.lang, [['fr', 'Français'], ['en', 'English']])}
-        <span class="label" style="margin-top:8px">Thème</span>${seg('theme', P.theme, [['system', 'Système'], ['dark', 'Sombre'], ['light', 'Clair']])}
+        <span class="label">Thème</span>${seg('theme', P.theme, [['system', 'Système'], ['dark', 'Sombre'], ['light', 'Clair']])}
         <span class="label" style="margin-top:8px">Couleur d'accent</span>
         <div class="swatches" role="group" aria-label="Couleur d'accent">${[['signal', '#ff3b30', 'Rouge signal'], ['amber', '#ffb020', 'Ambre'], ['mint', '#3ddc97', 'Menthe'], ['ice', '#6cc5ff', 'Glace'], ['mono', '#f3f3f0', 'Blanc']].map(([k, c, l]) => `<button type="button" data-acc="${k}" aria-pressed="${P.accent === k}" style="background:${c}" aria-label="${l}" title="${l}"></button>`).join('')}</div>
         <span class="label" style="margin-top:8px">Taille du texte</span>${seg('zoom', P.zoom, [[0.92, 'Compacte'], [1, 'Normale'], [1.1, 'Grande'], [1.22, 'Très grande']])}
@@ -174,7 +173,8 @@
         <p class="xs muted">« Réinitialiser » remet à zéro XP, badges, quêtes et check-ins du profil actif, sans toucher à tes valeurs de santé. « Effacer » supprime tous les profils ${store.mode === 'account' ? 'de ton compte' : 'de cet appareil'}.</p>
         <div data-wipe-io></div>`;
     }
-    const back = sheet('Profil et réglages', tabs + `<div class="set-body" style="margin-top:14px">${body}</div>`);
+    const langBar = `<div class="row set-lang" style="margin-bottom:10px;gap:10px"><span class="label" data-notr>🌐 Langue · Language</span><div class="seg" role="group" data-pref="lang" aria-label="Langue">${[['fr', 'Français'], ['en', 'English']].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${P.lang === k}">${l}</button>`).join('')}</div></div>`;
+    const back = sheet('Profil et réglages', langBar + tabs + `<div class="set-body" style="margin-top:14px">${body}</div>`);
     const again = () => { const sc = back.querySelector('.sheet-body') || back.querySelector('.sheet'); const y = sc ? sc.scrollTop : 0; sheetProfiles(); const sh = $('#sheet .sheet-body') || $('#sheet .sheet'); if (sh) sh.scrollTop = y; };
     const up = back.querySelector('[data-univ-panel]');
     if (up && APP.universePanel) APP.universePanel(up, again);

@@ -32,7 +32,7 @@
   const TITLES = ['Éveil', 'Initié·e', 'Explorateur·rice', 'Régulier·ère', 'Athlète du quotidien', 'Stratège', 'Architecte de vie', 'Maître du temps', 'Légende'];
   // Rangs : un palier tous les 2 niveaux (niveau 1, 3, 5…) ; les noms passent par APP.word('rank_N', …) pour l'univers actif
   const rankIdx = (lvl) => Math.min(TITLES.length - 1, Math.floor((Math.max(1, lvl) - 1) / 2));
-  const rankName = (i) => APP.word('rank_' + (i + 1), TITLES[i]);
+  const rankName = (i) => { const n = APP.word('rank_' + (i + 1), TITLES[i]); return APP.accordTitle ? APP.accordTitle(n) : n; };
   const titleOf = (lvl) => rankName(rankIdx(lvl));
   // Rang, palier suivant et progression (0–1) vers le rang suivant, à partir de l'XP
   function rankInfo(xp) {

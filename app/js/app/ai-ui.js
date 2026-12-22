@@ -136,7 +136,7 @@
     const prov = esc(P[s.provider].label);
     if (st.view === 'consent' || st.view === 'preview') {
       return `<div class="ai-box"><h3 class="ai-h3" tabindex="-1" data-ai-focus>${st.view === 'consent' ? 'Avant l\'envoi' : 'Données envoyées'}</h3>
-        <p class="small"><span>Voici exactement les données envoyées à</span> <span>${prov}</span><span>, avec une consigne de coach. Le fournisseur facture la demande sur ton compte. Ni nom, ni e-mail, ni identifiant.</span></p>
+        <p class="small"><span>Voici exactement les données envoyées à</span> <span>${prov}</span><span>, avec les instructions de l’application. Le fournisseur facture la demande sur ton compte. Ni nom, ni e-mail, ni identifiant.</span></p>
         ${preHtml(st)}
         <div class="ai-acts">${st.view === 'consent' ? '<button type="button" class="btn sm primary" data-ai-consent>J\'accepte et j\'envoie</button><button type="button" class="btn sm" data-ai-close>Annuler</button>' : '<button type="button" class="btn sm" data-ai-close>Fermer</button>'}</div></div>`;
     }
@@ -253,13 +253,15 @@
       box.setAttribute('data-ai-consent-modal', '1');
       box.innerHTML = `<div class="ai-box ai-modal" role="dialog" aria-modal="true" aria-labelledby="ai-plan-h">
         <h3 class="ai-h3" id="ai-plan-h" tabindex="-1">Avant l'envoi</h3>
-        <p class="small"><span>Voici exactement les données envoyées à</span> <span>${esc(P[provider].label)}</span><span>, avec une consigne de coach. Le fournisseur facture la demande sur ton compte. Ni nom, ni e-mail, ni identifiant.</span></p>
+        <p class="small"><span>Voici exactement les données envoyées à</span> <span>${esc(P[provider].label)}</span><span>, avec les instructions de l’application. Le fournisseur facture la demande sur ton compte. Ni nom, ni e-mail, ni identifiant.</span></p>
         <pre class="ai-pre" data-notr tabindex="0" aria-label="Données envoyées">${esc(JSON.stringify(data, null, 2))}</pre>
         <div class="ai-acts"><button type="button" class="btn sm primary" data-ok>J'accepte et j'envoie</button><button type="button" class="btn sm" data-no>Annuler</button></div></div>`;
       const done = (v) => { document.removeEventListener('keydown', onKey, true); box.remove(); if (prev && prev.focus) { try { prev.focus(); } catch (e) { /* rien */ } } resolve(v); };
       const onKey = (e) => {
-        if (e.key === 'Escape') { e.preventDefault(); done(false); return; }
+        // la feuille ouverte dessous écoute aussi Tab et Échap : elle ne doit pas les recevoir
+        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(false); return; }
         if (e.key !== 'Tab') return;
+        e.stopImmediatePropagation();
         // piège du focus : Tab / Maj+Tab restent dans la fenêtre
         const f = Array.from(box.querySelectorAll('button,[tabindex="0"],[tabindex="-1"]')).filter((n) => !n.disabled);
         if (!f.length) return;

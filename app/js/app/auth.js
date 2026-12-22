@@ -34,6 +34,7 @@
     const P = LS.Prefs.get(), Cl = LS.Cloud;
     authFrame(`
       <p class="auth-tag">Simule ta vie. Découvre tes leviers. Construis de meilleures habitudes.</p>
+      <span class="label" data-notr>🌐 Langue · Language</span>
       <div class="seg" role="group" aria-label="Langue" id="w-lang">${[['fr', 'Français'], ['en', 'English']].map(([k, l]) => `<button type="button" data-l="${k}" aria-pressed="${P.lang === k}">${l}</button>`).join('')}</div>
       ${Cl.enabled ? `<button class="btn primary wide" type="button" data-w="signup">Créer un compte</button><button class="btn wide" type="button" data-w="signin">Se connecter</button><div class="or"><span>ou</span></div>` : ''}
       <button class="btn ${Cl.enabled ? 'ghost' : 'primary'} wide" type="button" data-w="local">Utiliser sans compte</button>

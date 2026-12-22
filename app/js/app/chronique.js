@@ -15,7 +15,7 @@
   const monday = (d) => { const k = dk(d), x = new Date(k + 'T12:00:00'); return shift(k, -((x.getDay() + 6) % 7)); };
   const lastWeek = (now) => shift(monday(now), -7);
   const weekNo = (w) => Math.round(Date.parse(w + 'T00:00:00Z') / 864e5 / 7);
-  const isMonday = (w) => isDay(w) && monday(w + 'T12:00:00') === w;
+  const isMonday = (w) => isDay(w) && w >= '2000' && monday(w + 'T12:00:00') === w;
 
   /* ---------- Faits de jeu d'une semaine ---------- */
   function cleanFacts(f) {
@@ -254,6 +254,7 @@
     const empty = !ep && !w ? '<div class="rc-page"><div class="rc-plate" data-plate></div><p class="rc-empty">La première page s\'écrira quand ta première semaine de jeu sera terminée. Un épisode arrive chaque lundi.</p></div>' : '';
     const back = APP.sheet('La Chronique', `<div class="gf rc">${offer}${note ? `<p class="rc-note" role="status">${esc(note)}</p>` : ''}${ep ? page(ep) : ''}${empty}${album}</div>`);
     mountPlate(back.querySelector('[data-plate]'), ep ? plates(ep.f, ep.w) : ['garden']);
+    if (!back.contains(document.activeElement)) { const h = back.querySelector('#rc-h, .rc-empty'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
     back.querySelector('.rc').addEventListener('click', async (e) => {
       const b = e.target.closest('button');
       if (!b || b.disabled) return;

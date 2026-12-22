@@ -46,7 +46,7 @@
     'Demander': 'Ask', 'Voir les données envoyées': 'See the data sent', 'Données envoyées': 'Data sent',
     "Avant l'envoi": 'Before sending',
     'Voici exactement les données envoyées à': 'Here is exactly the data sent to',
-    ', avec une consigne de coach. Le fournisseur facture la demande sur ton compte. Ni nom, ni e-mail, ni identifiant.': ', with coaching instructions. The provider bills the request to your account. No name, no e-mail, no identifier.',
+    ', avec les instructions de l’application. Le fournisseur facture la demande sur ton compte. Ni nom, ni e-mail, ni identifiant.': ', with the app’s instructions. The provider bills the request to your account. No name, no e-mail, no identifier.',
     "Question envoyée, avec une liste de références de l'app :": "Question sent, with a list of the app's references:",
     "J'accepte et j'envoie": 'I agree, send', 'Annuler': 'Cancel', 'Fermer': 'Close', 'Réessayer': 'Try again',
     'Le coach réfléchit…': 'The coach is thinking…', 'Réponse coupée (trop longue).': 'Answer cut short (too long).',

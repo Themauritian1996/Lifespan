@@ -109,3 +109,42 @@ test('banque : au moins 25 quêtes, 5 univers, complètes en FR et EN', () => {
     assert.ok(AI.parseQuest(JSON.stringify(q[lang])), lang + ' ' + q[lang].title);
   }
 });
+
+test('horloge reculée puis remise : la quête d\'un jour déjà joué ne se rejoue pas', () => {
+  const p = prof(), day = (n) => new Date('2026-12-' + n + 'T12:00:00');
+  M.start(p, day(22)); assert.equal(M.play(p, 0, rng(0.9), day(22)).ok, true);
+  M.start(p, day(21)); assert.equal(M.play(p, 0, rng(0.9), day(21)).ok, true);
+  assert.ok(M.today(p, day(22)).done, 'le 22 reste joué');
+  assert.equal(M.start(p, day(22)), null);
+  const bag = JSON.stringify(p.game.adv.bag), xp = p.xp;
+  assert.equal(M.play(p, 0, rng(0.9), day(22)).reason, 'done');
+  assert.equal(JSON.stringify(p.game.adv.bag), bag); assert.equal(p.xp, xp);
+  assert.ok(M.start(p, day(23)), 'le lendemain, une nouvelle quête');
+});
+
+test('épisode importé d\'une date absurde : écarté, l\'album reste lisible', () => {
+  const p = { game: { chron: { eps: [{ w: '1950-01-02', f: {} }, { w: W, f: {} }] } } };
+  const eps = C.read(p).eps;
+  for (const e of eps) for (const l of ['fr', 'en']) assert.ok(C.story(e, l).title);
+  assert.deepEqual(eps.map((e) => e.w), [W]);
+});
+
+test('écrans : l\'idée d\'un profil n\'est pas montrée à un autre ; la feuille prend le focus', () => {
+  const gm = readApp('app/maitre.js'), ch = readApp('app/chronique.js');
+  assert.match(gm, /if \(ideaOf !== prof\.id\) \{ idea = ''; ideaOf = prof\.id; \}/);
+  for (const s of [gm, ch]) assert.match(s, /if \(!back\.contains\(document\.activeElement\)\)[^\n]*h\.focus\(/);
+});
+
+test('Le camp : la tuile garde son bouton quand la carte se rafraîchit (retour du focus)', () => {
+  // Faux DOM : seuls les boutons data-camp comptent
+  const node = () => { let html = '', tiles = []; return { set innerHTML(v) { html = v; tiles = [...v.matchAll(/data-camp="(\w+)">(.*?)<\/button>/g)].map((m) => ({ dataset: { camp: m[1] }, innerHTML: m[2] })); }, get innerHTML() { return html; }, querySelectorAll: () => tiles, addEventListener() {} }; };
+  const el = node(), on = {}; let slot, badge = 'a';
+  const c = { console, document: { createElement: node, querySelectorAll: () => [el] } }; c.window = c;
+  c.LS = { app: { slot: (n, f) => { slot = f; }, on: (n, f) => { on[n] = f; }, esc: String, active: () => ({}) } };
+  vm.createContext(c); vm.runInContext(readApp('app/camp.js'), c);
+  c.LS.app.camp.add({ id: 'x', title: 'X', sub: () => '', badge: () => badge, open() {} });
+  slot(el, {}); const before = el.querySelectorAll()[0];
+  badge = 'b'; on.camp();
+  assert.equal(el.querySelectorAll()[0], before);
+  assert.match(before.innerHTML, />b</);
+});

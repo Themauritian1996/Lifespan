@@ -111,7 +111,7 @@
     "{n} jour(s) de plus pour le niveau {l}.": "{n} more day(s) to level {l}.",
     "{n} jour(s) de plus pour le construire.": "{n} more day(s) to build it.",
     "Niveau maximal. Merci pour tous ces jours.": "Top level. Thank you for all those days.",
-    "{n} construction(s) sur 12. Rien ne se dégrade : chaque jour compte pour toujours.": "{n} of 12 building(s). Nothing decays: every day counts forever.",
+    "{n} construction(s) sur 12. Rien ne se dégrade : chaque jour compte pour toujours.": "{n} of 12 building(s). Nothing decays: every day counts forever.",
     "Une tente, un feu, et tout un vallon à peupler. Ta première construction arrive après 3 jours d’un même geste.": "A tent, a fire and a whole valley to fill. Your first building arrives after 3 days of the same kind of habit.",
     "Touche un emplacement pour y poser la construction.": "Tap a spot to place the building there.",
     "Touche une construction pour connaître son histoire.": "Tap a building to hear its story.",

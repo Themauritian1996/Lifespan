@@ -55,6 +55,7 @@
     if (n >= TIERS[4]) give(m, today);
     let caught = 0;
     if (s.catch) {
+      if (s.catch.from > today) s.catch.from = today; // horloge reculée : le rattrapage repart d'aujourd'hui
       caught = days.filter((k) => k >= s.catch.from).length;
       if (caught >= CATCH) give(s.catch.m, today);
       if (s.got[s.catch.m]) s.catch = null;
@@ -102,7 +103,7 @@
   if (!APP.camp || !root.document) return;
   const esc = (s) => APP.esc(s);
   const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-  const fill = (s, v) => T(s).replace(/\{(\w+)\}/g, (_, k) => v[k]);
+  const fill = (s, v) => { const r = T(s).replace(/\{(\w+)\}/g, (_, k) => v[k]); return LS.i18n && LS.i18n.plural ? LS.i18n.plural(r) : r; };
   const save = (prof) => { if (APP.store) APP.store.save(); APP.emit('camp', { prof }); };
 
   function paintCanvas(cv, m, got, big) {
@@ -141,7 +142,7 @@
     back.addEventListener('click', (e) => {
       const b = e.target.closest('[data-month]'), c = e.target.closest('[data-catch]');
       if (b) { show(+b.dataset.month); detail.scrollIntoView({ block: 'nearest' }); }
-      if (c && startCatch(prof, +c.dataset.catch, new Date())) { save(prof); Object.assign(st, sync(prof, new Date())); show(+c.dataset.catch); }
+      if (c && startCatch(prof, +c.dataset.catch, new Date())) { save(prof); Object.assign(st, sync(prof, new Date())); show(+c.dataset.catch); back.querySelector(`[data-month="${c.dataset.catch}"]`).focus({ preventScroll: true }); }
     });
   }
 

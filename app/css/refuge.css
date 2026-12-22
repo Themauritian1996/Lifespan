@@ -10,8 +10,8 @@
 .rf-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .rf-card h4, .sz-detail h4 { margin: 0; font-size: 1.1rem; }
 .rf-stars { white-space: nowrap; letter-spacing: 1px; }
-.rf-stars i { font-style: normal; color: var(--line-strong); }
-.rf-stars i.on { color: #e8a91c; }
+.rf-stars i { font-style: normal; color: var(--muted); }
+.rf-stars i.on { color: color-mix(in srgb, #e8a91c 50%, var(--text)); }
 .rf-grow, .rf-prog { font-size: 0.9rem; color: var(--text-2); }
 .rf-roofs, .rf-spots { display: flex; flex-wrap: wrap; gap: 6px; }
 .rf-roofs button { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--line-strong); background: var(--c); cursor: pointer; }
