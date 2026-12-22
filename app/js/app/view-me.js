@@ -22,14 +22,8 @@
       ${prof.example ? '<div class="banner"><span><b>Profil exemple.</b> Personnage fictif.</span><button type="button" class="btn sm" data-open="edit">Créer mon profil</button></div>' : ''}
       <ul class="me-list">
         ${quick ? sheet('edit', '', 'Préciser mes habitudes', 'Pour une meilleure estimation') : sheet('edit', '', 'Mes habitudes', 'Modifier mes valeurs')}
-        ${link('#health', 'Ma santé en détail', 'Chiffres, risques, leviers')}
-        ${link('#sim', 'Simulateur', 'Essayer un changement')}
-        ${link('#time', 'Dans le temps', 'Journal et calendrier')}
         ${link('#quests', 'Quêtes', 'Mes quêtes et mon check-in')}
-        ${link('#science', 'Science et sources', 'D\'où viennent les chiffres')}
-        ${sheet('profiles', 'prefs', 'Réglages', 'Thème, unités, profils, données')}
-        ${sheet('profiles', 'ia', 'IA', 'Facultatif, avec ta propre clé')}
-        ${sheet('profiles', 'account', 'Compte', 'Facultatif, sauvegarde chiffrée')}
+        ${sheet('profiles', 'menu', 'Réglages', 'Affichage, rappels, compte, IA, données')}
       </ul></div>`;
   }
   APP.views.me = viewMe;

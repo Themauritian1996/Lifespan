@@ -1,0 +1,71 @@
+/* Lifespan — Longévité : les statistiques et quatre scénarios comparés (aujourd'hui, à ton rythme, plan tenu, tous les leviers).
+   Aucun calcul nouveau : LS.engine pour les chiffres, LS.Quest.projection pour les valeurs du plan. Toujours des estimations. */
+(function () {
+  const LS = window.LS, APP = LS.app = LS.app || {};
+  if (!APP.views) return;
+  const { C, E, VAR, esc, clamp } = APP, f0 = (x) => APP.f0(x), f1 = (x) => APP.f1(x), pct = (x) => APP.pct(x);
+  let pick = null, openD = {};
+  // [{ id, label, sub, ok, le, hale, p }] ; « le » et « hale » viennent de la projection pour rester identiques à Mon chemin
+  function scenarios(prof) {
+    const c = APP.ctxFor(prof), base = c.p, q = LS.Quest && LS.Quest.projection ? LS.Quest.projection(prof, new Date(), { params: true }) : null, best = E.applyLevers(base), b = E.core(best), k = q && q.params;
+    const out = [{ id: 'now', label: 'Aujourd\'hui', sub: 'Tes habitudes actuelles', ok: true, le: c.ev.leTotal, hale: c.ev.haleTotal, p: base }];
+    out.push({ id: 'pace', label: 'À ton rythme', sub: k && k.pace ? 'Ce que tu fais déjà' : q ? 'Après 5 jours de gestes' : 'Choisis un but', ok: !!(k && k.pace), le: q && q.le.pace, hale: q && q.hale.pace, p: k && k.pace });
+    out.push({ id: 'kept', label: 'Plan tenu', sub: k ? 'Tes 3 gestes, dans la durée' : 'Choisis un but', ok: !!k, le: q && q.le.kept, hale: q && q.hale.kept, p: k && k.kept });
+    out.push({ id: 'best', label: 'Tous tes leviers', sub: 'Le maximum du modèle', ok: true, le: Math.max(c.ev.leTotal, b.leTotal), hale: Math.max(c.ev.haleTotal, b.haleTotal), p: best });
+    return { c, q, list: out };
+  }
+  const diff = (x, y) => (x - y >= 0.05 ? '+' + f1(x - y) : '');
+  function viewLong(view, prof) {
+    const S = scenarios(prof), { c, q } = S, ev = c.ev, age = ev.age, now = S.list[0];
+    if (!pick || !S.list.some((s) => s.id === pick && s.ok)) pick = 'now';
+    const lev = c.lev.list.slice(0, 5), quick = prof.game && prof.game.quick;
+    view.innerHTML = `<div class="lon">
+      <div><h1>Longévité</h1><p class="small muted">Des estimations tirées de grandes études, pas une prédiction pour toi.</p></div>
+      ${prof.example ? '<p class="small"><b>Profil exemple.</b> <span>Chiffres fictifs.</span></p>' : ''}
+      ${quick ? '<div class="banner"><span>Ces chiffres partent de valeurs moyennes, pas des tiennes.</span><button type="button" class="btn sm" data-open="edit">Préciser mes habitudes</button></div>' : ''}
+      <div class="lon-pick" role="group" aria-label="Scénario">${S.list.map((s) => `<button type="button" data-sc="${s.id}" ${s.ok ? '' : 'disabled'} aria-pressed="${s.id === pick}"><b>${s.label}</b><span>${s.sub}</span></button>`).join('')}</div>
+      <section class="tile" aria-live="polite" data-lon-main></section>
+      <section class="tile"><h2>Courbe de survie</h2><div class="legend"><span style="color:var(--accent)"><i></i><span data-lon-name></span></span><span style="color:var(--text)" data-lon-ref><i class="dash"></i>Aujourd'hui</span><span style="color:var(--muted)"><i class="dash"></i>Moyenne du pays</span></div><div class="chart" data-lon-curve></div><p class="xs muted">Part des personnes au profil semblable encore en vie à chaque âge.</p></section>
+      <section class="tile"><h2>Comparer les scénarios</h2><table class="lon-table"><thead><tr><th scope="col"></th><th scope="col">En bonne santé</th><th scope="col">Espérance de vie</th></tr></thead><tbody>${S.list.map((s) => `<tr data-row="${s.id}"><th scope="row">${s.label}</th>${s.ok ? `<td data-notr>${f1(s.hale)}</td><td data-notr>${f1(s.le)}</td>` : '<td colspan="2" class="muted">bientôt</td>'}</tr>`).join('')}<tr><th scope="row">Moyenne du pays</th><td data-notr>${f1(ev.popHaleTotal)}</td><td data-notr>${f1(ev.popLeTotal)}</td></tr></tbody></table>
+        <p class="xs muted">En années d'âge atteint. Les gains supposent que tu gardes ces habitudes dans la durée.</p></section>
+      ${lev.length ? `<section class="tile"><h2>Tes meilleurs leviers</h2><ul class="lon-lev">${lev.map((l) => { const v = VAR[l.id]; return `<li><span><b>${esc(v.label)}</b><span class="xs muted">${esc(APP.fmtVal(v, l.from, c.p))} → ${esc(APP.fmtVal(v, l.to, Object.assign({}, c.p, { [l.id]: l.to })))}</span></span><em><span data-notr>+${f1(l.dLE)}</span> ans</em><button type="button" class="btn sm" data-lev="${esc(l.id)}">Simuler</button></li>`; }).join('')}</ul><p class="xs muted">Années d'espérance de vie, chaque levier pris seul. Elles ne s'additionnent pas exactement.</p></section>` : ''}
+      <details class="tile pth-fold" data-d="risk"><summary><h2>Risques de maladie</h2></summary><ul class="lon-risk" data-lon-risk></ul><p class="xs muted">Ordre de grandeur sur l'horizon indiqué, selon le scénario choisi.</p></details>
+      <details class="tile pth-fold" data-d="dom"><summary><h2>Ce qui compte le plus chez toi</h2></summary><div data-lon-dom></div><p class="xs muted">Années apportées ou retirées par domaine, par rapport à un profil moyen.</p></details>
+      <ul class="me-list lon-more">${[['sim', 'Simulateur', 'Essayer tes propres changements'], ['time', 'Dans le temps', 'Évolution, journal et calendrier'], ['health', 'Tous les chiffres', 'Ancien écran complet, bien-être compris'], ['science', 'Science et sources', 'D\'où viennent les chiffres']].map(([h, t, s]) => `<li><a class="me-row" href="#${h}"><span><b>${t}</b><span class="xs muted">${s}</span></span>${APP.icon('right')}</a></li>`).join('')}</ul>
+      <p class="disclaimer">Lifespan est un outil d'éducation à la santé, pas un dispositif médical. Parle de ta santé avec un·e professionnel·le.</p></div>`;
+    const $ = (s) => view.querySelector(s), memo = {};
+    view.querySelectorAll('details[data-d]').forEach((d) => { d.open = !!openD[d.dataset.d]; d.addEventListener('toggle', () => { openD[d.dataset.d] = d.open; if (d.open) fold(d.dataset.d); }); });
+    const evOf = (s) => memo[s.id] || (memo[s.id] = s.id === 'now' ? ev : E.evaluate(s.p, { skipOpt: true }));
+    const cut = (a) => a.filter((o) => o.x <= 105).map((o) => ({ x: o.x, y: o.y * 100 }));
+    function fold(k) {
+      const s = S.list.find((x) => x.id === pick), e = evOf(s);
+      if (k === 'risk') $('[data-lon-risk]').innerHTML = LS.CAUSES.map((z) => { const o = e.causes[z.id], o0 = ev.causes[z.id]; return `<li><span>${esc(z.label)} <span class="xs muted">${esc(z.horizon)}</span></span><b data-notr>${o.p < 0.1 ? f1(o.p * 100) : f0(o.p * 100)} %</b><div class="meter" aria-hidden="true"><i style="width:${clamp(o.p * 200, 1, 100)}%"></i></div>${s.id !== 'now' && o0.p - o.p >= 0.0005 ? `<span class="xs muted"><span>Aujourd'hui</span> <span data-notr>${o0.p < 0.1 ? f1(o0.p * 100) : f0(o0.p * 100)} %</span></span>` : ''}</li>`; }).join('');
+      if (k === 'dom' && !$('[data-lon-dom]').firstChild) { const d = c.dom || (c.dom = E.domainImpact(c.p)), m = Math.max(1, ...d.map((x) => Math.abs(x.years))); $('[data-lon-dom]').innerHTML = d.map((x) => `<div class="dom-row"><span>${esc(x.label)}</span><div class="dom-track"><i class="${x.years >= 0 ? 'pos' : 'neg'}" style="width:${(Math.abs(x.years) / m) * 50}%"></i></div><span class="v" data-notr>${APP.sign(x.years)}</span></div>`).join(''); }
+    }
+    function show() {
+      const s = S.list.find((x) => x.id === pick), e = evOf(s), top = Math.max(100, ...S.list.filter((x) => x.ok).map((x) => x.le)), w = (x) => ((Math.max(0, x) / top) * 100).toFixed(2) + '%', h = Math.max(age, s.hale), old = $('.lon-life');
+      view.querySelectorAll('[data-sc]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sc === pick))); view.querySelectorAll('[data-row]').forEach((r) => r.classList.toggle('on', r.dataset.row === pick));
+      const big = (t, v, v0) => `<div><span class="small muted">${t}</span><span class="lon-n"><span data-notr>${f1(v)}</span> <small>ans</small></span><span class="lon-up">${s.id !== 'now' && diff(v, v0) ? `<span data-notr>${diff(v, v0)}</span> <span>vs aujourd'hui</span>` : ''}</span></div>`;
+      const W = [w(age), w(h - age), w(s.le - h)];
+      $('[data-lon-main]').innerHTML = `<div class="lon-big">${big('En bonne santé jusqu\'à', s.hale, now.hale)}${big('Espérance de vie', s.le, now.le)}</div>
+        <div class="lon-life" role="img" aria-label="Années vécues, années attendues en bonne santé, années avec limitations">${['a', 'b', 'c'].map((k, i) => `<i class="${k}" style="width:${old ? old.children[i].style.width : W[i]}"></i>`).join('')}</div>
+        <div class="lon-key"><span><i style="background:var(--text-2)"></i>Vécu</span><span><i style="background:var(--accent)"></i>En bonne santé</span><span><i style="background:var(--warn)"></i>Avec des limites</span></div>
+        <dl class="lon-stats"><div><dt>Âge de risque</dt><dd data-notr>${f1(e.riskAge)}</dd><dd><span>ton âge</span> <span data-notr>${f0(Math.floor(age))}</span></dd></div><div><dt>Risque de décès à 10 ans</dt><dd data-notr>${pct(e.mort10)}</dd><dd><span>moyenne</span> <span data-notr>${pct(E.core(c.p, { scale: 0 }).mort10)}</span></dd></div><div><dt>Fourchette</dt><dd data-notr>${f0(e.leLo)}–${f0(e.leHi)}</dd><dd>espérance de vie</dd></div><div><dt>Potentiel exploité</dt><dd data-notr>${f0(clamp(((s.le - age) / Math.max(1, S.list[3].le - age)) * 100, 1, 100))} %</dd><dd>de tous tes leviers</dd></div></dl>
+        ${q && q.unsaid && s.id !== 'now' ? '<p class="small">Ton profil dit que tu n\'as jamais fumé. Précise ton tabac : ces chiffres n\'en tiennent pas compte.</p>' : ''}`;
+      if (old) requestAnimationFrame(() => requestAnimationFrame(() => { const n = $('.lon-life'); if (n) Array.from(n.children).forEach((x, i) => { x.style.width = W[i]; }); }));
+      $('[data-lon-ref]').hidden = s.id === 'now';
+      $('[data-lon-name]').textContent = LS.i18n ? LS.i18n.t(s.label) : s.label;
+      requestAnimationFrame(() => { const el = $('[data-lon-curve]'); if (!el) return; const ser = [{ label: 'Moyenne', color: 'var(--muted)', dash: true, points: cut(E.survival(c.p, { scale: 0 })) }]; ser.push({ label: s.label, color: 'var(--accent)', points: cut(E.survival(s.p)), area: true }); if (s.id !== 'now') ser.push({ label: 'Aujourd\'hui', color: 'var(--text)', dash: true, points: cut(E.survival(c.p)) });
+        C.line(el, { series: ser, xType: 'num', yMin: 0, yMax: 100, yFmt: (v) => f0(v) + ' %', xFmt: (v) => f0(v), xTip: (v) => f0(v) + ' ans', height: 230, noDirect: true, aria: 'Courbes de survie' }); });
+      Object.keys(openD).forEach((k) => { if (openD[k]) fold(k); });
+    }
+    show();
+    view.querySelector('.lon').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-sc]'), l = e.target.closest('[data-lev]');
+      if (b && !b.disabled) { pick = b.dataset.sc; show(); }
+      if (l) { const id = l.dataset.lev, st = APP.simState; st.forId = prof.id; st.values = Object.assign({}, prof.values); st.values[id] = E.leverValue(c.p, VAR[id]); if (id === 'smoke') st.values.quit_years = 0; location.hash = '#sim'; }
+    });
+  }
+  LS.longLogic = { scenarios };
+  APP.views.longevity = viewLong;
+})();

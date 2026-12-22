@@ -45,7 +45,7 @@
       ${!p.none && !flat ? '<p class="xs muted">Ces gains supposent que tu gardes ces habitudes dans la durée, bien après la fin du plan.</p>' : ''}
       ${prof.game && prof.game.quick ? '<p class="small">Tes habitudes ne sont pas encore précisées : ces chiffres partent de valeurs moyennes, pas des tiennes.</p>' : ''}
       ${p.unsaid ? '<button type="button" class="btn" data-open="edit">Préciser mes habitudes</button>' : ''}
-      <p class="xs muted">Une estimation statistique à partir de moyennes de population, pas une prédiction pour toi.</p></section>`;
+      <p class="xs muted">Une estimation statistique à partir de moyennes de population, pas une prédiction pour toi.</p><a class="btn" style="align-self:flex-start;min-height:44px" href="#longevity">Voir ma longévité</a></section>`;
   }
   function goalHTML(prof) {
     const h = huntOf(prof);

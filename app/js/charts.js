@@ -152,7 +152,8 @@
       hit.addEventListener('pointerleave', (ev) => { if (!ev || ev.pointerType !== 'touch') hide(); });
     };
     draw();
-    if (!el._ro) { el._ro = new ResizeObserver(() => { if (el.clientWidth !== el._w) { el._w = el.clientWidth; draw(); } }); el._ro.observe(el); }
+    el._draw = draw; // toujours la dernière configuration, même après une rotation
+    if (!el._ro) { el._ro = new ResizeObserver(() => { if (el.clientWidth !== el._w) { el._w = el.clientWidth; el._draw(); } }); el._ro.observe(el); }
     el._w = el.clientWidth;
   }
 

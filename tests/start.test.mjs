@@ -5,12 +5,14 @@ import { readFileSync } from 'node:fs';
 
 const read = (f) => readFileSync(new URL('../app/' + f, import.meta.url), 'utf8');
 
-test('trois onglets, et les anciennes adresses rangées sous « Moi »', () => {
+test('quatre onglets, les écrans de chiffres rangés sous « Longévité », la barre du bas a une colonne par onglet', () => {
   const core = read('js/app/core.js');
   const block = core.slice(core.indexOf('const ROUTES = ['), core.indexOf('const tabOf'));
-  const ids = [...block.matchAll(/id: '(\w+)'(, parent: 'me')?/g)];
-  assert.deepEqual(ids.filter((m) => !m[2]).map((m) => m[1]), ['now', 'path', 'me']);
-  assert.deepEqual(ids.filter((m) => m[2]).map((m) => m[1]).sort(), ['health', 'quests', 'science', 'sim', 'time']);
+  const ids = [...block.matchAll(/id: '(\w+)'(?:, parent: '(\w+)')?/g)], under = (p) => ids.filter((m) => m[2] === p).map((m) => m[1]).sort(), tabs = under(undefined);
+  assert.deepEqual(ids.filter((m) => !m[2]).map((m) => m[1]), ['now', 'path', 'longevity', 'me']);
+  assert.deepEqual(under('longevity'), ['health', 'science', 'sim', 'time']);
+  assert.deepEqual(under('me'), ['quests']);
+  assert.ok(read('css/start.css').includes(`.tabbar { grid-template-columns: repeat(${tabs.length}, `));
 });
 
 test('chaque lien de « Moi » mène à une route connue', () => {
@@ -21,10 +23,10 @@ test('chaque lien de « Moi » mène à une route connue', () => {
 test('les textes du départ et de « Mon chemin » ont leur anglais', () => {
   const g = {};
   globalThis.window = g;
-  ['js/i18n/en-start.js', 'js/i18n/en-path.js'].forEach((f) => new Function('window', read(f))(g));
+  ['js/i18n/en-start.js', 'js/i18n/en-path.js', 'js/i18n/en-long.js'].forEach((f) => new Function('window', read(f))(g));
   delete globalThis.window;
   const en = g.LS.I18N_EN;
-  ['Ton âge', 'Commencer', 'Choisis ton but', 'Mon chemin', 'Moi', 'estimation', 'Plan tenu', 'Ma santé en détail'].forEach((k) => assert.ok(en[k], k));
+  ['Ton âge', 'Commencer', 'Choisis ton but', 'Mon chemin', 'Moi', 'estimation', 'Plan tenu', 'Longévité'].forEach((k) => assert.ok(en[k], k));
 });
 
 function startApp() {

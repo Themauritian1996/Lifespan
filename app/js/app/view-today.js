@@ -57,10 +57,16 @@
     const off = safe(() => LS.Prefs.get().film === 'off', false), brume = st.mon === 'brume', keys = st.mode === 'none' ? ['home'] : st.mode === 'won' ? ['mon/' + st.mon + '/defaite', brume ? 'adv/paix' : ''] : st.mode === 'rest' ? [] : ['mon/' + st.mon + '/rencontre', brume ? 'adv/gardien' : ''];
     const portrait = () => { if (!LS.Anime || !LS.Anime.monsterCanvas) return; if (st.mode === 'none') { ['golem', 'hibou', 'tempete'].forEach((m) => { const p = LS.FilmPlates && LS.FilmPlates['mon/' + m + '/rencontre']; if (p && p.poster) { const i = document.createElement('img'); i.src = p.poster; i.alt = ''; cam.appendChild(i); } else cam.appendChild(LS.Anime.monsterCanvas(m, { w: 360, h: 480 })); }); cam.classList.add('trio'); } else { const h = 480, w = Math.round(Math.max(480, Math.min(1500, (h * cam.clientWidth) / Math.max(1, cam.clientHeight)))); cam.appendChild(LS.Anime.monsterCanvas(st.mon, { w, h, ratio: pct, asleep })); } };
     cam.classList.remove('trio'); stage = { el: cam, film: null, key, filmKey: film }; const mine = stage, p = LS.Film ? LS.Film.pick(...keys.filter(Boolean)) : null; if (!p) { portrait(); return; }
-    // L'entrée complète a déjà été vue (combat.js, meet) : ici on montre la fin du plan, en boucle douce
-    const from = +p.loopFrom || 2.5, still = off || st.mode === 'won' || APP.reducedMotion(), plate = st.mode === 'none' ? p : Object.assign({}, p, { loop: true, loopFrom: from, first: '' });
-    mine.film = safe(() => LS.Film.mount(cam, plate, { still, onFail: () => { mine.film = null; if (stage === mine) portrait(); } }), null); if (!mine.film) { portrait(); return; }
-    const v = mine.film.node; if (v.tagName === 'VIDEO') { v.addEventListener('ended', () => { if (stage === mine && !/^blob:/.test(v.src) && LS.Film.stats().kept.includes(p.src) && !(APP.combat && APP.combat.busy())) { stage.filmKey = ''; stage.key = ''; drawStage(root, st); } }); /* serveur sans plages d'octets : la copie en mémoire, elle, sait reprendre au bon endroit */ v.addEventListener('seeked', () => { if (mine.film && !mine.film.off && stage === mine && v.paused && !document.hidden) { const q = v.play(); if (q && q.catch) q.catch(() => {}); } }); /* la reprise de boucle attend la fin du saut */ if (st.mode !== 'none') v.addEventListener('loadedmetadata', () => { if (v.duration > from + 0.5) v.currentTime = from; else mine.film.node.loop = true; }, { once: true }); if (APP.combat && APP.combat.busy()) hold(true); }
+    // Au repos : une image fixe (aucune vidéo en route sur la page). Un toucher rejoue le film une fois, puis l'image revient.
+    const poster = () => { mine.film = safe(() => LS.Film.mount(cam, p, { still: true, onFail: () => { mine.film = null; if (stage === mine) portrait(); } }), null); if (!mine.film) portrait(); };
+    poster(); const btn = root.querySelector('.tdy-play'); if (!btn) return; btn.hidden = off || !/\.(mp4|webm)$/.test(p.src);
+    btn.onclick = () => {
+      if (stage !== mine || mine.busy || (APP.combat && APP.combat.busy())) return; mine.busy = true; btn.hidden = true;
+      const back = () => { if (!mine.busy) return; mine.busy = false; clearTimeout(tm); if (stage !== mine) return; const old = mine.film; poster(); const n = mine.film && mine.film.node, end = () => { if (old && old !== mine.film) old.destroy(); }; if (n && n.tagName === 'IMG' && !n.complete) { cam.appendChild(n); n.addEventListener('load', end, { once: true }); n.addEventListener('error', end, { once: true }); } else end(); btn.hidden = false; };
+      const img = mine.film, tm = setTimeout(back, 14000), f = safe(() => LS.Film.mount(cam, Object.assign({}, p, { loop: false, loopFrom: 0, first: '' }), { onEnd: back, onFail: () => { mine.film = img; mine.busy = false; clearTimeout(tm); btn.hidden = true; } }), null);
+      if (!f) { mine.busy = false; clearTimeout(tm); return; }
+      mine.film = f; f.node.addEventListener('playing', () => { if (img && img.node !== f.node) img.destroy(); }, { once: true });
+    };
   }
 
   /* ---------- Gabarits ---------- */
@@ -86,10 +92,10 @@
     const old = view.firstElementChild && view.firstElementChild.classList.contains('tdy') ? view.firstElementChild : null, opened = old ? Array.from(old.querySelectorAll('details[open]')).map((d) => d.dataset.f) : [];
     const a = document.activeElement, fk = old && old.contains(a) ? { k: a.closest('.tdy-goal') && a.closest('.tdy-goal').dataset.key, g: a.dataset.g, t: a.dataset.t } : null; dropStage();
     view.innerHTML = `<div class="tdy" data-sig="${esc(L.signature(st))}" data-day="${st.day}" data-mode="${st.mode}">
-      <section class="tdy-hunt gf" aria-label="Combat du jour"><div class="tdy-stage"><div class="tdy-cam"></div></div>${headHtml(st)}</section>
+      <section class="tdy-hunt gf" aria-label="Combat du jour"><div class="tdy-stage"><div class="tdy-cam"></div><button type="button" class="tdy-play" aria-label="Animer la scène" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button></div>${headHtml(st)}</section>
       ${st.main.length ? `<section aria-label="Objectifs du jour"><h2 class="sr-only">Objectifs du jour</h2><ul class="tdy-goals">${st.main.map((x, i) => goalHtml(x, i)).join('')}</ul></section>` : ''}
       <div class="tdy-line"><span class="tdy-streak" data-notr></span><span class="tdy-lvl" data-notr></span><div class="meter accent" role="progressbar" aria-label="Progression du niveau" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
-      ${st.mode === 'none' ? '' : '<a class="tdy-proj" href="#path"><span data-notr></span>' + APP.icon('right') + '</a>'}
+      ${st.mode === 'none' ? '' : '<a class="tdy-proj" href="#longevity"><span data-notr></span>' + APP.icon('right') + '</a>'}
       ${st.more.length ? `<details class="tdy-fold" data-f="more"><summary><span>${st.mode === 'none' ? 'Habitudes du jour' : 'Autres habitudes'}</span><span class="tdy-count" data-notr></span></summary><ul class="tdy-goals mini">${st.more.map((x, i) => goalHtml(x, i, true)).join('')}</ul></details>` : ''}
       ${entryHtml(prof)}
       <p class="sr-only" role="status" data-tdy-live data-notr></p>

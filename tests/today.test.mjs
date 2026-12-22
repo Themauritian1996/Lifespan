@@ -1,4 +1,5 @@
 // Écran Aujourd'hui : logique pure, ordre de chargement, traductions (docs/CONTRATS-CHASSE.md). Usage : node --test tests/today.test.mjs
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -64,4 +65,23 @@ test('nouveau jour : la page d’hier n’est jamais réutilisée ; tabac non pr
 test('sans vidéo : l’image du monstre remplace le film, pas l’ancien dessin', () => {
   const src = readApp('app/scene-anime.js');
   assert.match(src, /monsterCanvas: portraitOf/); assert.match(src, /p\.poster[\s\S]{0,400}createElement\('img'\)/);
+});
+
+test('monstre du jour : image fixe au repos, le film ne part qu’au toucher, une seule fois, sans boucle', () => {
+  const src = readFileSync(new URL('../app/js/app/view-today.js', import.meta.url), 'utf8');
+  const draw = src.slice(src.indexOf('function drawStage'), src.indexOf('function headHtml'));
+  assert.ok(draw.includes('still: true'), 'image fixe'); assert.ok(!draw.includes('loop: true') && draw.includes('loop: false'), 'jamais en boucle');
+  assert.ok(draw.indexOf('btn.onclick') < draw.indexOf('loop: false'), 'le film est lancé par le bouton');
+  assert.match(src, /class="tdy-play" aria-label="Animer la scène"/);
+});
+
+test('réglages : chaque rubrique du menu a son écran, et un retour', () => {
+  const src = readFileSync(new URL('../app/js/app/sheets.js', import.meta.url), 'utf8');
+  ['profiles', 'account', 'prefs', 'rem', 'univ', 'sante', 'ia', 'data'].forEach((k) => { assert.ok(src.includes(`setTab === '${k}'`), k); assert.match(src, new RegExp(`group\\([^)]*'${k}'`), k); });
+  assert.ok(src.includes('set-back" data-settab="menu"') && !src.includes('set-tabs'));
+});
+
+test('courbe : après une rotation, c’est le dernier tracé demandé qui revient', () => {
+  const src = readFileSync(new URL('../app/js/charts.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('el._draw = draw;') && src.includes('el._draw(); } });'));
 });
