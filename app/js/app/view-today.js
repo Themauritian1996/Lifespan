@@ -55,7 +55,7 @@
   function hold(on) { const f = stage && stage.film; if (!f || !f.node || f.node.tagName !== 'VIDEO') return; if (on) { f.off = true; f.node.pause(); } else { f.off = false; if (!document.hidden && f.node.isConnected) { const p = f.node.play(); if (p && p.catch) p.catch(() => {}); } } }
   function drawStage(root, st) {
     const cam = root.querySelector('.tdy-cam'); if (!cam) return; const pct = L.pctOf(st.b), asleep = st.mode === 'won' || st.mode === 'rest', key = [st.mode, st.mon, asleep ? 0 : Math.ceil(pct * 4), APP.reducedMotion()].join('|');
-    const film = [st.mode, st.mon, APP.reducedMotion()].join('|'); if (stage && stage.el === cam && (stage.key === key || (stage.film && stage.filmKey === film))) { if (stage.live) stage.live.set(pct); return; } dropStage(); cam.textContent = '';
+    const film = [st.mode, st.mon, APP.reducedMotion()].join('|'); if (st.mode === 'fight' && APP.heroPrepare) APP.heroPrepare(); if (stage && stage.el === cam && (stage.key === key || (stage.film && stage.filmKey === film))) return; dropStage(); cam.textContent = '';
     const off = safe(() => LS.Prefs.get().film === 'off', false), brume = st.mon === 'brume', keys = st.mode === 'none' ? ['home'] : st.mode === 'won' ? ['mon/' + st.mon + '/defaite', brume ? 'adv/paix' : ''] : st.mode === 'rest' ? [] : ['mon/' + st.mon + '/rencontre', brume ? 'adv/gardien' : ''];
     const portrait = () => { if (!LS.Anime || !LS.Anime.monsterCanvas) return; if (st.mode === 'none') { ['golem', 'hibou', 'tempete'].forEach((m) => { const p = LS.FilmPlates && LS.FilmPlates['mon/' + m + '/rencontre']; if (p && p.poster) { const i = document.createElement('img'); i.src = p.poster; i.alt = ''; cam.appendChild(i); } else cam.appendChild(LS.Anime.monsterCanvas(m, { w: 360, h: 480 })); }); cam.classList.add('trio'); } else { const h = 480, w = Math.round(Math.max(480, Math.min(1500, (h * cam.clientWidth) / Math.max(1, cam.clientHeight)))); cam.appendChild(LS.Anime.monsterCanvas(st.mon, { w, h, ratio: pct, asleep })); } };
     cam.classList.remove('trio'); stage = { el: cam, film: null, key, filmKey: film }; const mine = stage, p = LS.Film ? LS.Film.pick(...keys.filter(Boolean)) : null; if (!p) { portrait(); return; }
@@ -64,8 +64,8 @@
     poster(); const btn = root.querySelector('.tdy-play'); if (!btn) return; btn.hidden = off || !/\.(mp4|webm)$/.test(p.src);
     // Prêt pendant un film : il attend dessous la fin du film, puis repasse au-dessus de l'image
     const lift = () => { if (!mine.live) return; const n = mine.live.node; n.style.visibility = mine.busy ? 'hidden' : ''; if (!mine.busy && n !== cam.lastElementChild) cam.appendChild(n); };
-    // Monstre vivant (LS.Puppet) : posé sur l'image dès qu'il est prêt ; sinon le toucher joue le film, comme avant
-    if (st.mode === 'fight' && !off && LS.Puppet && LS.Puppet.has(st.mon)) { const l = safe(() => LS.Puppet.mount(cam, st.mon, { ratio: pct, onReady: () => { if (stage === mine) { mine.live = l; lift(); } else l.destroy(); }, onFail: () => { mine.live = mine.pending = null; } }), null); mine.pending = l; if (l && APP.heroPrepare) APP.heroPrepare(); }
+    // Monstre vivant (LS.Reel) : ses réactions filmées attendent, invisibles, sur l'image ; sinon le toucher joue le film, comme avant
+    if (st.mode === 'fight' && !off && LS.Reel) { const l = safe(() => LS.Reel.mount(cam, LS.Reel.monster(st.mon), { onReady: () => { if (stage === mine) { mine.live = l; lift(); } else l.destroy(); }, onFail: () => { mine.live = mine.pending = null; } }), null); mine.pending = l; }
     btn.onclick = () => {
       if (stage === mine && mine.live && !mine.busy) { if (!mine.live.busy() && !(APP.combat && APP.combat.busy())) mine.live.poke(); return; }
       if (stage !== mine || mine.busy || (APP.combat && APP.combat.busy())) return; mine.busy = true; btn.hidden = true;
