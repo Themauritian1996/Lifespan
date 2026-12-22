@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/lw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="6dp"
+    android:background="@drawable/lifespan_widget_bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:id="@+id/lw_portrait" android:layout_width="34dp" android:layout_height="34dp" android:layout_marginEnd="6dp"
+            android:scaleType="fitCenter" android:src="@drawable/lifespan_widget_mon" android:contentDescription="@string/lifespan_widget_portrait" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/lw_name" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="start" android:textColor="@color/lw_ink" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+        <ProgressBar android:id="@+id/lw_hpbar" style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent" android:layout_height="8dp" android:max="100" android:progress="0"
+            android:progressDrawable="@drawable/lifespan_widget_progress" />
+        <TextView android:id="@+id/lw_hp" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="start" android:textColor="@color/lw_soft" android:textSize="10sp" android:maxLines="1" android:ellipsize="end" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical">
+        <LinearLayout android:id="@+id/lw_row1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:orientation="horizontal" android:paddingTop="1dp" android:paddingBottom="1dp">
+            <TextView android:id="@+id/lw_g1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                android:gravity="center_vertical" android:textColor="@color/lw_ink" android:textSize="12sp" android:maxLines="2" android:ellipsize="end" />
+            <TextView android:id="@+id/lw_done1" android:layout_width="44dp" android:layout_height="match_parent"
+                android:layout_marginStart="4dp" android:gravity="center" android:text="Fait" android:textSize="11sp" android:textStyle="bold"
+                android:maxLines="2" android:textColor="@color/lw_ink" android:background="@drawable/lifespan_widget_btn" />
+            <TextView android:id="@+id/lw_some1" android:layout_width="46dp" android:layout_height="match_parent"
+                android:layout_marginStart="4dp" android:gravity="center" android:text="Un peu" android:textSize="11sp" android:textStyle="bold"
+                android:maxLines="2" android:textColor="@color/lw_ink" android:background="@drawable/lifespan_widget_btn" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/lw_row2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:orientation="horizontal" android:paddingTop="1dp" android:paddingBottom="1dp">
+            <TextView android:id="@+id/lw_g2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                android:gravity="center_vertical" android:textColor="@color/lw_ink" android:textSize="12sp" android:maxLines="2" android:ellipsize="end" />
+            <TextView android:id="@+id/lw_done2" android:layout_width="44dp" android:layout_height="match_parent"
+                android:layout_marginStart="4dp" android:gravity="center" android:text="Fait" android:textSize="11sp" android:textStyle="bold"
+                android:maxLines="2" android:textColor="@color/lw_ink" android:background="@drawable/lifespan_widget_btn" />
+            <TextView android:id="@+id/lw_some2" android:layout_width="46dp" android:layout_height="match_parent"
+                android:layout_marginStart="4dp" android:gravity="center" android:text="Un peu" android:textSize="11sp" android:textStyle="bold"
+                android:maxLines="2" android:textColor="@color/lw_ink" android:background="@drawable/lifespan_widget_btn" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/lw_row3" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:orientation="horizontal" android:paddingTop="1dp" android:paddingBottom="1dp">
+            <TextView android:id="@+id/lw_g3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                android:gravity="center_vertical" android:textColor="@color/lw_ink" android:textSize="12sp" android:maxLines="2" android:ellipsize="end" />
+            <TextView android:id="@+id/lw_done3" android:layout_width="44dp" android:layout_height="match_parent"
+                android:layout_marginStart="4dp" android:gravity="center" android:text="Fait" android:textSize="11sp" android:textStyle="bold"
+                android:maxLines="2" android:textColor="@color/lw_ink" android:background="@drawable/lifespan_widget_btn" />
+            <TextView android:id="@+id/lw_some3" android:layout_width="46dp" android:layout_height="match_parent"
+                android:layout_marginStart="4dp" android:gravity="center" android:text="Un peu" android:textSize="11sp" android:textStyle="bold"
+                android:maxLines="2" android:textColor="@color/lw_ink" android:background="@drawable/lifespan_widget_btn" />
+        </LinearLayout>
+        <TextView android:id="@+id/lw_empty" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:gravity="center" android:textColor="@color/lw_soft" android:textSize="13sp" android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

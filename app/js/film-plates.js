@@ -13,6 +13,17 @@
     'adv/classic/1': P('monde-classic', M), 'adv/tower/0': P('monde-tower'), 'adv/trail/0': P('monde-trail', M), 'adv/space/0': P('monde-space', M), 'adv/garden/0': P('monde-garden'),
     'adv/gardien': P('adv-gardien', { loop: false }), 'adv/paix': P('adv-paix', { loop: false }), 'adv/tresor': P('adv-tresor', once),
     'adv/de': P('adv-de', { loop: false }), // le dé s'arrête, face vierge : le jeu écrit le résultat
+    // Monstres de la Chasse : la rencontre finit sur une boucle de repos (loopFrom)
+    'mon/golem/rencontre': P('mon-golem-rencontre', { loopFrom: 3.13 }), 'mon/golem/defaite': P('mon-golem-defaite', { loop: false }),
+    'mon/hibou/rencontre': P('mon-hibou-rencontre', { loopFrom: 3.79 }), 'mon/hibou/defaite': P('mon-hibou-defaite', { loop: false }),
+    'mon/dragon/rencontre': P('mon-dragon-rencontre', { loopFrom: 3.79 }), 'mon/dragon/defaite': P('mon-dragon-defaite', { loop: false }),
+    'mon/sirop/rencontre': P('mon-sirop-rencontre', { loopFrom: 3.59 }), 'mon/sirop/defaite': P('mon-sirop-defaite', { loop: false }),
+    'mon/tempete/rencontre': P('mon-tempete-rencontre', { loopFrom: 3.71 }), 'mon/tempete/defaite': P('mon-tempete-defaite', { loop: false }),
+    'mon/pieuvre/rencontre': P('mon-pieuvre-rencontre', { loopFrom: 2.75 }), 'mon/pieuvre/defaite': P('mon-pieuvre-defaite', { loop: false }),
+    'mon/voleur/rencontre': P('mon-voleur-rencontre', { loopFrom: 3.05 }), 'mon/voleur/defaite': P('mon-voleur-defaite', { loop: false }),
+    'mon/ombre/rencontre': P('mon-ombre-rencontre', { loopFrom: 3.92 }), 'mon/ombre/defaite': P('mon-ombre-defaite', { loop: false }),
+    'mon/rouille/rencontre': P('mon-rouille-rencontre', { loopFrom: 3.8 }), 'mon/rouille/defaite': P('mon-rouille-defaite', { loop: false }),
+    'mon/brume/rencontre': P('mon-brume-rencontre', { loopFrom: 3.75 }), 'mon/brume/defaite': P('adv-paix', { loop: false }),
     // Combat : « impact » = seconde où le coup touche dans le film (secousse, dégâts, barre)
     'atk/force': P('atk-force', hit(3.55)), 'atk/vigueur': P('atk-vigueur', hit(3.5)), 'atk/vitalite': P('atk-vitalite', hit(3.35)), 'atk/esprit': P('atk-esprit', hit(3.7)), 'atk/calme': P('atk-calme', hit(3.5)), 'atk/lien': P('atk-lien', hit(3.4)),
     'fin/critique': P('fin-critique', once), 'fin/reussite': P('fin-reussite', once), 'fin/echec': P('fin-echec', once), 'fin/maladresse': P('fin-maladresse', once),

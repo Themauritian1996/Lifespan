@@ -431,7 +431,7 @@
     if (isNew) draft.values.weight = 65;
     const steps = [{ id: 'id', label: 'Identité' }].concat(LS.DOMAINS.map((d) => ({ id: d.id, label: d.label })));
     let step = 0, countryQ = '';
-    const back = sheet(isNew ? 'Nouveau profil' : 'Modifier le profil', '<div class="steps" role="group" aria-label="Étapes"></div><div data-step-body></div><p class="small" data-err aria-live="polite" style="color:var(--bad)"></p><div class="sheet-foot"><button class="btn" type="button" data-prev>Précédent</button><div class="row"><button class="btn" type="button" data-next>Suivant</button><button class="btn primary" type="button" data-save>Enregistrer</button></div></div>');
+    const back = sheet(isNew ? 'Nouveau profil' : prof.game && prof.game.quick ? 'Préciser mes habitudes' : 'Modifier le profil', '<div class="steps" role="group" aria-label="Étapes"></div><div data-step-body></div><p class="small" data-err aria-live="polite" style="color:var(--bad)"></p><div class="sheet-foot"><button class="btn" type="button" data-prev>Précédent</button><div class="row"><button class="btn" type="button" data-next>Suivant</button><button class="btn primary" type="button" data-save>Enregistrer</button></div></div>');
     const body = back.querySelector('[data-step-body]');
     const isEx = (id) => draft.excluded.includes(id);
     const setEx = (id, on) => { draft.excluded = draft.excluded.filter((x) => x !== id); if (on) draft.excluded.push(id); };
@@ -550,6 +550,7 @@
           Object.assign(prof, { name, sex: draft.sex, country: draft.country, height: draft.height });
           if (excluded.length) prof.excluded = excluded; else delete prof.excluded;
           if (!keepBirth) prof.birth = birth.toISOString();
+          if (prof.game) delete prof.game.quick;
           saveValues(prof, draft.values);
         }
         simState.forId = null; invalidate(); store.save(); closeSheet(); render();

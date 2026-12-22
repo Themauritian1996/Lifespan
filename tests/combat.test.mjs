@@ -99,3 +99,30 @@ test('humeur et carrure suivent l’état réel', () => {
   assert.equal(L.moodKey({ done: 0, total: 3, resting: true, idle: 0 }), 'humeur/fatigue'); assert.equal(L.moodKey({ done: 0, total: 3, idle: 2 }), 'humeur/fatigue'); assert.equal(L.moodKey({ done: 1, total: 3, idle: 1 }), '');
   assert.deepEqual([undefined, 0, 0.32, 0.4, 0.67, 1].map(L.bodyTier), [1, 1, 1, 2, 3, 3]);
 });
+
+/* ---------- La chasse (docs/CONTRATS-CHASSE.md) ---------- */
+test('chasse : quelle mise en scène pour quel geste', () => {
+  const o = { dmg: 4, win: false, grade: 3, since: 1e9 };
+  assert.equal(L.decideHunt(o), 'film');
+  for (const grade of [1, 2]) assert.equal(L.decideHunt({ ...o, grade }), 'stage', '« un peu » et « à moitié » restent sur l’écran');
+  assert.equal(L.decideHunt({ ...o, since: 19999 }), 'stage'); assert.equal(L.decideHunt({ ...o, busy: true }), 'stage');
+  assert.equal(L.decideHunt({ ...o, win: true, grade: 1, since: 5 }), 'paix');
+  assert.equal(L.decideHunt({ ...o, still: true }), 'still'); assert.equal(L.decideHunt({ ...o, still: true, win: true }), 'sheet');
+  assert.equal(L.decideHunt({ ...o, resting: true, win: true }), 'calm'); assert.equal(L.decideHunt({ ...o, dmg: 0 }), 'calm');
+  assert.ok(L.HIT_DELAY >= 100 && L.HIT_DELAY <= 250, 'la coche se voit avant le film, sans attente');
+});
+
+test('chasse : seule la Brume a ses attaques filmées ; tout monstre a ses deux films', () => {
+  const b = L.huntKeys('brume', 'force', 'm:p:strength'), h = L.huntKeys('hibou', 'esprit', 'm:p:sleep'), r = L.huntKeys('rouille', 'force', 'x');
+  assert.deepEqual(plain(b.atk), ['atk/force', 'act/force']); assert.deepEqual(plain(b.peace), ['mon/brume/defaite', 'adv/paix']);
+  assert.deepEqual(plain(h.atk), ['act/sommeil', 'act/esprit']); assert.deepEqual(plain(h.foe), ['mon/hibou/rencontre']); assert.deepEqual(plain(h.peace), ['mon/hibou/defaite']);
+  assert.deepEqual(plain(r.atk), ['act/force']); assert.deepEqual(plain(L.huntKeys('hibou', '', '').atk), []);
+});
+
+test('chasse : lecture tolérante de hunt-hit, dégâts = baisse réelle', () => {
+  const M = { name: 'Hibou', text: { half: 'moitié', low: 'bas', win: 'dort' } };
+  const a = L.huntHit({ mon: 'hibou', before: 20, after: 15, max: 21, dmg: 99, grade: 3, stat: 'Esprit', weak: true }, M);
+  assert.equal(a.dmg, 5); assert.equal(a.stat, 'esprit'); assert.equal(a.line, 'Touché en plein point faible.');
+  assert.equal(L.huntHit({ mon: 'hibou', before: 11, after: 10, max: 21 }, M).line, 'moitié'); assert.equal(L.huntHit({ mon: 'hibou', before: 6, after: 5, max: 21 }, M).line, 'bas');
+  const z = L.huntHit({ mon: 'x', before: 'a', after: -4, max: 0, xp: NaN, coins: -3, n: 0 }, null); assert.deepEqual([z.dmg, z.max, z.xp, z.coins, z.n, z.grade], [0, 1, 0, 0, 1, 3]);
+});

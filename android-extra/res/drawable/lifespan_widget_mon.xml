@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Silhouette neutre quand l'affiche du monstre est absente -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="@color/lw_track" android:pathData="M8,42V24C8,14 15,7 24,7s16,7 16,17v18l-5,-4 -5,4 -6,-4 -6,4 -5,-4z" />
+    <path android:fillColor="@color/lw_soft" android:pathData="M18,22a2.5,3 0,1 0,0.1 0zM30,22a2.5,3 0,1 0,0.1 0z" />
+</vector>

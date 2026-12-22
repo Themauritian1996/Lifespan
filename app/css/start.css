@@ -1,1 +1,31 @@
-/* Lifespan — voir docs/CONTRATS-CHASSE.md */
+/* Lifespan — départ rapide et choix du but. */
+.qs { display: flex; flex-direction: column; gap: 12px; width: 100%; text-align: left; }
+.qs input { min-height: 48px; font-size: var(--fs-4); text-align: center; }
+.qs-sex { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.qs-sex .label { grid-column: 1 / -1; }
+.qs-sex .btn { min-height: 48px; justify-content: center; }
+.qs-err { color: var(--bad); }
+.qs-err:empty { display: none; }
+.qs-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.qs-more .btn, #w-lang button { min-height: 44px; }
+.qs-empty { max-width: 380px; margin: 0 auto; }
+/* La barre d'onglets à trois places */
+.tabbar { grid-template-columns: repeat(3, 1fr); }
+
+.pg { display: flex; flex-direction: column; gap: 12px; }
+.pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; padding-bottom: 16px; }
+.pg-card { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-height: 44px; padding: 10px 8px; text-align: center; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); }
+.pg-card:hover { background: var(--surface-2); }
+.pg-card[aria-pressed='true'] { border: 2px solid var(--accent); }
+.pg-t { font-weight: 700; font-size: var(--fs-2); line-height: 1.25; }
+.pg-head { display: flex; align-items: center; gap: 12px; }
+.pg-head .mon-p { width: 72px; height: 72px; }
+.pg-weeks { align-self: center; }
+.pg-weeks button, .pg-ai, .pg .sheet-foot .btn { min-height: 44px; }
+.pg-items { display: flex; flex-direction: column; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.pg-items li { display: flex; align-items: flex-start; gap: 6px; }
+.pg-item { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.pg-item input { width: 100%; min-height: 44px; }
+.pg-items .icon-btn { width: 44px; height: 44px; flex: none; }
+.pg-note:empty { display: none; }
+.pg .sheet-foot { justify-content: space-between; }

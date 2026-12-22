@@ -356,6 +356,7 @@
 
   // Trouve la jauge d'XP / progression visible à l'écran comme destination de l'arc.
   const GAUGE_SELECTORS = [
+    '.tdy-line .meter',
     '.q-hero .ring-wrap',
     'a.tile[href="#quests"] .meter',
     '.q-hero .gm-rank .meter',

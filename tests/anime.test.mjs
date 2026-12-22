@@ -36,3 +36,10 @@ test('plan rendu : la vidéo est libérée quand son écran quitte la page', () 
   io([{ isIntersecting: true }]); assert.equal(api.node.paused, false); assert.equal(doc.listeners, 1);
   api.node.isConnected = false; io([{ isIntersecting: false }]); assert.equal(api.node.src, ''); assert.equal(doc.listeners, 0);
 });
+
+test('chaque monstre de la chasse a son portrait dessiné, éveillé comme endormi', () => {
+  const calls = { n: 0 }, grad = { addColorStop() {} }, g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : /Gradient$/.test(String(k)) ? () => grad : () => { calls.n++; }), set: (o, k, v) => { o[k] = v; return true; } });
+  const LS = load('js/anime.js', 'js/anime-cast.js', 'js/quest.js', 'js/app/scene-anime.js'), ids = Object.keys(LS.Quest.MONSTERS); assert.equal(ids.length, 10); const sizes = new Set();
+  for (const id of ids) { assert.ok(LS.SceneAnime.MON_IDS.includes(id), id); calls.n = 0; LS.Anime.monster(g, id, 0, 0, 100, { ratio: 1 }); assert.ok(calls.n > 40, id); sizes.add(calls.n); LS.Anime.monster(g, id, 0, 0, 100, { asleep: true, ratio: 0 }); }
+  assert.equal(sizes.size, 10, 'dix dessins différents');
+});

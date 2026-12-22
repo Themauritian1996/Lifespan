@@ -7,7 +7,8 @@
    - prof.checkins[jour] : pas, sommeil, minutes actives lus dans Health Connect, sans jamais écraser une saisie manuelle
      (les champs remplis automatiquement sont listés dans .auto, une saisie manuelle les remplace).
    Widget Android : l'app écrit WIDGET_KEY (JSON) dans les préférences partagées « CapacitorStorage » (@capacitor/preferences),
-   puis demande au widget de se redessiner (plugin natif LifespanWidget, voir android-extra/). */
+   puis demande au widget de se redessiner (plugin natif LifespanWidget, voir android-extra/).
+   Les boutons du widget remplissent QUEUE_KEY ; l'app la vide à l'ouverture et au retour au premier plan. */
 (function () {
   const LS = window.LS = window.LS || {}, APP = LS.app = LS.app || {};
 
@@ -110,12 +111,55 @@
   }
   const hourText = (h) => String(h).padStart(2, '0') + ' h';
 
+  /* File des touchers du widget : [{ day, key, grade (1 un peu … 3 fait), at (ms), pid }].
+     Mêmes règles côté Java (LifespanWidgetProvider) pour l'ajout et le retrait. */
+  const QUEUE_KEY = 'lifespan.widget.queue';
+  const QUEUE_MAX = 30;
+  const QUEUE_AGE = 48 * 3600e3;
+  const queueParse = (raw) => {
+    try { const q = typeof raw === 'string' ? JSON.parse(raw) : raw; return Array.isArray(q) ? q.filter((e) => e && typeof e === 'object') : []; } catch (e) { return []; }
+  };
+  const sameSlot = (a, b) => a.day === b.day && a.key === b.key && (a.pid || '') === (b.pid || '');
+  const sameEntry = (a, b) => sameSlot(a, b) && a.grade === b.grade && a.at === b.at;
+  // Un toucher : même gradation = annulé ; plus forte = remplace ; plus faible = ignoré
+  function queueToggle(queue, entry) {
+    const q = queueParse(queue), old = q.find((e) => sameSlot(e, entry));
+    if (old && old.grade > entry.grade) return q;
+    const rest = q.filter((e) => !sameSlot(e, entry));
+    if (!old || old.grade < entry.grade) rest.push(entry);
+    return rest.slice(-QUEUE_MAX);
+  }
+  // Ce que l'app applique (apply) et ce qu'elle retire ensuite de la file (ack). Les touchers d'un autre profil restent.
+  function queuePlan(queue, { now = Date.now(), keys = [], pid = '' } = {}) {
+    const known = new Set(keys), days = syncDays(now), best = new Map(), ack = [];
+    queueParse(queue).forEach((e) => {
+      const age = now - e.at;
+      const valid = typeof e.key === 'string' && [1, 2, 3].includes(e.grade) && days.includes(e.day) && age <= QUEUE_AGE && age >= -5 * 60e3;
+      if (valid && e.pid && e.pid !== pid) return;
+      ack.push(e);
+      if (!valid || !known.has(e.key)) return;
+      const id = e.day + ' ' + e.key, o = best.get(id);
+      if (!o || e.grade > o.grade) best.set(id, e);
+    });
+    return { apply: Array.from(best.values()).sort((a, b) => a.at - b.at), ack };
+  }
+  const queueAck = (queue, ack) => queueParse(queue).filter((e) => !queueParse(ack).some((a) => sameEntry(a, e)));
+
+  // Objectif du widget : gradation actuelle et dégâts par gradation (point faible : +1 si fait ; voleur : 1 geste = 1)
+  function widgetGoal(item, hunt) {
+    const grade = item.done ? 3 : Math.max(0, Math.min(3, item.grade | 0));
+    const dmg = hunt && hunt.mon === 'voleur' ? [0, 1, 1, 1] : [0, 1, 2, item.weak ? 5 : 4];
+    return { key: String(item.key), label: String(item.label || '').slice(0, 80), grade, dmg };
+  }
+
   // Données du widget (JSON écrit dans les préférences partagées)
-  function widgetData({ streak = 0, items = [], freezes = 0, adv = 0, now = Date.now(), labels = {} } = {}) {
+  function widgetData({ streak = 0, items = [], freezes = 0, adv = 0, now = Date.now(), labels = {}, hunt = null, goals = [], pid = '' } = {}) {
     const done = items.filter((i) => i && i.done).length, todo = items.find((i) => i && !i.done);
     const L = Object.assign({ streak: 'jours de série', missions: 'missions', freezes: 'gels', title: 'Lifespan', next: 'Ensuite', adv: 'actions d\'aventure', all: 'Tout est fait pour aujourd\'hui', open: 'Ouvre l\'app pour tes objectifs du jour' }, labels);
     return { v: 1, streak: Math.max(0, streak | 0), done, total: items.length, freezes: Math.max(0, freezes | 0), day: dk(now), at: new Date(now).toISOString(), labels: L,
-      next: todo ? String(todo.label || '').slice(0, 80) : '', adv: Math.max(0, adv | 0), pct: items.length ? Math.round((done / items.length) * 100) : 0 };
+      next: todo ? String(todo.label || '').slice(0, 80) : '', adv: Math.max(0, adv | 0), pct: items.length ? Math.round((done / items.length) * 100) : 0,
+      pid: String(pid || ''), hunt: hunt ? { mon: String(hunt.mon || ''), name: String(hunt.name || ''), hp: Math.max(0, hunt.hp | 0), max: Math.max(1, hunt.max | 0) } : null,
+      goals: (goals || []).filter((g) => g && g.key).slice(0, 3).map((g) => widgetGoal(g, hunt)) };
   }
 
   /* ---------- Notifications de l'Aventure (identifiants 9010–9029) ---------- */
@@ -178,7 +222,7 @@
     }).slice(0, NOTIF_IDS[1] - NOTIF_IDS[0] + 1).map((n, i) => Object.assign({}, n, { id: NOTIF_IDS[0] + i, at: n.at.getTime() }));
   }
 
-  LS.healthLogic = { NOTIF_IDS, notifPrefs, lastActiveDay, planNotifs, WIDGET_KEY, REMINDER_ID, HC_TYPES, dayBounds, syncDays, queryRange, summarize, mergeCheckin, applyDays, recordHour, bestHour, hourText, widgetData };
+  LS.healthLogic = { QUEUE_KEY, QUEUE_MAX, queueParse, queueToggle, queuePlan, queueAck, widgetGoal, NOTIF_IDS, notifPrefs, lastActiveDay, planNotifs, WIDGET_KEY, REMINDER_ID, HC_TYPES, dayBounds, syncDays, queryRange, summarize, mergeCheckin, applyDays, recordHour, bestHour, hourText, widgetData };
 
   /* ---------- Application (navigateur / Android) ---------- */
   if (typeof APP.on !== 'function') return;
@@ -279,6 +323,52 @@
   };
 
   /* Widget */
+  // Libellés du widget absents des dictionnaires : anglais ajouté ici
+  Object.assign((LS.I18N_EN = LS.I18N_EN || {}), {
+    'Fait': 'Done', 'Un peu': 'A bit', 'Vie': 'HP', 'estimation': 'estimate', 'Choisis ton but': 'Choose your goal',
+    'Portrait du monstre': 'Monster portrait', 'choisi': 'selected', 'toucher pour annuler': 'tap to undo',
+    'Victoire : ouvre Lifespan': 'Victory: open Lifespan'
+  });
+  const pidOf = (prof) => String((prof && prof.id) || (APP.store && APP.store.data && APP.store.data.activeId) || '');
+  // Chasse et objectifs du jour du profil actif (APP.quest ne connaît que lui)
+  function questState(prof) {
+    const out = { hunt: null, goals: [], more: [] };
+    const Q = APP.quest;
+    if (!Q || !prof || (APP.active && APP.active() !== prof)) return out;
+    try { out.hunt = (Q.battle && Q.battle()) || null; } catch (e) { console.warn('widget battle', e); }
+    try { const d = (Q.today && Q.today()) || {}; out.goals = d.main || []; out.more = d.more || []; } catch (e) { console.warn('widget today', e); }
+    return out;
+  }
+  // Vide la file du widget : lecture, application par APP.quest.mark, puis retrait des seules entrées traitées
+  // (un toucher arrivé entre-temps reste en file ; le plugin natif sérialise lecture et écriture).
+  let draining = null;
+  function widgetDrain(prof) {
+    if (draining) return draining;
+    draining = (async () => {
+      const W = plugin('LifespanWidget'), P = plugin('Preferences');
+      if (!W || !W.peek || !prof || prof.example || !APP.quest || !APP.quest.mark || APP.active() !== prof) return 0;
+      try {
+        const queue = queueParse((await W.peek() || {}).queue);
+        if (!queue.length) return 0;
+        const st = questState(prof);
+        let items = [], shown = [];
+        try { items = APP.todayItems(prof) || []; } catch (e) { items = []; }
+        try { shown = (JSON.parse((await P.get({ key: WIDGET_KEY })).value).goals) || []; } catch (e) { shown = []; }
+        // Les clés montrées par le widget comptent aussi : un objectif d'hier peut ne plus être dans la liste du jour
+        const keys = [].concat(items, st.goals, st.more, shown).map((i) => i && i.key);
+        const now = Date.now(), today = dk(now), plan = queuePlan(queue, { now, keys, pid: pidOf(prof) });
+        let n = 0;
+        for (const e of plan.apply) {
+          const cur = e.day === today && st.goals.concat(st.more, items).find((i) => i && i.key === e.key);
+          if (cur && (cur.done || cur.grade >= e.grade)) continue;
+          try { await APP.quest.mark(e.key, e.grade, null, { day: e.day, from: 'widget' }); n++; } catch (err) { console.warn('widget mark', e.key, err); }
+        }
+        if (plan.ack.length) await W.ack({ entries: JSON.stringify(plan.ack) });
+        return n;
+      } catch (e) { console.warn('widget file', e); return 0; }
+    })().finally(() => { draining = null; });
+    return draining;
+  }
   let wTimer = 0;
   function widgetPush(prof) {
     clearTimeout(wTimer);
@@ -291,8 +381,11 @@
     try { items = APP.todayItems(prof) || []; } catch (e) { items = []; }
     try { streak = APP.streak(prof) || 0; } catch (e) { streak = 0; }
     try { const st = APP.rewards && APP.rewards.state && APP.rewards.state(prof); freezes = (st && (st.freezes != null ? st.freezes : st.wallet && st.wallet.freezes)) || (((prof.game || {}).wallet || {}).freezes) || 0; } catch (e) { freezes = 0; }
-    const labels = { streak: t('jours de série'), missions: t('missions'), freezes: t('gels'), title: 'Lifespan', next: t('Ensuite'), adv: t('actions d\'aventure'), all: t('Tout est fait pour aujourd\'hui'), open: t('Ouvre l\'app pour tes objectifs du jour') };
-    const data = widgetData({ streak, items: items.map((i) => Object.assign({}, i, { label: t(i.label) })), freezes, adv: advActions(prof), labels });
+    const st = questState(prof);
+    const hunt = st.hunt && Object.assign({}, st.hunt, { name: t(st.hunt.name) });
+    const goals = st.goals.map((i) => Object.assign({}, i, { label: t(i.label) }));
+    const labels = { done: t('Fait'), some: t('Un peu'), hp: t('Vie'), estimate: t('estimation'), choose: t('Choisis ton but'), portrait: t('Portrait du monstre'), marked: t('choisi'), undo: t('toucher pour annuler'), win: t('Victoire : ouvre Lifespan'), streak: t('jours de série'), missions: t('missions'), freezes: t('gels'), title: 'Lifespan', next: t('Ensuite'), adv: t('actions d\'aventure'), all: t('Tout est fait pour aujourd\'hui'), open: t('Ouvre l\'app pour tes objectifs du jour') };
+    const data = widgetData({ streak, items: items.map((i) => Object.assign({}, i, { label: t(i.label) })), freezes, adv: advActions(prof), labels, hunt, goals, pid: pidOf(prof) });
     try {
       await P.set({ key: WIDGET_KEY, value: JSON.stringify(data) });
       const W = plugin('LifespanWidget');
@@ -375,9 +468,9 @@
   /* Branchements */
   APP.on('habit-done', (d) => { const p = (d && d.prof) || APP.active(); if (!p || p.example) return; if (!d || !d.auto) { recordHour(p); save(); } widgetPush(p); });
   APP.on('adv', (d) => { const p = d && d.prof; if (p && ((p.game || {}).smartRem || {}).on) remSchedule(p); }); // mode Repos activé ou terminé
-  ['xp', 'checkin', 'missions', 'rewards', 'quest-done', 'adv'].forEach((ev) => APP.on(ev, (d) => widgetPush(d && d.prof)));
-  // À l'ouverture et au retour au premier plan : relecture Health Connect, puis validation des cibles atteintes
-  const refresh = (p) => hcSync(p).catch(() => []).then((days) => { const done = autoCheck(p); widgetPush(p); if (((days && days.length) || done.length) && APP.render) APP.render(); });
+  ['xp', 'checkin', 'missions', 'rewards', 'quest-done', 'adv', 'hunt', 'hunt-hit', 'hunt-win', 'hunt-start'].forEach((ev) => APP.on(ev, (d) => widgetPush(d && d.prof)));
+  // À l'ouverture et au retour au premier plan : file du widget vidée, relecture Health Connect, puis validation des cibles atteintes
+  const refresh = (p) => widgetDrain(p).then(() => hcSync(p)).catch(() => []).then((days) => { const done = autoCheck(p); widgetPush(p); if (((days && days.length) || done.length) && APP.render) APP.render(); });
   let booted = false;
   APP.on('render', (d) => {
     const p = (d && d.prof) || APP.active();
@@ -394,5 +487,5 @@
     });
   }
   APP.slot('health', (el, prof) => healthPanel(el, prof));
-  Object.assign(APP, { smartReminder, healthPanel, healthConnect: hcConnect, healthSync: (prof) => hcSync(prof || APP.active(), true), widgetRefresh: (prof) => widgetWrite(prof || APP.active()) });
+  Object.assign(APP, { smartReminder, healthPanel, healthConnect: hcConnect, healthSync: (prof) => hcSync(prof || APP.active(), true), widgetDrain: (prof) => widgetDrain(prof || APP.active()), widgetRefresh: (prof) => widgetWrite(prof || APP.active()) });
 })();

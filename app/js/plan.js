@@ -293,6 +293,29 @@
     };
   }
 
+  // Plan court pour des variables précises (La Chasse, quest.js) : mêmes cibles, rythmes et bornes que build().
+  // Variable déjà au bon niveau : on la maintient (from = to), sauf tabac, alcool, insomnie et poids (rien à demander).
+  function buildFor(vars, opts, prof, now) {
+    const o = plain(opts) ? opts : {}, d = toDate(now) || new Date();
+    const pace = PACES.includes(o.pace) ? o.pace : 'gentle', wk = Math.round(num(Number(o.weeks)) || 4);
+    const a = { goal: GOALS.includes(o.goal) ? o.goal : 'longevity', cats: [], pace, weeks: clamp(wk, 1, 52), minutes: num(o.minutes) == null ? { gentle: 20, normal: 30, bold: 45 }[pace] : clamp(Math.round(o.minutes), MIN_MIN, MIN_MAX) };
+    const v = valuesOf(prof), ex = excludedOf(prof), steps = {}, max = clamp(Math.round(num(o.max) || 3), 1, MAX_STEPS);
+    for (const id of Array.isArray(vars) ? vars : []) {
+      if (Object.keys(steps).length >= max) break;
+      if (!own(SPEC, id) || own(steps, id) || ex(id) || !knownVar(id) || (id === 'smoke' && ex('cpd'))) continue;
+      let st = null;
+      try { st = stepFor(id, v, prof, a); } catch (e) { st = null; }
+      if (!st && o.keep !== false && !['smoke', 'alcohol', 'insomnia', 'weight'].includes(id)) {
+        const s = SPEC[id], k = s.keep ? s.keep(v) : s.cur(v);
+        if (num(k) != null) { const x = clamp(k, s.lo, s.hi); st = { from: x, to: x, unit: s.unit }; }
+      }
+      if (!st) continue;
+      steps[id] = st;
+      const c = catOf(id); if (c && !a.cats.includes(c)) a.cats.push(c);
+    }
+    return { v: 1, id: 'plan-' + d.getTime().toString(36), created: d.toISOString(), from: 'rules', goal: a.goal, cats: a.cats, minutes: a.minutes, pace, weeks: a.weeks, start: dk(startOf(d)), steps, speed: SPEED_DEF, reviews: {} };
+  }
+
   /* ---------- Lecture tolérante d'un plan ---------- */
   function sanitize(plan) {
     if (!plain(plan)) return null;
@@ -304,6 +327,9 @@
       const s = plan.steps[id];
       if (!own(SPEC, id) || !plain(s) || num(s.from) == null || num(s.to) == null) return;
       steps[id] = { from: s.from, to: clamp(s.to, SPEC[id].lo, SPEC[id].hi), unit: SPEC[id].unit };
+      // Titre et jours choisis par la personne (facultatifs) ; la cible chiffrée ne change pas
+      if (typeof s.title === 'string' && s.title.trim()) steps[id].title = s.title.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 80);
+      if (Array.isArray(s.days)) { const ds = ALL.filter((x) => s.days.includes(x)); if (ds.length) steps[id].days = ds; }
     });
     const reviews = {};
     if (plain(plan.reviews)) Object.keys(plan.reviews).forEach((k) => { if (weekMonday(k) && plain(plan.reviews[k])) reviews[k] = plan.reviews[k]; });
@@ -361,7 +387,9 @@
       let m = null;
       try { m = SPEC[id].mission(x, { from: p.steps[id].from, to: p.steps[id].to, minutes: p.minutes }); } catch (e) { m = null; }
       if (!m || typeof m.title !== 'string') return;
-      const days = Array.isArray(m.days) && m.days.length ? m.days : ALL.slice();
+      const st = p.steps[id];
+      if (st.title) m = Object.assign({}, m, { title: st.title, amount: null, unit: null });
+      const days = st.days ? st.days.slice() : Array.isArray(m.days) && m.days.length ? m.days : ALL.slice();
       if (!days.includes(day)) return;
       const cat = catOf(id), isFocus = !!focus && cat === focus;
       out.push({ id: 'p:' + id, title: m.title.slice(0, 80), varId: id, amount: m.amount == null ? null : m.amount, unit: m.unit || null, xp: clamp(Math.round((m.xp || 15) + (isFocus ? 5 : 0)), 5, 50), mini: m.mini, days, cat, focus: isFocus, week });
@@ -493,7 +521,7 @@
 
   LS.Plan = {
     GOALS, CATS, CAT_LABEL, GOAL_LABEL, GOAL_CATS, PACES, PACE_LABEL, WEEKS, SPEC, SPEED_MIN, SPEED_MAX, MESSAGES,
-    questions, answersOf, build, sanitize, planOf, weekOf, targetFor, today, weekStats, review, applyReview, reviewDue, gain,
+    questions, answersOf, build, buildFor, sanitize, planOf, weekOf, targetFor, today, weekStats, review, applyReview, reviewDue, gain,
     save, clear, weekKey, weekMonday, catOf, unitOf: UNIT_OF
   };
 })(typeof window !== 'undefined' ? window : globalThis);

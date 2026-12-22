@@ -71,6 +71,8 @@
     { id: 'scientist', name: 'Curiosité scientifique', glyph: 'flask' },
     { id: 'boss_slayer', name: 'Boss vaincu', glyph: 'trophy' }
   ];
+  // La Chasse : un badge par monstre apaisé
+  if (LS.Quest) Object.keys(LS.Quest.MONSTERS).forEach((id) => BADGES.push({ id: 'mon_' + id, name: LS.Quest.MONSTERS[id].text.badge, glyph: 'trophy' }));
   const GLYPHS = {
     person: ['0011100', '0011100', '0001000', '0111110', '0011100', '0010100', '0110110'],
     sliders: ['0000000', '1110111', '0001000', '1111101', '0000010', '1011111', '0000000'],

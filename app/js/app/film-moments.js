@@ -26,5 +26,8 @@
     if (APP.combat && APP.combat.hit(d, { stat: name, text: TEXT[name] || '' })) { lastAt = now; return; } if (!F || now - lastAt < 20000) return;
     const all = items.length > 0 && items.every((x) => x.done), k = all && F.pick('act/sommet') ? 'sommet' : name, p = F.pick(k === 'esprit' && d.id && /sleep|insomnia|sommeil/i.test(String(d.id)) ? 'act/sommeil' : 'act/' + k); if (p && show(p, T(TEXT[k] || ''))) lastAt = now;
   });
+  // Moment calme demandé par combat.js : objectif fait alors que le monstre dort déjà
+  APP.calmMoment = (stat, key) => { const F = LS.Film, now = Date.now(); if (!F || now - lastAt < 20000) return false; const p = F.pick(stat === 'esprit' && /sleep|insomnia|sommeil/i.test(String(key || '')) ? 'act/sommeil' : 'act/' + stat); if (p && show(p, T(TEXT[stat] || ''))) { lastAt = now; return true; } return false; };
+  APP.filmText = (stat) => TEXT[stat] || '';
   APP.filmMoment = show;
 })();

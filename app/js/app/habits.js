@@ -82,6 +82,13 @@
     Object.keys(g.mxp).sort().slice(0, -14).forEach((x) => delete g.mxp[x]);
     return give;
   }
+  // « Un peu » et « à moitié » : 25 % puis 50 % de l'XP, notées à part ; l'objectif fait verse ensuite seulement le reste.
+  const PART_XP = [0, 0.25, 0.5];
+  const partPaid = (g, day, key) => { const r = plain(g) && plain(g.mxp) && plain(g.mxp[day]) ? g.mxp[day]['part:' + key] : 0; return typeof r === 'number' && isFinite(r) && r > 0 ? r : 0; };
+  function partXp(g, day, key, xp, grade) {
+    const back = missionXp(g, day, 'part:' + key, 0, false);
+    return back + (PART_XP[grade] ? missionXp(g, day, 'part:' + key, Math.round((xp || 0) * PART_XP[grade]), true) : 0);
+  }
   /* ---------- Objectifs précis : statistique nourrie, premier pas, avancement mesurable ---------- */
   const STATS = { vigueur: 'Vigueur', force: 'Force', vitalite: 'Vitalité', esprit: 'Esprit', calme: 'Calme', lien: 'Lien' };
   const VAR_STAT = {
@@ -209,7 +216,7 @@
     if (!l.includes(key)) l.push(key);
     Object.keys(g.autoSeen).sort().slice(0, -3).forEach((k) => delete g.autoSeen[k]);
   }
-  LS.habitsLogic = { STATS, statOf, firstStep, autoMetric, progressOf, autoDue, blockAuto, missionXp, MISSION_XP_CAP, dk, weekKey, hash, comboMult, perfectRun, keyStreak, pickChallenges, weekMetrics, challengeState, POOL, REWARD };
+  LS.habitsLogic = { STATS, statOf, firstStep, autoMetric, progressOf, autoDue, blockAuto, missionXp, partXp, partPaid, MISSION_XP_CAP, dk, weekKey, hash, comboMult, perfectRun, keyStreak, pickChallenges, weekMetrics, challengeState, POOL, REWARD };
 
   if (!APP.slot) return; // contexte de test sans interface
 
@@ -227,19 +234,20 @@
   };
   const LEVER_XP = 15;
   const lvKey = (q) => 'lv:' + (q.lever === '_' ? '_' + (String(q.id).split(':')[2] || '0') : q.lever);
-  function leverDone(prof, q) {
-    const ci = prof.checkins[APP.todayKey()];
-    return (((prof.game || {}).days || {})[APP.todayKey()] || []).includes(lvKey(q)) || !!(ci && (ci.quests || []).includes(q.id));
+  function leverDone(prof, q, day) {
+    const k = day || APP.todayKey(), ci = prof.checkins[k];
+    return (((prof.game || {}).days || {})[k] || []).includes(lvKey(q)) || !!(ci && (ci.quests || []).includes(q.id));
   }
   // Habitudes du jour : leviers principaux + quêtes perso prévues aujourd'hui
-  function todayItems(prof) {
-    const now = new Date(), g = G(prof), items = [];
+  // `at` (facultatif) : un autre jour, par exemple hier pour un toucher du widget
+  function todayItems(prof, at) {
+    const now = at ? new Date(at) : new Date(), day = at ? dk(now) : APP.todayKey(), g = G(prof), items = [];
     // Un plan actif qui couvre une variable remplace le levier du jour de cette variable (mission p:<var>)
     let covered = new Set();
     try { const pl = LS.Plan && prof && prof.game ? LS.Plan.planOf(prof) : null; if (pl && pl.steps) covered = new Set(Object.keys(pl.steps)); } catch (e) { covered = new Set(); }
-    APP.dailyQuests(prof, APP.ctxFor(prof).lev).forEach((q) => {
+    APP.dailyQuests(prof, APP.ctxFor(prof).lev, at ? now : undefined).forEach((q) => {
       if (covered.has(q.lever)) return;
-      items.push({ type: 'lever', key: lvKey(q), q, label: q.text, xp: LEVER_XP, done: leverDone(prof, q), streak: keyStreak(g.days, lvKey(q), now) });
+      items.push({ type: 'lever', key: lvKey(q), q, label: q.text, xp: LEVER_XP, done: leverDone(prof, q, day), streak: keyStreak(g.days, lvKey(q), now) });
     });
     (prof.quests || []).filter((q) => APP.qDue(q, now)).forEach((q) => {
       items.push({ type: 'quest', key: 'q:' + q.id, q, label: q.title, xp: q.xp || 15, done: APP.qDone(q, now), streak: APP.qStreak(q) });
@@ -247,7 +255,7 @@
     // Missions du jour (missions.js) : clé 'm:' + id, cochées dans game.days comme les leviers
     let ms = [];
     try { ms = APP.missions && APP.missions.today ? APP.missions.today(prof, now) : []; } catch (e) { ms = []; console.error('habits missions', e); }
-    const doneToday = g.days[APP.todayKey()] || [];
+    const doneToday = Array.isArray(g.days[day]) ? g.days[day] : [];
     ms.forEach((m) => {
       items.push({ type: 'mission', key: m.key, m, label: m.label, xp: m.xp, done: doneToday.includes(m.key), streak: keyStreak(g.days, m.key, now) });
     });
@@ -274,17 +282,18 @@
     }
   }
   // Bascule d'une habitude « levier » (partagée avec la liste « Défis du jour » de l'onglet Quêtes)
-  function toggleDaily(prof, q, el, auto) {
-    const g = G(prof), k = APP.todayKey(), key = lvKey(q), list = g.days[k] || (g.days[k] = []), ci = prof.checkins[k];
-    if (leverDone(prof, q)) {
+  // `day` (facultatif) : jour du geste, sinon aujourd'hui
+  function toggleDaily(prof, q, el, auto, day) {
+    const g = G(prof), k = day || APP.todayKey(), key = lvKey(q), xp = LEVER_XP - partPaid(g, k, key), list = Array.isArray(g.days[k]) ? g.days[k] : (g.days[k] = []), ci = prof.checkins[k];
+    if (leverDone(prof, q, k)) {
       blockAuto(g, k, key);
       g.days[k] = list.filter((x) => x !== key);
       if (ci && ci.quests) ci.quests = ci.quests.filter((x) => x !== q.id);
       if (APP.rewards && APP.rewards.action) APP.rewards.action(prof, k, key, 0, false);
-      APP.addXP(prof, -LEVER_XP);
+      APP.addXP(prof, -xp);
     } else {
       list.push(key);
-      APP.addXP(prof, LEVER_XP, w('habit', 'Habitude'));
+      APP.addXP(prof, xp, w('habit', 'Habitude'));
       APP.burst(el);
       if (APP.rewards && APP.rewards.action) APP.rewards.action(prof, k, key, LEVER_XP, true);
       APP.emit('habit-done', { prof, id: key, day: k, auto: !!auto });
@@ -293,8 +302,8 @@
     settleCombo(prof); checkWeekly(prof); APP.checkBadges(prof);
   }
   // Bascule d'une mission du jour (objectif issu des leviers ou mission perso)
-  function toggleMission(prof, m, el, auto) {
-    const g = G(prof), k = APP.todayKey(), list = g.days[k] || (g.days[k] = []);
+  function toggleMission(prof, m, el, auto, day) {
+    const g = G(prof), k = day || APP.todayKey(), list = Array.isArray(g.days[k]) ? g.days[k] : (g.days[k] = []);
     if (list.includes(m.key)) {
       blockAuto(g, k, m.key);
       g.days[k] = list.filter((x) => x !== m.key);
@@ -303,7 +312,7 @@
       if (back) APP.addXP(prof, back);
     } else {
       list.push(m.key);
-      const got = missionXp(g, k, m.key, m.xp, true);
+      const got = missionXp(g, k, m.key, m.xp - partPaid(g, k, m.key), true);
       if (got > 0) APP.addXP(prof, got, w('quest', 'Mission') + ' · ' + m.title);
       APP.burst(el);
       if (APP.rewards && APP.rewards.action) APP.rewards.action(prof, k, m.key, m.xp, true);
@@ -312,16 +321,16 @@
     }
     settleCombo(prof); checkWeekly(prof); APP.checkBadges(prof);
   }
-  function toggleQuest(prof, q, el, auto) {
-    const now = new Date(), k = APP.todayKey(); q.log = q.log || {};
+  function toggleQuest(prof, q, el, auto, day) {
+    const now = day ? new Date(day + 'T12:00:00') : new Date(), k = day || APP.todayKey(), xp = (q.xp || 15) - partPaid(G(prof), k, 'q:' + q.id); q.log = q.log || {};
     if (APP.qDone(q, now)) {
       blockAuto(G(prof), k, 'q:' + q.id);
       delete q.log[k];
       if (APP.rewards && APP.rewards.action) APP.rewards.action(prof, k, 'q:' + q.id, 0, false);
-      APP.addXP(prof, -(q.xp || 15));
+      APP.addXP(prof, -xp);
     } else {
       q.log[k] = APP.qTarget(q);
-      APP.addXP(prof, q.xp || 15, w('quest', 'Quête') + ' · ' + q.title); APP.burst(el);
+      APP.addXP(prof, xp, w('quest', 'Quête') + ' · ' + q.title); APP.burst(el);
       q.best = Math.max(q.best || 0, APP.qStreak(q));
       if (APP.rewards && APP.rewards.action) APP.rewards.action(prof, k, 'q:' + q.id, q.xp || 15, true);
       APP.emit('habit-done', { prof, id: 'q:' + q.id, day: k, auto: !!auto });
@@ -361,7 +370,7 @@
   }
 
   /* ---------- Validation d'office depuis le bilan du jour (Health Connect ou saisie) ---------- */
-  const toggleItem = (prof, it, el, auto) => (it.type === 'lever' ? toggleDaily(prof, it.q, el, auto) : it.type === 'mission' ? toggleMission(prof, it.m, el, auto) : toggleQuest(prof, it.q, el, auto));
+  const toggleItem = (prof, it, el, auto, day) => (it.type === 'lever' ? toggleDaily(prof, it.q, el, auto, day) : it.type === 'mission' ? toggleMission(prof, it.m, el, auto, day) : toggleQuest(prof, it.q, el, auto, day));
   const hhmm = (at) => { const d = new Date(at); return isNaN(d) ? '' : String(d.getHours()).padStart(2, '0') + ' h ' + String(d.getMinutes()).padStart(2, '0'); };
   const sourceText = (prof, p) => {
     if (!p || !p.metric || p.cur == null) return '';
@@ -472,5 +481,5 @@
   // Saisie du jour ou nouvelle mission : une cible déjà atteinte se valide (différé : la saisie finit d'abord)
   ['checkin', 'missions'].forEach((ev) => APP.on(ev, (d) => setTimeout(() => { try { autoValidate((d && d.prof) || APP.active()); } catch (e) { console.error('habits auto', e); } }, 0)));
 
-  Object.assign(APP, { leverDone, toggleDaily, toggleMission, checkWeekly, weeklyHtml, challengeState, todayItems, autoValidate });
+  Object.assign(APP, { leverDone, toggleDaily, toggleMission, checkWeekly, weeklyHtml, challengeState, todayItems, toggleItem, autoValidate });
 })();
