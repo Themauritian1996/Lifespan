@@ -94,7 +94,7 @@
     view.innerHTML = `
       <div class="page-head"><div><h1>Quêtes</h1><p class="sub">Crée tes propres quêtes, note ta journée, gagne de l'XP et débloque des badges. Chaque petite action compte.</p></div>
         <div class="hero-head-actions actions"><span data-slot="quests-actions"></span><span data-slot="missions-actions"></span><span data-slot="plan-actions"></span><button class="btn primary" type="button" data-qnew>${icon('plus')} Nouvelle quête</button></div></div>
-      <div data-slot="spirits"></div>
+      <div data-slot="adventure"></div>
       <div class="grid">
         <div class="tile q-hero c6 w5">
           <div class="q-hero-top">
