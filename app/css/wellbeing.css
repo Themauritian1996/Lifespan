@@ -8,7 +8,7 @@
 .wb-name { font-weight: 500; }
 .wb-score { display: flex; align-items: baseline; gap: var(--s-2) var(--s-3); flex-wrap: wrap; }
 .wb-score .unit { color: var(--muted); font-size: var(--fs-2); }
-.wb-gauge { position: relative; display: block; height: 8px; border-radius: var(--r-chip); background: var(--surface-2); border: 1px solid var(--line); }
+.wb-gauge { position: relative; display: block; height: 12px; border-radius: var(--r-chip); background: var(--surface-3); box-shadow: inset 0 1px 3px color-mix(in srgb, var(--text) 12%, transparent); }
 .wb-band { position: absolute; top: 0; bottom: 0; border-radius: var(--r-chip); background: color-mix(in srgb, var(--accent) 45%, transparent); }
 .wb-mark { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--text); }
 .wb-lever { margin: 0; color: var(--text-2, var(--muted)); }
@@ -16,11 +16,11 @@
 .wb-seg { margin: 10px 0; max-width: 100%; border-radius: 22px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .wb-seg button { flex: none; white-space: nowrap; }
 .wb-seg button { min-height: 44px; padding: 6px 14px; }
-.wb-svg { width: 100%; max-width: 640px; height: auto; display: block; margin: 8px 0; overflow: visible; }
-.wb-grid { stroke: var(--line); stroke-width: 1; }
+.wb-svg { width: 100%; max-width: 560px; height: auto; display: block; margin: 8px auto; overflow: visible; }
+.wb-grid { stroke: var(--line); stroke-width: 1; opacity: 0.7; }
 .wb-tick, .wb-x { fill: var(--muted); font-size: 10px; font-family: var(--f-mono, monospace); }
-.wb-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.wb-line.keep { stroke: var(--muted); stroke-dasharray: 5 4; }
+.wb-line { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.wb-line.keep { stroke: var(--muted); stroke-width: 2.2; stroke-dasharray: 2 7; }
 .wb-line.goal { stroke: var(--accent); }
 .wb-dot.keep { fill: var(--surface); stroke: var(--muted); stroke-width: 2; }
 .wb-dot.goal { fill: var(--accent); stroke: var(--surface); stroke-width: 1.5; }
@@ -28,7 +28,6 @@
 .wb-area.keep { fill: var(--muted); }
 .wb-area.goal { fill: var(--accent); }
 .wb-msg { margin: 6px 0 10px; }
-.wb .legend i.dash { border-top-style: dashed; }
 .wb-sci .wb-dim { margin-top: 10px; }
 .wb-sci summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; min-height: 44px; cursor: pointer; }
 .wb-formula { white-space: pre-wrap; word-break: break-word; font-family: var(--f-mono, monospace); font-size: var(--fs-2); line-height: 1.5; margin: 8px 0; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--surface-2); border: 1px solid var(--line); }

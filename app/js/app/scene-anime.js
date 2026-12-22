@@ -64,6 +64,8 @@
       g.save(); g.translate(p.x, p.y); g.rotate(p.r); if (kind === 'petals' || kind === 'dust') { g.scale(1, 0.45 + 0.5 * Math.abs(Math.sin(t * 1.7 + p.p))); g.fillStyle = kind === 'petals' ? '#ffd3de' : p.p > 3 ? '#e9a04c' : '#c9763f'; g.beginPath(); g.moveTo(-s, 0); g.quadraticCurveTo(0, -s, s, 0); g.quadraticCurveTo(0, s * 0.8, -s, 0); g.fill(); } else { g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 0.7; g.beginPath(); for (let i = 0; i < 6; i++) { const a = -Math.PI * 0.95 + i * 0.36; g.moveTo(0, 0); g.lineTo(Math.cos(a) * s * 1.2, Math.sin(a) * s * 1.2); } g.moveTo(0, 0); g.lineTo(0, s * 1.3); g.stroke(); } g.restore(); });
   }
   const birds = (g, W, H, t) => { const k = (t % 34) / 13; if (k > 1) return; g.strokeStyle = 'rgba(70,80,105,0.75)'; g.lineWidth = 1.3; g.lineCap = 'round'; for (let i = 0; i < 4; i++) { const x = -30 + k * (W + 90) - i * 17, y = H * 0.24 + Math.abs(i - 1.2) * 8 - k * 18, f = Math.sin(t * 8 + i) * 3; g.beginPath(); g.moveTo(x - 6, y - 2 - f); g.quadraticCurveTo(x - 2, y - 2, x, y); g.quadraticCurveTo(x + 2, y - 2, x + 6, y - 2 - f); g.stroke(); } };
+  // Le corps du héros change avec les habitudes tenues (LS.Adventure.lookOf) ; neutre si l'Aventure n'a pas commencé.
+  const look = (prof) => { try { return (prof && LS.Adventure && LS.Adventure.lookOf && LS.Adventure.lookOf(prof)) || {}; } catch (e) { return {}; } };
   const palOf = (w) => { if (!w || !w.sky) return null; return { skyTop: w.sky.top, skyBot: w.sky.bot }; };
 
   function mount(el, state, opts) {
@@ -73,16 +75,16 @@
     const gap = () => Math.max(120, S.W * 0.4), xOf = (i) => i * gap();
     function size() { const w = Math.max(200, Math.round(el.clientWidth || 340)), h = w < 480 ? Math.round(clamp(w * 0.86, 270, 330)) : w < 900 ? 340 : 400; if (w === S.W && h === S.H) return false; S.W = w; S.H = h; cv.width = Math.round(w * S.dpr); cv.height = Math.round(h * S.dpr); cv.style.height = h + 'px'; return true; }
     function rebuild() {
-      const st = S.st, tod = st.tod || 'day', m = st.metaphor || 'classic', now = new Date(), key = [S.W, S.H, S.dpr, tod, m, rankStage(st.rank), st.world && st.world.id, now.getMonth()].join('|'); if (key === S.key) return; S.key = key; const old = S.V;
-      S.V = A.vista({ W: S.W, H: S.H, dpr: S.dpr, tone: tod, season: A.seasonOfMonth(now.getMonth()), metaphor: m, rank: rankStage(st.rank), world: palOf(st.world), seed: 11 + rankStage(st.rank) * 5, now: still() }); if (old) old.free(); S.fade = still() ? 0 : 1;
+      const st = S.st, tod = st.tod || 'day', m = st.metaphor || 'classic', now = new Date(), key = [S.W, S.H, S.dpr, tod, m, rankStage(st.rank), st.world && st.world.id, now.getMonth(), (st.wx || {}).kind === 'overcast'].join('|'); if (key === S.key) return; S.key = key; const old = S.V;
+      S.V = A.vista({ W: S.W, H: S.H, dpr: S.dpr, tone: tod, season: A.seasonOfMonth(now.getMonth()), metaphor: m, rank: rankStage(st.rank), storm: (st.wx || {}).kind === 'overcast' && tod !== 'night', world: palOf(st.world), seed: 11 + rankStage(st.rank) * 5, now: still() }); if (old) old.free(); S.fade = still() ? 0 : 1;
       const fx = st.fx || {}, L = LS.sceneLogic, n = still() || !L ? 0 : L.particleCount(fx.particles, fx.intensity, S.W); S.kind = tod === 'night' && fx.particles !== 'none' ? 'firefly' : fx.particles; S.parts = []; for (let i = 0; i < n; i++) S.parts.push({ x: Math.random() * S.W, y: Math.random() * S.H * 0.85, vx: 6 + Math.random() * 14, vy: S.kind === 'petals' || S.kind === 'dust' ? 9 + Math.random() * 9 : -2 + Math.random() * 3, r: Math.random() * 6, vr: Math.random() - 0.5, p: Math.random() * 6, s: 3 + Math.random() * 3 });
     }
     function petals(x, y, n) { if (still()) return; const C = ['#ffd3de', '#ffe08a', '#ffffff', '#f3a6bd', '#a8dcc0']; for (let i = 0; i < n; i++) { const a = -Math.PI * (0.1 + Math.random() * 0.8), v = 60 + Math.random() * 130; S.burst.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6, l: 1.3 + Math.random() * 0.9, c: C[i % 5], s: 3 + Math.random() * 3.5 }); } }
     function draw(dt) {
-      const st = S.st, V = S.V; if (!V || !st) return; const { W, H } = S, t = S.t, hh = H * 0.36, base = W * 0.3, y = V.pathY, n = nodeCount(st.total), idx = heroIndex(st.done, st.total), wx = st.wx || {}, moving = Math.abs(xOf(S.target) - S.hx) > 1;
+      const st = S.st, V = S.V; if (!V || !st) return; const { W, H } = S, t = S.t, hh = H * 0.42, base = W * 0.3, y = V.pathY, n = nodeCount(st.total), idx = heroIndex(st.done, st.total), wx = st.wx || {}, moving = Math.abs(xOf(S.target) - S.hx) > 1;
       g.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); const cam = S.hx - base + V.TW * 0.02, sx = (wxx) => wxx - S.hx + base, boss = bossOf(st.boss), hero = st.hero || {}, prof = LS.app && LS.app.active ? LS.app.active() : null;
       const gear = hero.gear && LS.Hero && LS.Hero.unlocked && LS.Hero.unlocked(st.metaphor, st.rank).includes(hero.gear[st.metaphor]) ? hero.gear[st.metaphor] : null;
-      V.draw(g, { cam, t, wind: 0.8, sun: sunOf(st.cel, W), veil: wx.kind === 'overcast' ? (wx.veil || 0) * 0.2 : 0, actors: () => {
+      V.draw(g, { cam, t, wind: 0.8, sun: sunOf(st.cel, W), rays: wx.kind === 'overcast' && st.tod !== 'night' ? 0.85 : 0, veil: 0, actors: () => {
         if (st.tod === 'day' && !still()) birds(g, W, H, t);
         // La Brume attend au loin ; elle s'efface quand le boss est vaincu
         const gone = clamp((t - S.wonAt) / 1.8, 0, 1); if (boss && (!boss.won || gone < 1)) { const r = boss.won ? 0.2 * (1 - gone) : boss.ratio, bs = H * (0.17 + 0.11 * r), bx = W * (W < 480 ? 0.83 : 0.87), by = V.pathY - H * 0.1; g.save(); if (boss.won) g.globalAlpha = 1 - gone; A.brume(g, bx, by, bs, t, 0.35 + 0.65 * r); g.restore(); if (!boss.won) { const bw = H * 0.2, yy = by - bs * 1.02 - 8; g.fillStyle = 'rgba(48,40,70,0.55)'; g.beginPath(); g.roundRect(bx - bw / 2 - 2, yy - 2, bw + 4, 9, 5); g.fill(); g.fillStyle = '#f3d06a'; g.beginPath(); g.roundRect(bx - bw / 2, yy, Math.max(5, bw * boss.ratio), 5, 3); g.fill(); } }
@@ -93,7 +95,7 @@
         const pose = moving ? (Math.abs(xOf(S.target) - S.hx) > gap() * 0.7 ? 'run' : 'walk') : S.pose, dir = moving && xOf(S.target) < S.hx ? -1 : 1;
         if (st.companion) A.companion(g, { kind: kindOf(st.companion.species, st.metaphor), stage: clamp(Math.floor(+st.companion.stage || 1), 1, 5), x: base - hh * 0.62 * dir, y: y - 2, s: H * 0.17, t, run: moving, dir, still: still() });
         if (gear === 'horse') A.companion(g, { kind: 'fox', pony: true, stage: 3, x: base - hh * 1.1, y: y - 5, s: H * 0.24, t, run: moving, dir, still: still() }); if (gear === 'drone') A.companion(g, { kind: 'drone', stage: 1, x: base + hh * 0.42, y: y - hh * 0.4, s: H * 0.12, t, still: still() });
-        A.person(g, { x: base, y: y + H * 0.012, h: hh, dir, t, phase: S.phase, pose, hero, gear, metaphor: st.metaphor, wind: 0.75, still: still(), age: prof && prof.birth ? clamp((Date.now() - new Date(prof.birth)) / 3.15576e10, 18, 100) || 30 : 30 });
+        A.person(g, { ...look(prof), x: base, y: y + H * 0.012, h: hh, dir, t, phase: S.phase, pose, hero, gear, metaphor: st.metaphor, wind: 0.75, still: still(), age: prof && prof.birth ? clamp((Date.now() - new Date(prof.birth)) / 3.15576e10, 18, 100) || 30 : 30 });
       } });
       if (S.parts.length) motes(g, S.parts, W, H, t, dt, S.kind, V.T);
       S.burst = S.burst.filter((p) => (p.l -= dt) > 0); S.burst.forEach((p) => { p.vy += 150 * dt; p.vx *= 0.985; p.vy *= 0.97; p.x += p.vx * dt; p.y += p.vy * dt; g.save(); g.globalAlpha = clamp(p.l, 0, 1); g.translate(p.x, p.y); g.rotate(p.r + t * 3); g.scale(1, 0.5 + 0.5 * Math.abs(Math.sin(t * 5 + p.r))); g.fillStyle = p.c; g.beginPath(); g.ellipse(0, 0, p.s, p.s * 0.62, 0, 0, Math.PI * 2); g.fill(); g.restore(); });
@@ -111,21 +113,26 @@
       try { step(dt); draw(dt); } catch (e) { console.error('scène', e); api.destroy(); if (o.onLost) o.onLost(); return; }
       start();
     }
-    function start() { if (S.alive && !S.raf && S.visible && !doc.hidden && !still()) S.raf = root.requestAnimationFrame(loop); }
+    function start() { if (S.alive && !S.film && !S.raf && S.visible && !doc.hidden && !still()) S.raf = root.requestAnimationFrame(loop); }
     function stop() { if (S.raf) root.cancelAnimationFrame(S.raf); S.raf = 0; S.last = 0; }
+    // Plan rendu (film.js) : posé par-dessus le canvas, qui s'arrête ; en cas d'échec le dessin reprend.
+    function plate() {
+      const F = LS.Film, st = S.st; if (!F || !st) return false; const p = F.pick(st.metaphor + '/' + (st.tod || 'day'), st.metaphor, 'home'); if (!p) { if (S.film) { S.film.destroy(); S.film = null; S.filmSrc = ''; cv.style.visibility = ''; } return false; }
+      if (S.film && S.filmSrc === p.src) return true; if (S.film) S.film.destroy(); S.film = F.mount(el, p, { still: still(), onFail: () => { S.film = null; S.filmSrc = ''; cv.style.visibility = ''; if (S.alive) { rebuild(); start(); } } }); S.filmSrc = S.film ? p.src : ''; cv.style.visibility = S.film ? 'hidden' : ''; if (S.film) stop(); return !!S.film;
+    }
     const onVis = () => { if (doc.hidden) stop(); else start(); }, onTap = () => { if (S.pose === 'idle' && !still()) { S.pose = 'wave'; S.poseT = S.t; } };
     const api = {
       update(st) {
-        if (!S.alive || !st) return; const first = !S.st, n0 = S.st ? nodeCount(S.st.total) : -1; S.st = st; size(); rebuild(); const i = heroIndex(st.done, st.total); if (first || n0 !== nodeCount(st.total) || still()) S.hx = xOf(i); S.target = i;
+        if (!S.alive || !st) return; const first = !S.st, n0 = S.st ? nodeCount(S.st.total) : -1; S.st = st; size(); if (plate()) return; rebuild(); const i = heroIndex(st.done, st.total); if (first || n0 !== nodeCount(st.total) || still()) S.hx = xOf(i); S.target = i;
         const b = bossOf(st.boss), won = !!(b && b.won); if (!first && won && S.bossWas) { S.wonAt = S.t; petals(S.W * 0.8, S.H * 0.6, 40); } S.bossWas = !!b && !b.won;
         if (still()) { stop(); S.t = 2; S.pose = 'idle'; draw(0); } else start();
       },
       pose(name) { if (POSE_S[name]) { S.pose = name; S.poseT = S.t; } start(); },
       celebrate(kind) { if (still()) return; S.pose = kind === 'level' ? 'victory' : 'cheer'; S.poseT = S.t; if (kind === 'level') petals(S.W * 0.3, S.H * 0.6, 50); start(); },
-      destroy() { if (!S.alive) return; S.alive = false; stop(); if (S.ro) S.ro.disconnect(); if (S.io) S.io.disconnect(); doc.removeEventListener('visibilitychange', onVis); el.removeEventListener('pointerdown', onTap); if (S.V) S.V.free(); cv.remove(); if (current === api) current = null; },
+      destroy() { if (!S.alive) return; S.alive = false; stop(); if (S.film) S.film.destroy(); if (S.ro) S.ro.disconnect(); if (S.io) S.io.disconnect(); doc.removeEventListener('visibilitychange', onVis); el.removeEventListener('pointerdown', onTap); if (S.V) S.V.free(); cv.remove(); if (current === api) current = null; },
       stats: () => ({ ready: !!(S.V && S.V.ready), running: !!S.raf, target: S.target, x: S.hx, dpr: S.dpr, pose: S.pose, parts: S.parts.length })
     };
-    if (root.ResizeObserver) { S.ro = new root.ResizeObserver(() => { if (S.alive && S.st && size()) { rebuild(); S.hx = xOf(S.target); if (still()) draw(0); else start(); } }); S.ro.observe(el); }
+    if (root.ResizeObserver) { S.ro = new root.ResizeObserver(() => { if (S.alive && S.st && size() && !S.film) { rebuild(); S.hx = xOf(S.target); if (still()) draw(0); else start(); } }); S.ro.observe(el); }
     if (root.IntersectionObserver) { S.io = new root.IntersectionObserver((es) => { S.visible = es[es.length - 1].isIntersecting; if (S.visible) start(); else stop(); }); S.io.observe(el); }
     doc.addEventListener('visibilitychange', onVis); el.addEventListener('pointerdown', onTap); current = api; api.update(state); return api;
   }

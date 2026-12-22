@@ -293,6 +293,9 @@
       return r.ok ? r : fail(r.code);
     } finally { flight.leave(tok); }
   }
+  // Objectifs façonnés (ai-goals.js) : même consentement, même verrou
+  APP.aiCall = planCall;
+  APP.aiReady = () => { const s = AI.load(); return { ready: s.on && !!s.keys[s.provider], provider: P[s.provider].label }; };
   const P3 = () => LS.Plan;
   const answersFor = (a, plan) => (a && typeof a === 'object' ? a : plan || {});
   APP.planAi = {

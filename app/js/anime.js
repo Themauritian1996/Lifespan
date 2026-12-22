@@ -78,6 +78,12 @@
   }
   function wisp(g, x, y, w, T, seed) { const R = rng(seed); for (let i = 0; i < 16; i++) { const u = R() - 0.5; dab(g, x + u * w, y + (R() - 0.5) * w * 0.05, w * (0.08 + R() * 0.12), w * (0.006 + R() * 0.012), -0.04, T.light, 0.34); } }
 
+  // Ciel d'orage à la gouache : larges masses gris chaud, ventres sombres, bords éclairés par-derrière.
+  function stormSky(g, TW, H, T, R) {
+    const lt = mix(T.light, '#c4b8ab', 0.5), md = mix(T.cmid, '#8b8790', 0.72), dk = mix(T.shade, '#565764', 0.74), soft = (x, y, rx, ry, c, a) => { wrapped(g, TW, x, rx, (q) => { g.save(); g.translate(q, y); g.scale(1, ry / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, css(c, a)); gr.addColorStop(0.62, css(c, a * 0.86)); gr.addColorStop(0.86, css(c, a * 0.3)); gr.addColorStop(1, css(c, 0)); g.fillStyle = gr; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.restore(); }); };
+    for (let i = 0; i < 7; i++) { const cx = ((i + R() * 0.6) * TW) / 7, cy = H * (0.03 + (i % 3) * 0.1), w = H * (0.36 + R() * 0.3); for (let j = 0; j < 15; j++) { const u = (R() - 0.5) * 2, v = R(); soft(cx + u * w, cy + (v - 0.5) * H * 0.1, w * (0.2 + R() * 0.24), H * (0.035 + R() * 0.045), mix(v < 0.35 ? lt : md, md, R() * 0.6), 0.62); } for (let j = 0; j < 9; j++) soft(cx + (R() - 0.5) * 1.7 * w, cy + H * (0.035 + R() * 0.035), w * (0.18 + R() * 0.2), H * (0.018 + R() * 0.018), dk, 0.5); for (let j = 0; j < 7; j++) soft(cx + (R() - 0.5) * 1.9 * w, cy - H * (0.045 + R() * 0.02), w * (0.1 + R() * 0.12), H * 0.014, lt, 0.7); }
+  }
+
   // Ligne de crête périodique : somme de sinus de fréquences entières sur la largeur du motif.
   const crest = (TW, base, amps, seed) => { const R = rng(seed), ph = amps.map(() => R() * TAU); return (x) => { let y = base; for (let i = 0; i < amps.length; i++) y -= amps[i][1] * Math.sin((x / TW) * TAU * amps[i][0] + ph[i]); return y; }; };
   function ridgePath(g, TW, H, f) { g.beginPath(); g.moveTo(-2, H + 2); for (let x = -2; x <= TW + 2; x += 5) g.lineTo(x, f(x)); g.lineTo(TW + 2, H + 2); g.closePath(); }
@@ -170,19 +176,23 @@
     const W = o.W, H = o.H, dpr = o.dpr || 1, T0 = TONES[o.tone] || TONES.day, S = SEASONS[o.season] || SEASONS.summer, m = o.metaphor || 'classic', seed = o.seed || 7, rank = clamp(o.rank || 0, 0, 4);
     const w = o.world || null, space = m === 'space', trail = m === 'trail';
     const T = Object.assign({}, T0); if (w && w.skyTop) { const k = o.tone === 'night' ? 0.12 : 0.24; T.top = mix(T0.top, w.skyTop, k); T.mid = mix(T0.mid, mix(w.skyTop, w.skyBot, 0.6), k); T.bot = mix(T0.bot, w.skyBot, k); }
+    if (o.storm) { T.top = mix(T.top, '#7f909f', 0.34); T.mid = mix(T.mid, '#b4c0c4', 0.4); T.bot = mix(T.bot, '#d9d9c6', 0.4); }
     if (space) { T.top = mix(T.top, '#23205e', 0.55); T.mid = mix(T.mid, '#6a62b4', 0.42); }
     T.k = T0.k; T.tint = T0.tint;
     const TW = Math.max(Math.round(W * 1.9), 860), R = rng(seed), gyB = H * 0.78, pathY = H * 0.885;
     const gc = trail && o.season !== 'winter' ? { lit: mix(S.lit, '#f7d98d', 0.65), base: mix(S.base, '#d9a95c', 0.62), dark: mix(S.dark, '#97683f', 0.6) } : space ? { lit: mix(S.lit, '#a9e6da', 0.5), base: mix(S.base, '#4f9aa0', 0.5), dark: mix(S.dark, '#2d4f7c', 0.55) } : S;
-    const G = [toned(gc.lit, T, 0.8), toned(gc.base, T), toned(gc.dark, T, 1.05)];
-    const hz = (c, k) => mix(c, T.haze, k), leaf = S.leaf.map((c) => toned(c, T)), bloom = (m === 'garden' && o.season === 'spring' ? SEASONS.spring.bloom : S.bloom).map((c) => toned(c, T, 0.85));
+    const nat = (c, k) => (o.season === 'winter' ? c : mix(c, '#7f8457', k)); // verts rabattus, plus naturels
+    const G = [toned(nat(gc.lit, 0.14), T, 0.8), toned(nat(gc.base, 0.2), T), toned(nat(gc.dark, 0.16), T, 1.05)];
+    const hz = (c, k) => mix(c, T.haze, k), leaf = S.leaf.map((c) => toned(nat(c, 0.16), T)), bloom = (m === 'garden' && o.season === 'spring' ? SEASONS.spring.bloom : S.bloom).map((c) => toned(c, T, 0.85));
     const cact = ['#a3bf6c', '#6b9455', '#3f6a4b'].map((c) => toned(c, T));
     const near = crest(TW, gyB, [[1, H * 0.018], [3, H * 0.008]], seed + 1), midF = crest(TW, H * 0.66, [[1, H * 0.05], [2, H * 0.032], [5, H * 0.006]], seed + 2), mid2 = crest(TW, H * 0.715, [[2, H * 0.03], [3, H * 0.02]], seed + 5), farF = crest(TW, H * 0.56, [[2, H * 0.05], [3, H * 0.045], [7, H * 0.014]], seed + 3);
     const V = { W, H, TW, dpr, T, S, G, near, pathY, ready: false, alpha: 0, L: {}, blades: [], flowers: [], sails: null, tone: o.tone, season: o.season };
     const bloomS = o.bloom == null ? 1 : clamp(o.bloom, 0, 1.6);
     const steps = [
       () => { const L = layer(W, H, dpr); paintSky(L.g, W, H, T, { tone: o.tone, space }); if (space) planet(L.g, W * 0.7, H * 0.26, H * 0.17, T, rank); V.L.sky = L.c; },
-      () => { const L = layer(TW, H, Math.min(dpr, 1.5)); const n = space ? 2 : 3; for (let i = 0; i < n; i++) { const cw = H * (i ? 0.6 + R() * 0.4 : 1.25), ch = H * (i ? 0.24 + R() * 0.14 : 0.47), x = (i + 0.15 + R() * 0.45) * (TW / n); wrapped(L.g, TW, x, cw, (q) => cumulus(L.g, q - cw / 2, H * (0.565 + R() * 0.03), cw, ch, T, seed + 20 + i, Math.min(dpr, 1.5))); } for (let i = 0; i < 4; i++) { const x = R() * TW, y = H * (0.07 + R() * 0.2), ww = H * (0.4 + R() * 0.4); wrapped(L.g, TW, x, ww, (q) => wisp(L.g, q, y, ww, T, seed + 40 + i)); } V.L.cloud = L.c; },
+      () => { const L = layer(TW, H, Math.min(dpr, 1.5)); const n = space ? 2 : 3; for (let i = 0; i < n; i++) { const cw = H * (i ? 0.6 + R() * 0.4 : 1.25), ch = H * (i ? 0.24 + R() * 0.14 : 0.47), x = (i + 0.15 + R() * 0.45) * (TW / n); wrapped(L.g, TW, x, cw, (q) => cumulus(L.g, q - cw / 2, H * (0.565 + R() * 0.03), cw, ch, T, seed + 20 + i, Math.min(dpr, 1.5))); } for (let i = 0; i < 4; i++) { const x = R() * TW, y = H * (0.07 + R() * 0.2), ww = H * (0.4 + R() * 0.4); wrapped(L.g, TW, x, ww, (q) => wisp(L.g, q, y, ww, T, seed + 40 + i)); }
+        if (o.storm) stormSky(L.g, TW, H, T, R);
+        V.L.cloud = L.c; },
       () => { // lointains : montagnes brumeuses, buttes ou îles flottantes
         const L = layer(TW, H, Math.min(dpr, 1.5)), g = L.g, base = mix(toned(trail ? '#c98a63' : space ? '#6a78c4' : '#4f8fc0', T), T.haze, 0.3), cols = [mix(base, T.haze, 0.35), base, mix(base, T.haze, 0.6)];
         if (trail) { const rk = [mix(cols[0], '#ffd9a8', 0.3), base, mix(base, '#7e5a72', 0.35)]; for (let i = 0; i < 5; i++) { const x = ((i + R() * 0.6) * TW) / 5, mw = H * (0.22 + R() * 0.3), mh = H * (0.12 + R() * 0.17); wrapped(g, TW, x, mw, (q) => mesa(g, q, H * 0.67, mw, mh, rk, R)); } }
@@ -242,6 +252,8 @@
       if (V.L.near) grass(g, cam, t, k, false); strip(g, V.L.fore, cam * 1.6);
       // Lumière du jour qui glisse depuis l'astre, puis voile de brume éventuel
       if (d.sun && !d.sun.moon && V.L.near) { g.save(); g.globalCompositeOperation = 'soft-light'; const gr = g.createRadialGradient(d.sun.x * W, d.sun.y * H, 0, d.sun.x * W, d.sun.y * H, W * 0.95); gr.addColorStop(0, css('#fff3c4', 0.75)); gr.addColorStop(1, css('#fff3c4', 0)); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.restore(); }
+      // Rayons qui percent les nuages
+      if (d.rays > 0.01) { g.save(); g.globalCompositeOperation = 'soft-light'; for (let i = 0; i < 6; i++) { const x = W * (0.02 + i * 0.19) + Math.sin(t * 0.13 + i * 1.7) * W * 0.025, w = W * (0.035 + 0.045 * ((i * 7) % 3) / 2), a = d.rays * (0.55 + 0.35 * Math.sin(t * 0.32 + i * 2.1)), l = g.createLinearGradient(0, 0, 0, H * 0.86); l.addColorStop(0, css('#fffbe6', a)); l.addColorStop(0.6, css('#fff6d0', a * 0.7)); l.addColorStop(1, css('#fff6d0', 0)); g.fillStyle = l; g.beginPath(); g.moveTo(x + W * 0.13, 0); g.lineTo(x + W * 0.13 + w, 0); g.lineTo(x + w * 2.1 - W * 0.05, H * 0.86); g.lineTo(x - W * 0.07, H * 0.86); g.fill(); } g.restore(); }
       if (d.veil > 0.01) { const v = g.createLinearGradient(0, 0, 0, H); const c = mix(T.haze, '#8d8f9c', 0.6); v.addColorStop(0, css(c, d.veil * 0.55)); v.addColorStop(0.7, css(c, d.veil * 0.8)); v.addColorStop(1, css(c, d.veil * 0.25)); g.fillStyle = v; g.fillRect(0, 0, W, H); }
     };
     V.free = () => { Object.values(V.L).forEach((c) => { c.width = c.height = 0; }); V.L = {}; V.blades = []; V.flowers = []; };

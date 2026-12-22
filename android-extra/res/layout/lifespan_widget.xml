@@ -7,14 +7,24 @@
     android:gravity="center_vertical"
     android:padding="12dp"
     android:background="@drawable/lifespan_widget_bg">
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="Lifespan" android:textColor="#B8B8C2" android:textSize="12sp" />
-    <TextView android:id="@+id/lw_streak" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="0" android:textColor="#F5F5F7" android:textSize="28sp" android:textStyle="bold" />
-    <TextView android:id="@+id/lw_streak_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="jours de série" android:textColor="#D0D0D8" android:textSize="12sp" />
-    <TextView android:id="@+id/lw_missions" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginTop="6dp" android:text="0 / 0 missions" android:textColor="#F5F5F7" android:textSize="14sp" />
-    <TextView android:id="@+id/lw_freezes" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="0 gels" android:textColor="#9FD8FF" android:textSize="13sp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <TextView android:id="@+id/lw_streak" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="0" android:textColor="@color/lw_prairie" android:textSize="20sp" android:textStyle="bold" />
+        <TextView android:id="@+id/lw_streak_label" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginStart="6dp" android:text="jours de série" android:textColor="@color/lw_soft" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/lw_freezes" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="6dp" android:textColor="@color/lw_soft" android:textSize="12sp" />
+    </LinearLayout>
+    <TextView android:id="@+id/lw_missions" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="@color/lw_ink" android:textSize="14sp" android:maxLines="1" android:ellipsize="end"
+        android:layout_marginTop="4dp" android:text="0 / 0 missions" android:textStyle="bold" />
+    <ProgressBar android:id="@+id/lw_progress" style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent" android:layout_height="9dp" android:layout_marginTop="4dp"
+        android:max="100" android:progress="0" android:progressDrawable="@drawable/lifespan_widget_progress" />
+    <TextView android:id="@+id/lw_next" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="@color/lw_ink" android:textSize="13sp" android:ellipsize="end"
+        android:layout_marginTop="6dp" android:maxLines="2" />
+    <TextView android:id="@+id/lw_adv" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="@color/lw_prairie" android:textSize="12sp" android:maxLines="1" android:ellipsize="end"
+        android:layout_marginTop="2dp" android:textStyle="bold" />
 </LinearLayout>

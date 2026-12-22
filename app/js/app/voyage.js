@@ -75,14 +75,14 @@
     }
     function friend(i) { return [{ skin: 3, hair: 'curly', hairColor: '#33241f', main: '#d98a3d', body: 'b' }, { skin: 0, hair: 'long', hairColor: '#a5502f', main: '#7d9b4e', body: 'a' }][i]; }
     function actors(V) {
-      const { W, H, age, A: pa, B: pb, mood, t } = I, py = H * PXY, hh = H * 0.37, y = V.pathY + H * 0.012, cx = W * 0.5, same = !last.changed.length, X = (a) => cx + (a - age) * py * 1.0, stillN = still(), walking = I.moving > 0, h = hero();
+      const { W, H, age, A: pa, B: pb, mood, t } = I, py = H * PXY, hh = H * 0.43, y = V.pathY + H * 0.012, cx = W * 0.5, same = !last.changed.length, X = (a) => cx + (a - age) * py * 1.0, stillN = still(), walking = I.moving > 0, h = hero();
       const signs = [[pa.hale, 'Pas plus doux', 0], [pa.le, 'Âge attendu', 0]]; if (!same) signs.push([pb.hale, 'Pas plus doux', 1], [pb.le, 'Âge attendu', 1]);
       signs.sort((a, b) => a[2] - b[2]).forEach(([a, l, k]) => { const x = X(a) + hh * 0.42; if (x > -80 && x < W + 80) sign(x, V.pathY - H * (k ? 0.03 : 0.045), H * (k ? 0.24 : 0.19), Math.round(a) + ' · ' + T(l), k || same); });
       const who = (p, ghost, dx) => {
         const ph = phaseAt(age, p), rest = ph === 'repos', x = rest ? X(p.le) + dx : cx + dx, vit = vitalityAt(age, p); if (x < -hh * 1.4 || x > W + hh) return;
         if (rest) { A.tree(g, x - hh * 0.32, V.pathY - H * 0.045, H * 0.6, (V.season === 'winter' ? ['#fff0f4', '#f1c3d3', '#b98aa6'] : V.S.leaf).map((c) => A.toned(c, V.T, 0.6)), 63, {}); if (!ghost) A.SPIRITS.slice(0, 4).forEach((id, i) => A.spirit(g, id, x + Math.cos(t * 0.3 + i * 1.6) * hh * 0.85, V.pathY - hh * (0.55 + 0.35 * Math.sin(t * 0.4 + i * 2)), H * 0.09, stillN ? 0 : t + i)); }
         g.save(); if (ghost) g.globalAlpha = 0.5; const cheer = !ghost && t - I.cheer < 1.1;
-        A.person(g, { x, y: y - (ghost ? H * 0.02 : 0), h: hh * (ghost ? 0.96 : 1), t: t + (ghost ? 0.7 : 0), phase: I.phase * (ghost ? 1 : 1) + (ghost ? 0.9 : 0), pose: rest ? 'sit' : cheer ? 'cheer' : walking ? (!ghost && mood.run && ph === 'forme' && age < 66 ? 'run' : 'walk') : 'idle', hero: ghost ? Object.assign({}, h, { main: '#9fb0b8' }) : h, age, stoop: clamp((age + p.gap * 0.7 - 66) / 32, 0, 0.75) * (ph === 'forme' ? 0.55 : 1), build: 1 + clamp(((ghost ? I.bmiA : I.bmiB) - 22.5) / 22, -0.16, 0.5), vitality: vit, wind: mood.wind, metaphor: uni, still: stillN }); g.restore();
+        A.person(g, { x, y: y - (ghost ? H * 0.02 : 0), h: hh * (ghost ? 0.96 : 1), t: t + (ghost ? 0.7 : 0), phase: I.phase * (ghost ? 1 : 1) + (ghost ? 0.9 : 0), pose: rest ? 'sit' : cheer ? 'cheer' : walking ? (!ghost && mood.run && ph === 'forme' && age < 66 ? 'run' : 'walk') : 'idle', hero: ghost ? Object.assign({}, h, { main: '#9fb0b8' }) : h, age, muscle: clamp((((ghost ? last.base : last.q) || {}).strength || 0) / 120, 0, 1) * (age < 60 ? 1 : 0.7) * 0.9, stoop: clamp((age + p.gap * 0.7 - 66) / 32, 0, 0.75) * (ph === 'forme' ? 0.55 : 1), build: 1 + clamp(((ghost ? I.bmiA : I.bmiB) - 22.5) / 22, -0.16, 0.5), vitality: vit, wind: mood.wind, metaphor: uni, still: stillN }); g.restore();
       };
       const nf = mood.friends; for (let i = nf - 1; i >= 0; i--) if (phaseAt(age, pb) !== 'repos') A.person(g, { x: cx - hh * (0.62 + i * 0.52) - (same ? 0 : hh * 0.1), y: y - H * 0.016, h: hh * (0.95 - i * 0.03), t: t + 1 + i, phase: I.phase + 1.2 + i, pose: walking ? 'walk' : 'idle', hero: friend(i), age: age - 3 + i * 5, stoop: clamp((age - 70) / 34, 0, 0.6), wind: mood.wind, metaphor: 'plain', still: stillN });
       if (!same) who(pa, true, -hh * (nf ? 0.34 : 0.5)); who(pb, false, same ? 0 : hh * 0.12);
@@ -102,7 +102,7 @@
     function loop(n) {
       I.raf = 0; if (!I.alive) return; if (!el.isConnected) { I.destroy(); return; } const dt = I.last ? Math.min(0.05, (n - I.last) / 1000) : 0.016; I.last = n; I.t += dt;
       if (I.playing) { I.age += (dt * Math.max(8, I.R.max - now)) / PLAY_S; I.moving = 0.3; if (I.age >= I.R.max) { I.age = I.R.max; I.play(false); } if (Math.floor(I.age * 4) !== I.lt) { I.lt = Math.floor(I.age * 4); texts(); } }
-      if (I.moving > 0) { I.moving -= dt; const hh = I.H * 0.37, v = I.playing ? (Math.max(8, I.R.max - now) / PLAY_S) * I.H * PXY : I.H * 0.35; I.phase += ((v * dt) / (hh * 0.4)) * Math.PI; }
+      if (I.moving > 0) { I.moving -= dt; const hh = I.H * 0.43, v = I.playing ? (Math.max(8, I.R.max - now) / PLAY_S) * I.H * PXY : I.H * 0.35; I.phase += ((v * dt) / (hh * 0.4)) * Math.PI; }
       try { draw(dt); } catch (e) { console.error('voyage', e); I.destroy(); el.innerHTML = ''; return; } if (I.vis && !document.hidden) I.raf = requestAnimationFrame(loop); else I.last = 0;
     }
     I.kick = () => { if (!I.alive) return; if (still()) { I.t = 1.4; draw(0); return; } if (!I.raf && I.vis && !document.hidden) { I.last = 0; I.raf = requestAnimationFrame(loop); } };

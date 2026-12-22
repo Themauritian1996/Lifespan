@@ -45,3 +45,8 @@ Données : `prof.game.adv` créé à la demande, nettoyé à chaque lecture (`cl
 | 10 (Sonnet) | `app/js/charts.js`, `app/css/*.css` sauf voyage, scene, spirits, adventure, missions |
 | 11 (Sonnet) | `app/js/app/missions.js`, `app/js/app/habits.js`, `app/js/app/health.js`, `app/js/app/gamify.js` (rappels seulement), `app/css/missions.css`, `app/js/i18n/en-missions.js`, `en-extras.js`, `android-extra/`, leurs tests |
 | Coordinateur | tout le reste (`index.html`, `sw.js`, vues, `anime*.js`, `voyage.js`, `scene*.js`) |
+
+## Ajouts du 2026-12-22 (2ᵉ message)
+- **Pas de verre translucide.** Cadres thématiques par univers : `app/css/frames.css` (tâche 10), classes `.gf*`.
+- **Personnage façonnable** à l'entrée de l'Aventure, statistiques de départ issues des habitudes actuelles, `adv.base`, apparence qui évolue (`LS.Adventure.lookOf`, `LS.Anime.person({ muscle, glowUp, upright })`). Jamais de changement négatif du corps.
+- **Objectifs par IA** (tâche 12, Sonnet) : `app/js/app/ai-goals.js`, `app/css/ai-goals.css`, `app/js/i18n/en-ai-goals.js`, `app/js/ai.js`, `app/js/i18n/en-ai.js`, `tests/ai-goals.test.mjs`, emplacement `data-slot="ai-goals"` (Quêtes).

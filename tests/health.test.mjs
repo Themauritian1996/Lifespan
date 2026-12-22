@@ -136,3 +136,36 @@ test('manifeste Android : permissions Health Connect en lecture seule, widget, i
   assert.equal(patchRootBuild("classpath 'com.android.tools.build:gradle:8.7.2'"), "classpath 'com.android.tools.build:gradle:8.9.1'");
   assert.equal(patchRootBuild("classpath 'com.android.tools.build:gradle:8.10.0'"), "classpath 'com.android.tools.build:gradle:8.10.0'");
 });
+
+const prof = (over = {}) => ({ game: { notif: { on: true }, adv: { mode: 'aventure' }, days: { '2026-06-10': ['x'] }, ...over }, quests: [], checkins: {} });
+const NOW = new Date(2026, 5, 10, 9, 0);
+const day = (n) => new Date(n.at).getDate();
+
+test('planNotifs : éteint par défaut, identifiants 9010–9029, au plus 2 par jour, hors heures calmes', () => {
+  assert.equal(H.planNotifs({ game: {} }, NOW, { actions: 3, chest: true }).length, 0);
+  const l = H.planNotifs(prof(), NOW, { actions: 3, chest: true });
+  assert.deepEqual(Array.from(l, (n) => n.kind).sort(), ['adv', 'chest', 'fate']);
+  assert.ok(l.every((n) => n.id >= 9010 && n.id <= 9029 && n.at > NOW.getTime()));
+  assert.equal(day(l.find((n) => n.kind === 'fate')), 12, 'J+1 : après un jour complet sans objectif');
+  const one = H.planNotifs(prof(), NOW, { actions: 3, chest: true, other: 1 });
+  assert.equal(one.filter((n) => day(n) === 10).length, 1);
+  const q = H.planNotifs(prof(), NOW, { actions: 1, times: { adv: '23:00' } }).find((n) => n.kind === 'adv');
+  assert.deepEqual([day(q), new Date(q.at).getHours()], [11, 8]);
+  assert.ok(l.every((n) => !/perdu|échec|raté|manqu/i.test(n.title + n.body)), 'jamais culpabilisant');
+});
+
+test('planNotifs : Repos, mode Doux, préférences et profil d\'exemple', () => {
+  const o = { actions: 2, chest: true };
+  assert.equal(H.planNotifs(prof({ adv: { mode: 'aventure', rest: { from: '2026-06-10', until: '2026-06-30' } } }), NOW, o).length, 0);
+  assert.ok(!H.planNotifs(prof({ adv: { mode: 'doux' } }), NOW, o).some((n) => n.kind === 'fate'));
+  assert.deepEqual(Array.from(H.planNotifs(prof({ notif: { on: true, adv: false, chest: false } }), NOW, o), (n) => n.kind), ['fate']);
+  assert.equal(H.planNotifs({ ...prof(), example: true }, NOW, o).length, 0);
+});
+
+test('widget : prochain objectif, actions et pourcentage en plus des champs d\'origine', () => {
+  const w = H.widgetData({ items: [{ done: true, label: 'a' }, { done: false, label: 'Marcher' }], adv: 4 });
+  assert.deepEqual([w.next, w.adv, w.pct], ['Marcher', 4, 50]);
+  const xml = readFileSync('android-extra/res/layout/lifespan_widget.xml', 'utf8');
+  const java = readFileSync('android-extra/java/app/lifespan/simulator/LifespanWidgetProvider.java', 'utf8');
+  for (const m of java.matchAll(/R\.id\.(\w+)/g)) assert.ok(xml.includes('@+id/' + m[1]), m[1]);
+});

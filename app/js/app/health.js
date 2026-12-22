@@ -3,6 +3,7 @@
    - prof.game.hours = { "0".."23": nombre de coches à cette heure } (écouté sur 'habit-done')
    - prof.game.health = { on, at } (Health Connect accepté, dernière lecture)
    - prof.game.smartRem = { on, hour } (rappel quotidien à l'heure la plus efficace, notification n° 9001)
+   - prof.game.notif = { on, adv, chest, fate } : notifications de l'Aventure (n° 9010–9029), API APP.notif.get() / set(patch)
    - prof.checkins[jour] : pas, sommeil, minutes actives lus dans Health Connect, sans jamais écraser une saisie manuelle
      (les champs remplis automatiquement sont listés dans .auto, une saisie manuelle les remplace).
    Widget Android : l'app écrit WIDGET_KEY (JSON) dans les préférences partagées « CapacitorStorage » (@capacitor/preferences),
@@ -103,13 +104,74 @@
   const hourText = (h) => String(h).padStart(2, '0') + ' h';
 
   // Données du widget (JSON écrit dans les préférences partagées)
-  function widgetData({ streak = 0, items = [], freezes = 0, now = Date.now(), labels = {} } = {}) {
-    const done = items.filter((i) => i && i.done).length;
-    const L = Object.assign({ streak: 'jours de série', missions: 'missions', freezes: 'gels', title: 'Lifespan' }, labels);
-    return { v: 1, streak: Math.max(0, streak | 0), done, total: items.length, freezes: Math.max(0, freezes | 0), day: dk(now), at: new Date(now).toISOString(), labels: L };
+  function widgetData({ streak = 0, items = [], freezes = 0, adv = 0, now = Date.now(), labels = {} } = {}) {
+    const done = items.filter((i) => i && i.done).length, todo = items.find((i) => i && !i.done);
+    const L = Object.assign({ streak: 'jours de série', missions: 'missions', freezes: 'gels', title: 'Lifespan', next: 'Ensuite', adv: 'actions d\'aventure', all: 'Tout est fait pour aujourd\'hui', open: 'Ouvre l\'app pour tes objectifs du jour' }, labels);
+    return { v: 1, streak: Math.max(0, streak | 0), done, total: items.length, freezes: Math.max(0, freezes | 0), day: dk(now), at: new Date(now).toISOString(), labels: L,
+      next: todo ? String(todo.label || '').slice(0, 80) : '', adv: Math.max(0, adv | 0), pct: items.length ? Math.round((done / items.length) * 100) : 0 };
   }
 
-  LS.healthLogic = { WIDGET_KEY, REMINDER_ID, HC_TYPES, dayBounds, syncDays, queryRange, summarize, mergeCheckin, applyDays, recordHour, bestHour, hourText, widgetData };
+  /* ---------- Notifications de l'Aventure (identifiants 9010–9029) ---------- */
+  const NOTIF_IDS = [9010, 9029];
+  const NOTIF_DEF = { on: false, adv: true, chest: true, fate: true };
+  const plain = (o) => o != null && typeof o === 'object' && !Array.isArray(o);
+  function notifPrefs(prof) {
+    const raw = prof && prof.game && plain(prof.game.notif) ? prof.game.notif : {}, out = {};
+    Object.keys(NOTIF_DEF).forEach((k) => { out[k] = typeof raw[k] === 'boolean' ? raw[k] : NOTIF_DEF[k]; });
+    return out;
+  }
+  // Dernier jour où au moins un objectif a été fait (null si jamais)
+  function lastActiveDay(prof) {
+    const days = [];
+    const gd = ((prof || {}).game || {}).days || {};
+    Object.keys(gd).forEach((k) => { if ((gd[k] || []).length) days.push(k); });
+    ((prof || {}).quests || []).forEach((q) => Object.keys(q.log || {}).forEach((k) => { if (q.log[k] >= (q.kind === 'count' ? Math.max(1, q.target || 1) : 1)) days.push(k); }));
+    Object.keys((prof || {}).checkins || {}).forEach((k) => { if (((prof.checkins[k] || {}).quests || []).length) days.push(k); });
+    return days.sort().pop() || null;
+  }
+  const minutes = (hm) => { const [h, m] = String(hm).split(':').map(Number); return h * 60 + (m || 0); };
+  // Repousse une heure tombée dans la plage calme à la fin de celle-ci
+  function outOfQuiet(at, quiet) {
+    const d = new Date(at), m = d.getHours() * 60 + d.getMinutes(), a = minutes(quiet.from), b = minutes(quiet.to);
+    const inside = a > b ? m >= a || m < b : m >= a && m < b;
+    if (!inside) return d;
+    if (a > b && m >= a) d.setDate(d.getDate() + 1);
+    d.setHours(Math.floor(b / 60), b % 60, 0, 0);
+    return d;
+  }
+  // Rappels à programmer : [{ id, kind, at (ms), title, body }]. Pur : rien n'est lu ailleurs que dans les arguments.
+  // opts : actions (prêtes), chest (coffre non ouvert), quiet {from,to}, max (par jour), other (autres rappels quotidiens), times.
+  function planNotifs(prof, now, opts = {}) {
+    const p = notifPrefs(prof);
+    if (!prof || prof.example || !p.on) return [];
+    const t0 = new Date(now || Date.now()), today = dk(t0), adv = plain((prof.game || {}).adv) ? prof.game.adv : {};
+    const quiet = opts.quiet || { from: '21:30', to: '08:00' }, max = Math.max(0, (opts.max != null ? opts.max : 2) - (opts.other || 0));
+    const times = Object.assign({ fate: '18:00', chest: '19:00', adv: '12:30' }, opts.times);
+    const on = (key, hm) => { const d = parseDay(key); d.setMinutes(minutes(hm)); return outOfQuiet(d, quiet); };
+    const shift = (key, n) => { const d = parseDay(key); d.setDate(d.getDate() + n); return dk(d); };
+    const upcoming = (hm) => { const d = on(today, hm); return d > t0 ? d : on(shift(today, 1), hm); };
+    const out = [];
+    // Rappel doux au lendemain d'un jour sans objectif, avant que le dé du destin n'entre en jeu (jamais en mode Doux)
+    const last = lastActiveDay(prof);
+    if (p.fate && last && (adv.mode === 'aventure' || adv.mode === 'heroique')) {
+      out.push({ kind: 'fate', at: on(shift(last, 2), times.fate), title: 'Ton héros t\'attend au bord du chemin', body: 'Un seul petit objectif suffit pour reprendre la route, à ton rythme.' });
+    }
+    const chest = opts.chest != null ? !!opts.chest : !!(plain(adv.chest) && adv.chest[today] && adv.chestSeen !== today);
+    if (p.chest && chest) out.push({ kind: 'chest', at: upcoming(times.chest), title: 'Un coffre t\'attend', body: 'Tu l\'as trouvé en route. Viens voir ce qu\'il contient.' });
+    if (p.adv && (opts.actions || 0) > 0) out.push({ kind: 'adv', at: upcoming(times.adv), title: 'Ton aventure peut continuer', body: 'Tes efforts t\'ont donné des actions prêtes à jouer.' });
+    const rest = adv.rest;
+    const day = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : v ? dk(v) : null);
+    const resting = (key) => !!rest && (!day(rest.from) || key >= day(rest.from)) && (!day(rest.until) || key <= day(rest.until));
+    const count = {};
+    return out.filter((n) => {
+      const k = dk(n.at);
+      if (n.at <= t0 || resting(k) || (count[k] || 0) >= max) return false;
+      count[k] = (count[k] || 0) + 1;
+      return true;
+    }).slice(0, NOTIF_IDS[1] - NOTIF_IDS[0] + 1).map((n, i) => Object.assign({}, n, { id: NOTIF_IDS[0] + i, at: n.at.getTime() }));
+  }
+
+  LS.healthLogic = { NOTIF_IDS, notifPrefs, lastActiveDay, planNotifs, WIDGET_KEY, REMINDER_ID, HC_TYPES, dayBounds, syncDays, queryRange, summarize, mergeCheckin, applyDays, recordHour, bestHour, hourText, widgetData };
 
   /* ---------- Application (navigateur / Android) ---------- */
   if (typeof APP.on !== 'function') return;
@@ -142,14 +204,14 @@
     const g = prof.game || (prof.game = {});
     g.health = { on: ok, at: (g.health && g.health.at) || null };
     save();
-    if (ok) await hcSync(prof, true);
+    if (ok) { await hcSync(prof, true); autoCheck(prof); }
     return ok;
   }
   let syncing = null;
   async function hcSync(prof, force) {
     const g = prof && prof.game, hs = g && g.health, hc = HC();
     if (!hc || !hs || !hs.on || prof.example) return [];
-    if (!force && hs.at && Date.now() - new Date(hs.at) < 15 * 60e3) return [];
+    if (!force && hs.at && Date.now() - new Date(hs.at) < 2 * 60e3) return [];
     if (syncing) return syncing;
     syncing = (async () => {
       const byDay = {};
@@ -175,11 +237,45 @@
     save();
   }
 
+  /* Aventure : écrite par un autre module, toujours lue avec protection */
+  const advActions = (prof) => { try { return Math.max(0, Number(LS.Adventure && LS.Adventure.state(prof).actions) || 0); } catch (e) { return 0; } };
+  const autoCheck = (prof) => { try { return APP.autoValidate ? APP.autoValidate(prof) : []; } catch (e) { console.error('health auto', e); return []; } };
+
+  /* Notifications */
+  async function notifSync(prof, ask) {
+    const ln = APP.nativeLN && APP.nativeLN();
+    if (!ln) return false;
+    try {
+      const pend = await ln.getPending();
+      const mine = ((pend && pend.notifications) || []).filter((n) => Number(n.id) >= NOTIF_IDS[0] && Number(n.id) <= NOTIF_IDS[1]);
+      if (mine.length) await ln.cancel({ notifications: mine.map((n) => ({ id: n.id })) });
+      if (!prof || prof.example || !notifPrefs(prof).on) return false;
+      let perm = await ln.checkPermissions();
+      if (perm.display !== 'granted' && ask) perm = await ln.requestPermissions();
+      if (perm.display !== 'granted') return false;
+      const list = planNotifs(prof, new Date(), { actions: advActions(prof), other: ((prof.game || {}).smartRem || {}).on ? 1 : 0 });
+      if (list.length) await ln.schedule({ notifications: list.map((n) => ({ id: n.id, title: t(n.title), body: t(n.body), schedule: { at: new Date(n.at), allowWhileIdle: true } })) });
+      return true;
+    } catch (e) { console.warn('Notifications', e); return false; }
+  }
+  APP.notif = {
+    get: () => notifPrefs(APP.active && APP.active()),
+    set: async (patch) => {
+      const prof = APP.active && APP.active();
+      if (!prof) return notifPrefs(null);
+      const g = prof.game || (prof.game = {}), next = notifPrefs(prof);
+      Object.keys(NOTIF_DEF).forEach((k) => { if (patch && typeof patch[k] === 'boolean') next[k] = patch[k]; });
+      g.notif = next; save();
+      await notifSync(prof, next.on);
+      return next;
+    }
+  };
+
   /* Widget */
   let wTimer = 0;
   function widgetPush(prof) {
     clearTimeout(wTimer);
-    wTimer = setTimeout(() => widgetWrite(prof || APP.active()), 400);
+    wTimer = setTimeout(() => { const p = prof || APP.active(); widgetWrite(p); notifSync(p); }, 400);
   }
   async function widgetWrite(prof) {
     const P = plugin('Preferences');
@@ -188,7 +284,8 @@
     try { items = APP.todayItems(prof) || []; } catch (e) { items = []; }
     try { streak = APP.streak(prof) || 0; } catch (e) { streak = 0; }
     try { const st = APP.rewards && APP.rewards.state && APP.rewards.state(prof); freezes = (st && (st.freezes != null ? st.freezes : st.wallet && st.wallet.freezes)) || (((prof.game || {}).wallet || {}).freezes) || 0; } catch (e) { freezes = 0; }
-    const data = widgetData({ streak, items, freezes, labels: { streak: t('jours de série'), missions: t('missions'), freezes: t('gels'), title: 'Lifespan' } });
+    const labels = { streak: t('jours de série'), missions: t('missions'), freezes: t('gels'), title: 'Lifespan', next: t('Ensuite'), adv: t('actions d\'aventure'), all: t('Tout est fait pour aujourd\'hui'), open: t('Ouvre l\'app pour tes objectifs du jour') };
+    const data = widgetData({ streak, items: items.map((i) => Object.assign({}, i, { label: t(i.label) })), freezes, adv: advActions(prof), labels });
     try {
       await P.set({ key: WIDGET_KEY, value: JSON.stringify(data) });
       const W = plugin('LifespanWidget');
@@ -203,7 +300,7 @@
     if (!ln) return false;
     try {
       const pend = await ln.getPending();
-      const mine = ((pend && pend.notifications) || []).filter((n) => Number(n.id) >= 9000 && Number(n.id) <= 9099);
+      const mine = ((pend && pend.notifications) || []).filter((n) => Number(n.id) >= 9000 && Number(n.id) <= 9009);
       if (!sr || !sr.on || prof.example) { if (mine.length) await ln.cancel({ notifications: mine.map((n) => ({ id: n.id })) }); return false; }
       if (mine.some((n) => Number(n.id) === REMINDER_ID && n.schedule && n.schedule.on && n.schedule.on.hour === sr.hour)) return true;
       let perm = await ln.checkPermissions();
@@ -269,23 +366,25 @@
   }
 
   /* Branchements */
-  APP.on('habit-done', (d) => { const p = (d && d.prof) || APP.active(); if (!p || p.example) return; recordHour(p); save(); widgetPush(p); });
-  ['xp', 'checkin', 'missions', 'rewards', 'quest-done'].forEach((ev) => APP.on(ev, (d) => widgetPush(d && d.prof)));
+  APP.on('habit-done', (d) => { const p = (d && d.prof) || APP.active(); if (!p || p.example) return; if (!d || !d.auto) { recordHour(p); save(); } widgetPush(p); });
+  ['xp', 'checkin', 'missions', 'rewards', 'quest-done', 'adv'].forEach((ev) => APP.on(ev, (d) => widgetPush(d && d.prof)));
+  // À l'ouverture et au retour au premier plan : relecture Health Connect, puis validation des cibles atteintes
+  const refresh = (p) => hcSync(p).catch(() => []).then((days) => { const done = autoCheck(p); widgetPush(p); if (((days && days.length) || done.length) && APP.render) APP.render(); });
   let booted = false;
   APP.on('render', (d) => {
     const p = (d && d.prof) || APP.active();
     if (!p || booted) return;
     booted = true;
-    widgetPush(p); remSchedule(p);
-    hcSync(p).then((days) => { if (days && days.length && APP.render) APP.render(); }).catch(() => {});
+    remSchedule(p);
+    setTimeout(() => refresh(p), 0);
   });
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('visibilitychange', () => {
       const p = APP.active && APP.active(); if (!p) return;
-      if (document.visibilityState === 'hidden') widgetWrite(p);
-      else { remSchedule(p); hcSync(p).then((days) => { if (days && days.length && APP.render) APP.render(); }).catch(() => {}); }
+      if (document.visibilityState === 'hidden') { widgetWrite(p); notifSync(p); }
+      else { remSchedule(p); refresh(p); }
     });
   }
   APP.slot('health', (el, prof) => healthPanel(el, prof));
-  Object.assign(APP, { smartReminder, healthPanel, healthSync: (prof) => hcSync(prof || APP.active(), true), widgetRefresh: (prof) => widgetWrite(prof || APP.active()) });
+  Object.assign(APP, { smartReminder, healthPanel, healthConnect: hcConnect, healthSync: (prof) => hcSync(prof || APP.active(), true), widgetRefresh: (prof) => widgetWrite(prof || APP.active()) });
 })();

@@ -22,10 +22,10 @@
 
 /* Rangs évolutifs */
 .gm-rank { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); width: 100%; }
-.gm-steps { display: flex; gap: var(--s-1); list-style: none; margin: 0; padding: 0; }
-.gm-step { width: 10px; height: 10px; border-radius: 50%; background: var(--surface-3); }
+.gm-steps { display: flex; align-items: center; gap: var(--s-1); width: 100%; max-width: 280px; list-style: none; margin: 0; padding: 0; min-height: 14px; }
+.gm-step { flex: 1; min-width: 0; height: 8px; border-radius: 99px; background: var(--surface-3); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25); }
 .gm-step.past { background: var(--accent); }
-.gm-step.now { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
+.gm-step.now { height: 14px; background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft), inset 0 2px 0 rgba(255, 255, 255, 0.35); }
 
 /* Défis hebdomadaires */
 .gm-wk { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
@@ -51,6 +51,7 @@
 .q-hero .gm-rank .xs { overflow-wrap: anywhere; }
 .q-chips { gap: var(--s-2); }
 .q-week { width: 100%; }
+.q-week [title] { width: min(100%, 18px); justify-self: center; border-radius: 99px !important; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3); }
 /* Barres de la semaine (couleur posée en ligne par view-quests.js) : vert doux plutôt que noir */
 .q-week [title][style*="var(--text)"] { background: color-mix(in srgb, var(--accent) 55%, var(--surface-3)) !important; }
 @container tile (max-width: 300px) {

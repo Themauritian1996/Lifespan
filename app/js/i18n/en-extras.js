@@ -33,7 +33,17 @@
     'C\'est le moment où tu coches le plus d\'actions. On s\'y met ?': 'This is when you tick off the most actions. Shall we?',
     'jours de série': 'day streak',
     'missions': 'missions',
-    'gels': 'freezes'
+    'gels': 'freezes',
+    'Ensuite': 'Next',
+    'actions d\'aventure': 'adventure actions',
+    'Tout est fait pour aujourd\'hui': 'All done for today',
+    'Ouvre l\'app pour tes objectifs du jour': 'Open the app for today\'s goals',
+    'Ton héros t\'attend au bord du chemin': 'Your hero is waiting by the path',
+    'Un seul petit objectif suffit pour reprendre la route, à ton rythme.': 'One small goal is enough to get back on the road, at your own pace.',
+    'Un coffre t\'attend': 'A chest is waiting for you',
+    'Tu l\'as trouvé en route. Viens voir ce qu\'il contient.': 'You found it on the way. Come and see what is inside.',
+    'Ton aventure peut continuer': 'Your adventure can go on',
+    'Tes efforts t\'ont donné des actions prêtes à jouer.': 'Your efforts earned you actions ready to play.'
   });
   /* ---- fin N1 ---- */
   /* ---- S1 : rapport soignant et défis entre amis (app/js/app/report.js, challenge.js) ---- */
