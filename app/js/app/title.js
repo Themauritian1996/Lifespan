@@ -14,7 +14,7 @@
     if (!wanted(location.hash || '')) return Promise.resolve('');
     return new Promise((done) => {
       const app = document.getElementById('app'), el = document.createElement('section');
-      el.className = 'ttl'; el.setAttribute('aria-label', T('Page d’entrée'));
+      el.className = 'ttl'; el.tabIndex = -1; el.setAttribute('aria-label', T('Page d’entrée'));
       el.innerHTML = `<picture class="ttl-art"><source media="(min-aspect-ratio: 1/1)" srcset="assets/film/titre-h.webp"><img src="assets/film/titre-v.webp" alt="" decoding="async"></picture>
         <div class="ttl-top"><h1 class="ttl-name" data-notr>LIFESPAN</h1><p class="ttl-tag">Choisis un but. Un geste par jour. Vois ce que ça change.</p></div>
         <div class="ttl-act"><button type="button" class="ttl-go" data-ttl="go">${back ? 'Continuer' : 'Commencer'}</button>
@@ -27,11 +27,13 @@
       if (img.complete && img.naturalWidth) show(); else { img.addEventListener('load', show); img.addEventListener('error', show); }
       if (app) app.inert = true;
       document.body.appendChild(el);
-      el.querySelector('.ttl-go').focus({ preventScroll: true });
+      document.documentElement.classList.add('ttl-on');
+      el.focus({ preventScroll: true }); // la page entière : pas de cadre de sélection sur un bouton à l'arrivée
       let left = false;
       const leave = (how) => {
         if (left) return; left = true; seen(true); APP.titleSeen = true; // noté en sortant : un rechargement pour mise à jour garde la page
         if (app) app.inert = false;
+        document.documentElement.classList.remove('ttl-on');
         done(how); el.classList.add('out');
         setTimeout(() => el.remove(), APP.reducedMotion && APP.reducedMotion() ? 0 : 460);
       };
@@ -40,6 +42,7 @@
         if (k === 'music') { const on = LS.Music.mode() === 'off'; LS.Music.set({ music: on ? P().musicLast || 'auto' : 'off', musicLast: on ? P().musicLast : LS.Music.mode() }); paint(); return; }
         leave(k);
       });
+      el.addEventListener('keydown', (e) => { if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); leave('go'); } });
     });
   }
   Object.assign(APP, { titleGate: gate, titleWanted: wanted });
