@@ -16,14 +16,14 @@
       const app = document.getElementById('app'), el = document.createElement('section');
       el.className = 'ttl'; el.tabIndex = -1; el.setAttribute('aria-label', T('Page d’entrée'));
       el.innerHTML = `<picture class="ttl-art"><source media="(min-aspect-ratio: 1/1)" srcset="assets/film/titre-h.webp"><img src="assets/film/titre-v.webp" alt="" decoding="async"></picture>
-        <div class="ttl-top"><h1 class="ttl-name"><img src="assets/film/titre-lifespan.webp" alt="Lifespan" width="1100" height="327"></h1><p class="ttl-tag">Choisis un but. Un geste par jour. Vois ce que ça change.</p><p class="ttl-sci"><b>Fondé sur les données</b><span>108 sources scientifiques. Espérance de vie de 174 pays : OMS et instituts nationaux.</span></p></div>
+        <div class="ttl-top"><h1 class="ttl-name" data-notr>LIFESPAN</h1><p class="ttl-tag">Choisis un but. Un geste par jour. Vois ce que ça change.</p></div>
         <div class="ttl-act"><button type="button" class="ttl-go" data-ttl="go">${back ? 'Continuer' : 'Commencer'}</button>
           ${!back && LS.Cloud && LS.Cloud.enabled ? '<button type="button" class="ttl-alt" data-ttl="signin">J\'ai déjà un compte</button>' : ''}
           ${LS.Music ? `<button type="button" class="ttl-alt ttl-mu" data-ttl="music">${NOTE}<span></span></button>` : ''}</div>`;
       const mu = el.querySelector('.ttl-mu'), P = () => LS.Prefs.get();
       const paint = () => { if (!mu) return; const on = LS.Music.mode() !== 'off'; mu.setAttribute('aria-pressed', String(on)); mu.querySelector('span').textContent = T(on ? 'Musique activée' : 'Musique coupée'); };
       paint();
-      const img = el.querySelector('.ttl-art img'), show = () => el.classList.add('ready');
+      const img = el.querySelector('img'), show = () => el.classList.add('ready');
       if (img.complete && img.naturalWidth) show(); else { img.addEventListener('load', show); img.addEventListener('error', show); }
       if (app) app.inert = true;
       document.body.appendChild(el);

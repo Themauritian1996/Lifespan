@@ -1,5 +1,5 @@
 /* Lifespan — page d'entrée et page de compte : images peintes, boutons et panneaux pleins (aucun verre). */
-.ttl { position: fixed; inset: 0; z-index: 1500; display: flex; flex-direction: column; justify-content: space-between; align-items: center; overflow: hidden; padding: calc(var(--sat) + 6vh) 16px calc(var(--sab) + 5vh); background: linear-gradient(#2a6680, #6fafa6 48%, #4f7a35); text-align: center; cursor: pointer; transition: opacity .45s ease; }
+.ttl { position: fixed; inset: 0; z-index: 1500; display: flex; flex-direction: column; justify-content: space-between; align-items: center; overflow: hidden; padding: calc(var(--sat) + 11vh) 20px calc(var(--sab) + 5vh); background: linear-gradient(#2a6680, #6fafa6 48%, #4f7a35); text-align: center; cursor: pointer; transition: opacity .45s ease; }
 .ttl:focus { outline: none; border-radius: 0; } .ttl-on, .ttl-on body { overflow: hidden; }
 .ttl.out { opacity: 0; pointer-events: none; }
 .ttl-art { position: absolute; inset: 0; opacity: 0; transition: opacity .7s ease; }
@@ -10,8 +10,8 @@
 .ttl::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(8 40 58 / .56), rgb(8 40 58 / .4) 26%, rgb(8 40 58 / 0) 44%, rgb(8 26 16 / 0) 66%, rgb(8 26 16 / .5)); pointer-events: none; }
 .ttl-top, .ttl-act { position: relative; z-index: 1; display: grid; justify-items: center; width: 100%; }
 .ttl-top { gap: 10px; } .ttl-act { gap: 12px; max-width: 340px; }
-.ttl-name { margin: 0; width: min(94vw, 540px); line-height: 0; } .ttl-name img { width: 100%; height: auto; filter: drop-shadow(0 8px 14px rgb(6 28 42 / .4)); }
-.ttl-tag { margin: 0; max-width: 19em; font-size: 18px; font-weight: 700; line-height: 1.4; color: #fff6df; text-shadow: 0 1px 6px rgb(6 28 42 / .75); text-wrap: balance; }
+.ttl-name { margin: 0; font-family: var(--f-brand); font-weight: 500; font-size: clamp(46px, 14vw, 92px); line-height: 1; letter-spacing: .06em; color: #fff6df; text-shadow: 0 2px 0 #7a2a1c, 0 6px 22px rgb(6 28 42 / .55); }
+.ttl-tag { margin: 0; max-width: 19em; font-size: 19px; font-weight: 700; line-height: 1.4; color: #fff6df; text-shadow: 0 1px 6px rgb(6 28 42 / .75); text-wrap: balance; }
 .ttl-act button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; padding: 10px 22px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; font-size: 17px; cursor: pointer; }
 .ttl-act .ttl-go { min-height: 60px; font-size: 21px; background: #b43c26; color: #fff6df; box-shadow: 0 4px 0 #7a2415, 0 12px 26px rgb(10 20 10 / .35); }
 .ttl-act .ttl-go:active { transform: translateY(3px); box-shadow: 0 1px 0 #7a2415; }
@@ -19,10 +19,9 @@
 .ttl-act .ttl-mu { width: auto; min-height: 44px; padding: 6px 18px; background: #1f4a5c; color: #fff6df; font-size: 15px; font-weight: 500; }
 .ttl-mu svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ttl-act button:focus-visible { outline: 3px solid #fff6df; outline-offset: 3px; }
-.ttl-sci { display: grid; gap: 1px; width: fit-content; max-width: min(92vw, 25em); margin: 2px 0 0; padding: 7px 18px 8px; border-radius: 14px; background: #1f4a5c; color: #fff6df; font-size: 14px; line-height: 1.4; text-wrap: balance; } .ttl-sci b { font-size: 15px; color: #ffdf94; }
-@media (min-aspect-ratio: 1/1) { .ttl { padding-top: calc(var(--sat) + 4vh); } .ttl-name { width: min(62vw, 94vh); } .ttl-tag { max-width: none; } }
+@media (min-aspect-ratio: 1/1) { .ttl { padding-top: calc(var(--sat) + 8vh); } .ttl-name { font-size: clamp(40px, 15vh, 116px); } .ttl-tag { max-width: none; } }
 /* Téléphone couché : peu de hauteur, les boutons se rangent côte à côte */
-@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .ttl-name { width: min(46vw, 66vh); } .ttl-sci span { display: none; } .ttl { padding-block: calc(var(--sat) + 16px) calc(var(--sab) + 14px); } .ttl-act { display: flex; justify-content: center; max-width: 720px; } .ttl-act button, .ttl-act .ttl-go { width: auto; min-height: 48px; font-size: 16px; } }
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .ttl { padding-block: calc(var(--sat) + 16px) calc(var(--sab) + 14px); } .ttl-act { display: flex; justify-content: center; max-width: 720px; } .ttl-act button, .ttl-act .ttl-go { width: auto; min-height: 48px; font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .ttl, .ttl-art { transition: none; } .ttl-art img { animation: none; } }
 
 /* Compte, départ, verrouillage : le carnet peint en haut (téléphone) ou à gauche (ordinateur), un panneau plein pour écrire */
