@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { loadLS } from './helpers/load.mjs';
 
 const at = (p) => fileURLToPath(new URL('../' + p, import.meta.url));
 const read = (p) => readFileSync(at(p), 'utf8');
@@ -41,7 +42,7 @@ test('jouer sans compte reste possible, et le compte n’est jamais imposé', ()
 
 test('images et icônes : présentes, légères, gardées hors ligne', () => {
   const sw = read('app/sw.js'), man = JSON.parse(read('app/manifest.webmanifest')), html = read('app/index.html');
-  for (const f of ['titre-v', 'titre-h', 'carnet']) {
+  for (const f of ['titre-v', 'titre-h', 'carnet', 'titre-lifespan']) {
     const p = `assets/film/${f}.webp`;
     assert.ok(readFileSync(at('app/' + p)).length < 260e3, p);
     assert.ok(sw.includes(`'./${p}'`), p);
@@ -69,4 +70,10 @@ test('textes de la page d’entrée et du compte traduits en anglais', () => {
   const w = { LS: {} }; w.window = w;
   vm.runInNewContext(read('app/js/i18n/en-title.js'), w);
   for (const k of ['Commencer', "J'ai déjà un compte", 'Ton carnet t’attend', 'Jouer sans compte', 'Ouvre ton carnet', 'Musique activée', 'Musique coupée', 'Cacher', 'Afficher', 'Page d’entrée']) assert.ok(w.LS.I18N_EN[k], k);
+});
+
+test('la mention « fondé sur les données » dit le vrai nombre de sources et de pays', () => {
+  const LS = loadLS(['sources.js', 'model.js']), m = /(\d+) sources scientifiques\. Espérance de vie de (\d+) pays/.exec(read('app/js/app/title.js'));
+  assert.equal(+m[1], Object.keys(LS.SOURCES).length); assert.equal(+m[2], Object.keys(LS.COUNTRIES).length);
+  assert.ok(Object.values(LS.COUNTRIES).some((c) => /OMS/.test(c.src)) && Object.values(LS.COUNTRIES).some((c) => /INSEE|ISQ|Statistique Canada/.test(c.src)));
 });
