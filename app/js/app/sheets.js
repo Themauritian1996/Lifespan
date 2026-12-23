@@ -160,6 +160,7 @@
         <span class="label" style="margin-top:8px">Couleur d'accent</span>
         <div class="swatches" role="group" aria-label="Couleur d'accent">${[['signal', '#ff3b30', 'Rouge signal'], ['amber', '#ffb020', 'Ambre'], ['mint', '#3ddc97', 'Menthe'], ['ice', '#6cc5ff', 'Glace'], ['mono', '#f3f3f0', 'Blanc']].map(([k, c, l]) => `<button type="button" data-acc="${k}" aria-pressed="${P.accent === k}" style="background:${c}" aria-label="${l}" title="${l}"></button>`).join('')}</div>
         <span class="label" style="margin-top:8px">Taille du texte</span>${seg('zoom', P.zoom, [[0.92, 'Compacte'], [1, 'Normale'], [1.1, 'Agrandie'], [1.22, 'Très grande']])}
+        <span class="label" style="margin-top:8px">Page d’entrée</span>${seg('title', P.title || 'on', [['on', 'Affichée'], ['off', 'Masquée']])}
         <span class="label" style="margin-top:8px">Unités</span>
         <div class="row unit-presets" role="group" aria-label="Réglage rapide des unités">${UNIT_PRESETS.map(([k, l]) => `<button class="btn sm" type="button" data-unit-preset="${k}">${esc(l)}</button>`).join('')}</div>
         <details class="set-units"><summary>Choisir unité par unité</summary><div class="unit-list">${UNIT_ROWS().map(([id, label]) => `<div class="unit-row"><label for="u-${id}">${esc(label)}</label><select id="u-${id}" data-unit-pref="${id}">${APP.unitsOf(id).map((u) => `<option value="${u.key}" ${u.key === APP.unitKey(id) ? 'selected' : ''}>${esc(UNIT_NAMES[u.key] || u.unit)}</option>`).join('')}</select></div>`).join('')}</div></details>
@@ -326,7 +327,7 @@
     if (!('Notification' in window)) { toast('Ce navigateur ne gère pas les notifications'); return; }
     if (Notification.permission !== 'granted') await askNotif();
     if (Notification.permission !== 'granted') { toast('Notifications non autorisées'); return; }
-    const opts = { body, icon: 'assets/icon.svg', tag: 'lifespan-test' };
+    const opts = { body, icon: 'assets/icon-192.png', tag: 'lifespan-test' };
     try { const reg = navigator.serviceWorker && (await navigator.serviceWorker.getRegistration()); if (reg) await reg.showNotification(title, opts); else new Notification(title, opts); } catch (e) { toast(body); }
   }
   // Export chiffré par défaut ; l'export en clair demande une case à cocher et affiche un avertissement.

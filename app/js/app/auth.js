@@ -15,11 +15,20 @@
   const todayKey = (...a) => APP.todayKey(...a);
 
   /* ---------- Démarrage, bienvenue, comptes ---------- */
-  const BIGLOGO = LOGO.replace('class="brand-mark"', 'class="brand-mark" style="width:56px;height:56px"');
+  const T = (s) => (LS.i18n && LS.i18n.t ? LS.i18n.t(s) : s);
+  // Le carnet peint, puis un panneau plein (title.css). Au doigt, on n'ouvre pas le clavier d'office : il cacherait la page.
   function authFrame(inner) {
-    document.getElementById('app').innerHTML = `<div class="lock-screen"><div class="lock-card auth-card">${BIGLOGO}<span class="brand-word" style="font-size:18px">LIFESPAN</span>${inner}</div></div>`;
-    const f = $('.auth-card input'); if (f) f.focus();
+    document.getElementById('app').innerHTML = `<div class="lock-screen au"><div class="au-art" aria-hidden="true"></div><div class="lock-card auth-card"><div class="au-brand">${LOGO}<span class="brand-word">LIFESPAN</span></div>${inner}</div></div>`;
+    window.scrollTo(0, 0);
+    const f = $('.auth-card input'), touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (f && !touch) f.focus();
+    $$('.au-eye').forEach((b) => b.addEventListener('click', () => {
+      const i = b.previousElementSibling, on = i.type === 'password';
+      i.type = on ? 'text' : 'password'; b.textContent = T(on ? 'Cacher' : 'Afficher');
+      b.setAttribute('aria-label', T(on ? 'Cacher le mot de passe' : 'Afficher le mot de passe'));
+    }));
   }
+  const pwField = (id, label, ac) => `<div class="field"><label for="${id}">${label}</label><div class="au-pw"><input type="password" id="${id}" autocomplete="${ac}" required><button type="button" class="au-eye" aria-label="Afficher le mot de passe">Afficher</button></div></div>`;
   const emptyData = () => ({ v: 1, activeId: null, profiles: {}, settings: {} });
   function localData() { try { const d = JSON.parse(lsGet(KEY) || 'null'); return d && d.profiles ? d : null; } catch (e) { return null; } }
   function enter(data, mode) {
@@ -30,24 +39,36 @@
   }
   function welcome() {
     const P = LS.Prefs.get(), Cl = LS.Cloud;
-    // Départ rapide d'abord ; compte et exemple restent là, discrets.
-    authFrame(`
-      <p class="auth-tag">Choisis un but. Un geste par jour. Vois ce que ça change.</p>
-      ${APP.quickForm ? APP.quickForm() : ''}
-      <div class="qs-more">
-        ${Cl.enabled ? `<button class="btn ghost sm" type="button" data-w="signin">J'ai un compte</button><button class="btn ghost sm" type="button" data-w="signup">Créer un compte</button>` : ''}
-        <button class="btn ghost sm" type="button" data-w="example">Explorer avec un profil exemple</button>
+    if (!Cl.enabled) { quickScreen(); return; }
+    authFrame(`<h1 class="auth-h">Ton carnet t’attend</h1>
+      <div class="au-opts">
+        <button class="au-opt main" type="button" data-w="signup"><b>Créer mon compte</b><span>Retrouve ton aventure sur tous tes appareils. Tes données sont chiffrées.</span></button>
+        <button class="au-opt" type="button" data-w="local"><b>Jouer sans compte</b><span>Tout reste sur cet appareil. Tu pourras créer un compte plus tard.</span></button>
       </div>
+      <div class="au-more"><button class="btn ghost sm" type="button" data-w="signin">J'ai déjà un compte</button><button class="btn ghost sm" type="button" data-w="example">Explorer avec un profil exemple</button></div>
       <div class="seg" role="group" aria-label="Langue" id="w-lang" data-notr>${[['fr', 'Français'], ['en', 'English']].map(([k, l]) => `<button type="button" data-l="${k}" aria-pressed="${P.lang === k}">${l}</button>`).join('')}</div>
-      <p class="xs muted">Sans compte, tes données restent sur cet appareil. Lifespan est un outil d'éducation à la santé, pas un dispositif médical.</p>`);
-    const card = $('.auth-card');
-    if (APP.bindQuickForm) APP.bindQuickForm(card, (age, sex) => { enter(localData() || emptyData(), 'local'); APP.quickStart(age, sex); });
+      <p class="xs muted">Lifespan est un outil d'éducation à la santé, pas un dispositif médical.</p>`);
     $('#w-lang').addEventListener('click', (e) => { const b = e.target.closest('[data-l]'); if (b && b.dataset.l !== P.lang) { LS.Prefs.set({ lang: b.dataset.l }); location.reload(); } });
     $$('[data-w]').forEach((b) => b.addEventListener('click', () => {
       const w = b.dataset.w;
       if (w === 'signup' || w === 'signin') authScreen(w, {});
-      if (w === 'example') { const ex = makeExample(); enter({ v: 1, activeId: ex.id, profiles: { [ex.id]: ex }, settings: {} }, 'local'); }
+      if (w === 'local') quickScreen();
+      if (w === 'example') example();
     }));
+  }
+  function example() { const ex = makeExample(); enter({ v: 1, activeId: ex.id, profiles: { [ex.id]: ex }, settings: {} }, 'local'); }
+  // Sans compte : âge et sexe, puis le choix du but (start.js)
+  function quickScreen() {
+    const Cl = LS.Cloud;
+    authFrame(`<h1 class="auth-h">Ouvre ton carnet</h1>
+      <p class="auth-tag">Deux réponses et tu commences. Tout reste sur cet appareil.</p>
+      ${APP.quickForm ? APP.quickForm() : ''}
+      <div class="au-more">${Cl.enabled ? '<button class="btn ghost sm" type="button" data-home>Retour</button>' : '<button class="btn ghost sm" type="button" data-ex>Explorer avec un profil exemple</button>'}</div>
+      <p class="xs muted">Lifespan est un outil d'éducation à la santé, pas un dispositif médical.</p>`);
+    if (APP.bindQuickForm) APP.bindQuickForm($('.auth-card'), (age, sex) => { enter(localData() || emptyData(), 'local'); APP.quickStart(age, sex); });
+    const h = $('[data-home]'), x = $('[data-ex]');
+    if (h) h.addEventListener('click', welcome);
+    if (x) x.addEventListener('click', example);
   }
   function authScreen(kind, opts) {
     opts = opts || {};
@@ -55,10 +76,13 @@
     const back = `<button class="btn ghost sm" type="button" data-back>${opts.fromLocal || opts.migrate ? 'Retour à l\'app' : 'Retour'}</button>`;
     if (kind === 'signup') {
       authFrame(`<h1 class="auth-h">Créer un compte</h1>
+        <ul class="au-why"><li>Ton aventure te suit sur tous tes appareils.</li><li>Tes données sont chiffrées avec ton mot de passe : personne d’autre ne peut les lire.</li></ul>
         <form class="auth-form" id="af" novalidate>
           <div class="field"><label for="a-email">E-mail</label><input type="email" id="a-email" autocomplete="email" inputmode="email" required></div>
-          <div class="field"><label for="a-pw">Mot de passe (8 caractères minimum)</label><input type="password" id="a-pw" autocomplete="new-password" required></div>
-          <div class="field"><label for="a-pw2">Confirmer le mot de passe</label><input type="password" id="a-pw2" autocomplete="new-password" required></div>
+          ${pwField('a-pw', 'Mot de passe', 'new-password')}
+          <p class="au-ok" id="a-len">8 caractères minimum</p>
+          ${pwField('a-pw2', 'Confirmer le mot de passe', 'new-password')}
+          <p class="au-ok" id="a-same"></p>
           <label class="row small" for="a-ok" style="text-align:left"><input type="checkbox" id="a-ok"> J'ai compris que Lifespan est un outil d'éducation, pas un avis médical.</label>
           <button class="btn primary wide" type="submit">Créer mon compte</button>
           <p class="small auth-err" id="a-err" aria-live="polite"></p>
@@ -67,10 +91,13 @@
       $('#af').addEventListener('submit', async (e) => {
         e.preventDefault();
         const err = $('#a-err'), email = $('#a-email').value.trim(), pw = $('#a-pw').value;
-        if (!/^\S+@\S+\.\S+$/.test(email)) { err.textContent = 'Adresse e-mail invalide.'; return; }
-        if (pw.length < 8) { err.textContent = 'Le mot de passe doit contenir au moins 8 caractères.'; return; }
-        if (pw !== $('#a-pw2').value) { err.textContent = 'Les deux mots de passe ne correspondent pas.'; return; }
-        if (!$('#a-ok').checked) { err.textContent = 'Coche la case pour continuer.'; return; }
+        const no = (id, msg) => { err.textContent = msg; const f = $(id); f.setAttribute('aria-invalid', 'true'); f.focus(); };
+        $$('#af input').forEach((i) => i.removeAttribute('aria-invalid'));
+        if (!/^\S+@\S+\.\S+$/.test(email)) { no('#a-email', 'Adresse e-mail invalide.'); return; }
+        if (pw.length < 8) { no('#a-pw', 'Le mot de passe doit contenir au moins 8 caractères.'); return; }
+        if (pw !== $('#a-pw2').value) { no('#a-pw2', 'Les deux mots de passe ne correspondent pas.'); return; }
+        if (!$('#a-ok').checked) { no('#a-ok', 'Coche la case pour continuer.'); return; }
+        const send = $('#af [type="submit"]'); if (send.disabled) return; send.disabled = true; // un double toucher ne crée pas deux comptes
         err.textContent = 'Création du compte et chiffrement…';
         const data = opts.migrate ? JSON.parse(JSON.stringify(store.data)) : (localData() || emptyData());
         Object.values(data.profiles || {}).forEach((p) => { if (p.example) delete data.profiles[p.id]; });
@@ -79,14 +106,16 @@
           const r = await Cl.signUp(email, pw, data);
           lsDel(KEY); lsDel(VKEY);
           recoveryScreen(r.recovery, () => enter(data, 'account'));
-        } catch (x) { err.textContent = x.message; }
+        } catch (x) { err.textContent = x.message; send.disabled = false; }
       });
+      const hint = (el, yes, a, b) => { el.textContent = yes ? '✓ ' + T(a) : T(b); el.classList.toggle('yes', yes); };
+      $('#af').addEventListener('input', () => { const a = $('#a-pw').value, b = $('#a-pw2').value; hint($('#a-len'), a.length >= 8, 'Assez long', '8 caractères minimum'); hint($('#a-same'), !!b && a === b, 'Les deux mots de passe sont identiques', ''); });
     } else if (kind === 'signin') {
       authFrame(`<h1 class="auth-h">Se connecter</h1>
         ${opts.msg ? `<div class="notice" style="text-align:left">${esc(opts.msg)}</div>` : ''}
         <form class="auth-form" id="af" novalidate>
           <div class="field"><label for="a-email">E-mail</label><input type="email" id="a-email" autocomplete="email" inputmode="email" value="${esc(opts.email || (sess && sess.email) || '')}" required></div>
-          <div class="field"><label for="a-pw">Mot de passe</label><input type="password" id="a-pw" autocomplete="current-password" required></div>
+          ${pwField('a-pw', 'Mot de passe', 'current-password')}
           <label class="row small" for="a-keep"><input type="checkbox" id="a-keep" checked> Rester connecté·e sur cet appareil</label>
           <button class="btn primary wide" type="submit">Se connecter</button>
           <p class="small auth-err" id="a-err" aria-live="polite"></p>
@@ -263,5 +292,5 @@
     });
   }
 
-  Object.assign(APP, { BIGLOGO, authFrame, emptyData, localData, enter, welcome, authScreen, recoveryScreen, lockScreen, deviceData, mergeData, afterSignIn });
+  Object.assign(APP, { authFrame, emptyData, localData, enter, welcome, authScreen, recoveryScreen, lockScreen, deviceData, mergeData, afterSignIn });
 })();

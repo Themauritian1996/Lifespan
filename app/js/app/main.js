@@ -63,19 +63,22 @@
       const m = navigator.userAgent.match(/Android (\d+)/);
       if (!sat && m && +m[1] >= 15) document.documentElement.classList.add('native-fallback');
     }
-    const Cl = LS.Cloud, sess = Cl.session();
+    const Cl = LS.Cloud, sess = Cl.session(), vault = store.hasVault() && Vault.ok, d = sess || vault ? null : localData();
+    // Page d'entrée (title.js) : elle attend un toucher ; pendant ce temps, la session se rouvre derrière.
+    const gate = APP.titleGate ? APP.titleGate(!!(sess || vault || d)) : Promise.resolve('');
     if (sess) {
       if (sess.hasKey) {
-        try { const r = await Cl.resume(); if (r && r.data) { enter(r.data, 'account'); pull(false); return; } }
+        try { const r = await Cl.resume(); if (r && r.data) { await gate; enter(r.data, 'account'); pull(false); return; } }
         catch (e) { /* réseau ou cache : on redemande la connexion */ }
       }
+      await gate;
       authScreen('signin', { email: sess.email });
       return;
     }
-    if (store.hasVault() && Vault.ok) { lockScreen(); return; }
-    const d = localData();
+    const how = await gate;
+    if (vault) { lockScreen(); return; }
     if (d) { enter(d, 'local'); return; }
-    welcome();
+    if (how === 'signin') authScreen('signin', {}); else welcome();
   }
   Object.assign(APP, { start, updateSyncBadge, boot });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

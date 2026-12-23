@@ -19,7 +19,7 @@ const meta = html.match(/<meta name="description"[^>]*>/)[0];
 const fonts = [...html.matchAll(/<link rel="(?:preconnect|stylesheet)" href="https:\/\/fonts[^>]*>/g)].map((m) => m[0]).join('\n');
 const bodyInner = html.match(/<body>([\s\S]*)<\/body>/)[1].replace(/<script src="[^"]+"><\/script>\s*/g, '');
 const js = scripts.map((s) => `<script>\n${s.replace(/<\/script/gi, '<\/script')}\n</script>`).join('\n');
-const icon = 'data:image/svg+xml;base64,' + Buffer.from(readFileSync(join(app, 'assets', 'icon.svg'))).toString('base64');
+const icon = 'data:image/png;base64,' + readFileSync(join(app, 'assets', 'icon-96.png')).toString('base64');
 
 const fragment = `${title}\n${meta}\n${fonts}\n<style>\n${css}\n</style>\n${bodyInner.trim()}\n${js}\n`;
 const standalone = `<!doctype html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<link rel="icon" href="${icon}">\n${fragment.replace(bodyInner.trim(), '').replace(js, '')}</head>\n<body>\n${bodyInner.trim()}\n${js}\n</body>\n</html>\n`;

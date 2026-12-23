@@ -28,5 +28,105 @@
   "id": "mus-fete",
   "title": "Fête au village",
   "dur": 118.78
+ },
+ {
+  "id": "mus-golem",
+  "title": "Golem du fauteuil",
+  "dur": 153.6
+ },
+ {
+  "id": "mus-hibou",
+  "title": "Hibou sans sommeil",
+  "dur": 114.782608
+ },
+ {
+  "id": "mus-dragon",
+  "title": "Dragon de fumée",
+  "dur": 171.428571
+ },
+ {
+  "id": "mus-sirop",
+  "title": "Roi Sirop",
+  "dur": 117.692313
+ },
+ {
+  "id": "mus-tempete",
+  "title": "Tempête intérieure",
+  "dur": 176.47059
+ },
+ {
+  "id": "mus-ombre",
+  "title": "Ombre solitaire",
+  "dur": 170.270272
+ },
+ {
+  "id": "mus-pieuvre",
+  "title": "Pieuvre aux écrans",
+  "dur": 172.8
+ },
+ {
+  "id": "mus-rouille",
+  "title": "Géant de rouille",
+  "dur": 152.0
+ },
+ {
+  "id": "mus-voleur",
+  "title": "Voleur de temps",
+  "dur": 173.513515
+ },
+ {
+  "id": "mus-brume",
+  "title": "Brume d'inertie",
+  "dur": 171.0
+ },
+ {
+  "id": "mus-monde-classique",
+  "title": "Terrasse des Cadrans",
+  "dur": 177.6
+ },
+ {
+  "id": "mus-monde-tour",
+  "title": "La Tour",
+  "dur": 158.117642
+ },
+ {
+  "id": "mus-monde-piste",
+  "title": "La Piste",
+  "dur": 180.033333
+ },
+ {
+  "id": "mus-monde-espace",
+  "title": "La Station",
+  "dur": 159.468435
+ },
+ {
+  "id": "mus-monde-jardin",
+  "title": "La Vallée",
+  "dur": 154.029841
+ },
+ {
+  "id": "mus-effort",
+  "title": "Bouger, se renforcer",
+  "dur": 176.47059
+ },
+ {
+  "id": "mus-respire",
+  "title": "Respirer, dormir",
+  "dur": 160.0
+ },
+ {
+  "id": "mus-camp",
+  "title": "Au camp, avec les autres",
+  "dur": 154.666667
+ },
+ {
+  "id": "mus-suivi",
+  "title": "Suivi et coach",
+  "dur": 158.048776
+ },
+ {
+  "id": "mus-etude",
+  "title": "Longévité",
+  "dur": 177.777778
  }
 ]

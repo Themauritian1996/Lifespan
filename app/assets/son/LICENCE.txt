@@ -1,11 +1,12 @@
 MUSIQUES DE LIFESPAN
 
-Les six morceaux de ce dossier ont été créés pour Lifespan avec Gemini (modèle
+Les 26 morceaux de ce dossier ont été créés pour Lifespan avec Gemini (modèle
 musical Lyria de Google), à partir de descriptions écrites pour le jeu, depuis le
-compte du propriétaire du projet, le 22 décembre 2026. Ils portent le filigrane
+compte du propriétaire du projet, en décembre 2026. Ils portent le filigrane
 inaudible SynthID, qui indique un contenu généré par IA.
 
-Mise en boucle et niveau sonore : tools/musique/boucler.py.
+Mise en boucle et niveau sonore : tools/musique/boucler.py (six premiers) et
+tools/musique/ajouter.py (vingt suivants).
 
 BOUCLE : chaque MP3 = 1,0 s de pré-roulement + boucle + 0,5 s de suite.
 Boucler de 1,0 s à 1,0 s + « dur » (voir pistes.json).

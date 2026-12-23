@@ -1,0 +1,52 @@
+/* Lifespan — page d'entrée et page de compte : images peintes, boutons et panneaux pleins (aucun verre). */
+.ttl { position: fixed; inset: 0; z-index: 1500; display: flex; flex-direction: column; justify-content: space-between; align-items: center; overflow: hidden; padding: calc(var(--sat) + 11vh) 20px calc(var(--sab) + 5vh); background: linear-gradient(#2a6680, #6fafa6 48%, #4f7a35); text-align: center; cursor: pointer; transition: opacity .45s ease; }
+.ttl.out { opacity: 0; pointer-events: none; }
+.ttl-art { position: absolute; inset: 0; opacity: 0; transition: opacity .7s ease; }
+.ttl.ready .ttl-art { opacity: 1; }
+.ttl-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; transform-origin: 40% 55%; animation: ttl-in 24s ease-out both; }
+@keyframes ttl-in { from { transform: scale(1.06); } to { transform: none; } }
+/* Le haut du ciel et le bas du pré sont assombris pour que le texte reste lisible */
+.ttl::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(8 40 58 / .56), rgb(8 40 58 / .4) 26%, rgb(8 40 58 / 0) 44%, rgb(8 26 16 / 0) 66%, rgb(8 26 16 / .5)); pointer-events: none; }
+.ttl-top, .ttl-act { position: relative; z-index: 1; display: grid; justify-items: center; width: 100%; }
+.ttl-top { gap: 10px; } .ttl-act { gap: 12px; max-width: 340px; }
+.ttl-name { margin: 0; font-family: var(--f-brand); font-weight: 500; font-size: clamp(46px, 14vw, 92px); line-height: 1; letter-spacing: .06em; color: #fff6df; text-shadow: 0 2px 0 #7a2a1c, 0 6px 22px rgb(6 28 42 / .55); }
+.ttl-tag { margin: 0; max-width: 24ch; font-size: 19px; font-weight: 700; line-height: 1.4; color: #fff6df; text-shadow: 0 1px 6px rgb(6 28 42 / .75); text-wrap: balance; }
+.ttl-act button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; padding: 10px 22px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; font-size: 17px; cursor: pointer; }
+.ttl-act .ttl-go { min-height: 60px; font-size: 21px; background: #b43c26; color: #fff6df; box-shadow: 0 4px 0 #7a2415, 0 12px 26px rgb(10 20 10 / .35); }
+.ttl-act .ttl-go:active { transform: translateY(3px); box-shadow: 0 1px 0 #7a2415; }
+.ttl-act .ttl-alt { background: #fff6df; color: #1f3f4c; }
+.ttl-act .ttl-mu { width: auto; min-height: 44px; padding: 6px 18px; background: #1f4a5c; color: #fff6df; font-size: 15px; font-weight: 500; }
+.ttl-mu svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ttl-act button:focus-visible { outline: 3px solid #fff6df; outline-offset: 3px; }
+@media (min-aspect-ratio: 1/1) { .ttl { padding-top: calc(var(--sat) + 8vh); } .ttl-name { font-size: clamp(40px, 15vh, 116px); } .ttl-tag { max-width: none; } }
+/* Téléphone couché : peu de hauteur, les boutons se rangent côte à côte */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .ttl { padding-block: calc(var(--sat) + 16px) calc(var(--sab) + 14px); } .ttl-act { display: flex; justify-content: center; max-width: 720px; } .ttl-act button, .ttl-act .ttl-go { width: auto; min-height: 48px; font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { .ttl, .ttl-art { transition: none; } .ttl-art img { animation: none; } }
+
+/* Compte, départ, verrouillage : le carnet peint en haut (téléphone) ou à gauche (ordinateur), un panneau plein pour écrire */
+.lock-screen.au { display: flex; flex-direction: column; place-items: stretch; padding: 0; overflow: visible; min-height: 100vh; background: var(--surface); }
+.lock-screen.au::before, .lock-screen.au::after { content: none; }
+.au-art { flex: none; height: calc(34vh + var(--sat)); min-height: 210px; background: #6fafa6 url('../assets/film/carnet.webp') 46% 78% / cover; }
+.au .lock-card { position: relative; flex: 1; max-width: none; margin-top: -28px; padding: 24px 22px calc(28px + var(--sab)); border: 0; border-radius: 28px 28px 0 0; box-shadow: none; }
+.au .lock-card > * { width: 100%; max-width: 420px; }
+.au-brand { display: flex; align-items: center; justify-content: center; gap: 10px; } .au-brand .brand-mark { width: 34px; height: 34px; } .au-brand .brand-word { font-size: 19px; }
+.au .auth-h { margin: 0; font-size: 27px; line-height: 1.2; text-wrap: balance; } .au .auth-tag { max-width: 34ch; margin: 0; }
+.au .btn.sm { min-height: 44px; } .au .xs .btn.sm { width: auto; }
+.au-opts { display: grid; gap: 10px; }
+.au-opt { display: grid; gap: 2px; width: 100%; min-height: 64px; padding: 12px 18px; border: 2px solid var(--line-strong); border-radius: 18px; background: var(--surface-2); color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.au-opt b { font-size: 17px; font-weight: 700; } .au-opt span { color: var(--text-2); font-size: 14px; line-height: 1.35; }
+.au-opt.main { border-color: var(--accent); background: var(--accent); } .au-opt.main b, .au-opt.main span { color: var(--accent-ink); }
+.au-opt:hover { border-color: var(--accent); }
+.au-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.au .field { gap: 6px; } .au .auth-form input:not([type='checkbox']) { min-height: 50px; font-size: 16px; }
+.au .auth-form .row { min-height: 44px; } .au input[type='checkbox'] { width: 22px; height: 22px; }
+.au input[aria-invalid='true'] { border-color: var(--bad); }
+.au-pw { position: relative; } .au-pw input { width: 100%; padding-right: 104px; }
+.au-eye { position: absolute; right: 3px; top: 3px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: none; color: var(--text-2); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.au-ok { min-height: 20px; margin: 0; color: var(--muted); font-size: 14px; } .au-ok.yes { color: var(--good); }
+.au-why { display: grid; gap: 6px; margin: 0; padding: 12px 16px; border-radius: 16px; background: var(--surface-2); list-style: none; text-align: start; font-size: 14px; line-height: 1.4; }
+@media (min-width: 900px) {
+  .lock-screen.au { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(440px, 1fr); }
+  .au-art { position: sticky; top: 0; height: 100vh; background-position: 50% 60%; }
+  .au .lock-card { justify-content: center; margin: 0; padding: 40px 32px; border-radius: 0; gap: var(--s-4); }
+}
