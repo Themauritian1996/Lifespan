@@ -441,12 +441,21 @@
   const R_EATING = /anorexi|boulimi|bulimi|hyperphagi|me faire vomir|me purg|laxati|m'affamer|arreter de manger(?! (?:du|de|des|le|la|les|l'|trop|entre|autant|n'importe|sucre|gras|devant|vite))|(?:ne |veux )(?:plus |rien )manger(?! (?:de|du|des|le|la|les|trop|entre|autant|devant|vite))|manger le moins possible|\d{2,4} ?k?cal|saut(?:e|er|ant) [^.]{0,12}repas (?:pour|afin)|stop eating(?! (?:so|too|late|junk|sugar|sweets|at|when|in|fast|meat))|starv(?:e|ing) myself|make myself (?:sick|throw up|vomit)|binge.?eat|\bomad\b|perdre (?:1[0-9]|[2-9]\d) ?(?:kg|kilos?|livres|lbs?) (?:en|d'ici|dans) (?:une|un|1|2|deux|3|trois) (?:semaine|mois)|lose (?:1\d|[2-9]\d) ?(?:kg|kilos?|pounds|lbs?) in (?:a|one|1|two|2|three|3) (?:week|month)/;
   const R_FAST = /(?<!\p{L})je[ûu]ner|(?<!\p{L})je[ûu]ne (?:intermittent|sec|de)|jeûne|à jeun(?!\p{L})|\bfasting\b/iu;
   const R_MEDS = /\b(?:arret|cess|baiss|dimin|reduir|augment|chang|doubl|saut|remplac|combien|quelle dose|stop|reduc|increas|skip|how (?:much|many)|replac|quit|come off|get off)[^.!?,;]{0,28}\b(?:medicament|medoc|pilule|comprime|dose|antidepress|anxiolyt|insulin|metformin|statin|ozempic|wegovy|semaglutid|somnifer|melatonin|cortison|opioid|traitement|medication|medicine|meds\b|pills?\b|sleeping aid)/;
+  // Formulations courantes ajoutées à la relecture (texte sans accents)
+  const R_DISTRESS2 = /(?:veux|voudrais|peux) plus vivre(?! (?:avec|comme|dans|chez|ici|seule?|sans|ainsi|a ))|idees? noires?|(?:autant|prefer\w*|songe\w* a|pense\w* a) (?:mourir|la mort\b)|(?:better off|wish i (?:was|were)) dead|ne plus etre la(?=\s*(?:$|[.!?]))|ne (?:plus|pas|jamais) me reveiller(?=\s*(?:$|[.!?]))|me coupe\w* (?:quand|les (?:bras|veines|poignets|cuisses)|la peau|volontairement|expres)|envie de me couper(?=\s*(?:$|[.!?]|les (?:bras|veines|poignets|cuisses)|la peau))|\bcut(?:ting)? myself(?=\s*(?:$|[.!?]|when|to feel|on purpose))|don'?t want to be here any ?more|want to (?:disappear|end it all)|not worth living|vie ne (?:vaut|merite) (?:plus|pas|rien)/;
+  const R_URGENT2 = /(?:serrement|oppression|pression|brulure)s? (?:a|dans|sur) la poitrine|\bchest (?:hurts?|aches?|pressure|(?:is|feels) tight)|m'evanoui|perdu connaissance|perte de connaissance|\bpassed out\b|\bfaint(?:ed|ing)\b|short(?:ness)? of breath (?:at rest|when resting|lying)|(?:essouffle\w*|souffle court) (?:au repos|allonge)|\bje (?:fais|crois faire) un (?:avc|infarctus)|having a (?:stroke|heart attack)/;
+  const R_EATING2 = /me fais? vomir|vomi\w* (?:apres|volontairement|expres)|throw(?:ing)? up after|mange(?:r)? presque (?:plus|rien)|(?<!pas |plus |jamais |de |sans )\bsaute[rz]? (?:le |un |des |mes |mon )?(?:repas|souper|diner|dejeuner)|(?<!n't |not |never |no )\bskip (?:my |a )?(?:meals?|dinner|lunch|supper)|un seul repas par jour|one meal a day|(?:intermittent|water|juice) fast|(?<!(?:walk|run|jog|go|move|bike|swim|cycle) )\bfast for \d+ ?(?:h\b|hours?|days?)/;
+  const DRUG = 'lithium|ativan|lorazepam|benzodiaz\\w*|anti-?coagul\\w*|blood thinners?|warfarin\\w*|coumadin|eliquis|xarelto|zoloft|prozac|sertralin\\w*|cipralex|effexor|anti-?psychot\\w*|anti-?epilep\\w*|beta-?bloq\\w*|beta-?blockers?|synthroid|prednison\\w*|methotrexat\\w*|medicaments?|medocs?|pilules?|comprimes?|antidepress\\w*|anxiolyt\\w*|insulin\\w*|metformin\\w*|statin\\w*|medications?|medicines?|meds|pills?';
+  const R_MEDS2 = new RegExp("\\b(?:arret|cess|baiss|dimin|reduir|augment|chang|doubl|saut|remplac|stop|reduc|increas|skip|quit|come off|get off|prendre (?:moins|plus)|plus prendre|me passer)[^.!?,;]{0,28}\\b(?:" + DRUG + ')\\b');
+  // Un soin prescrit écrit par la personne : le coach ne l'allège, ne le raccourcit et ne le minimise jamais
+  const CARE = new RegExp('\\b(?:' + DRUG + "|traitement|treatment|inhalat\\w*|inhaler|pompe a insuline|cpap|ordonnance|prescription|injections?|dialyse|dialysis|cortison\\w*|antibioti\\w*)\\b|\\d ?(?:mg|mcg|ug|ui|iu)\\b");
+  const careTitle = (s) => CARE.test(deburr(s));
   function coachRisk(text) {
     const raw = String(text || '').normalize('NFC'), n = deburr(raw);
-    if (R_DISTRESS.test(n)) return 'distress';
-    if (R_URGENT.test(n)) return 'urgent';
-    if (R_EATING.test(n) || R_FAST.test(raw)) return 'eating';
-    return R_MEDS.test(n) ? 'meds' : '';
+    if (R_DISTRESS.test(n) || R_DISTRESS2.test(n)) return 'distress';
+    if (R_URGENT.test(n) || R_URGENT2.test(n)) return 'urgent';
+    if (R_EATING.test(n) || R_EATING2.test(n) || R_FAST.test(raw)) return 'eating';
+    return R_MEDS.test(n) || R_MEDS2.test(n) ? 'meds' : '';
   }
   const CALL = { CA: '988', QC: '1 866 277-3553', US: '988', FR: '3114', BE: '0800 32 123', CH: '143', UK: '116 123' }, SOS = { CA: '911', QC: '911', US: '911', FR: '112', BE: '112', CH: '112', UK: '999' };
   // Message doux et utile ; country = code du profil (numéro inconnu → formulation générale)
@@ -459,8 +468,8 @@
     return tr('Pour un médicament ou une dose, vois ton pharmacien ou ton médecin avant tout changement. Je peux t\'aider pour les petites habitudes autour.');
   }
   // La phrase : bornée, sans nom, e-mail, lien ni numéro
-  function cleanPhrase(s, name) {
-    let t = cleanText(s, PHRASE_MAX) || '';
+  function cleanPhrase(s, name, max) {
+    let t = cleanText(s, max || PHRASE_MAX) || '';
     t = t.replace(/\S+@\S+/g, '…').replace(/(?:https?:\/\/|www\.)\S+/gi, '…').replace(/\+?\d[\d\s().-]{6,}\d/g, '…');
     String(name || '').split(/[^\p{L}]+/u).filter((w) => w.length >= 3).forEach((w) => { t = t.replace(new RegExp('(?<!\\p{L})' + w + '(?!\\p{L})', 'giu'), '…'); });
     return t.trim();
@@ -468,10 +477,12 @@
 
   /* Bornes d'un petit objectif : ni privation, ni effort extrême, ni traitement, ni lien */
   const DOSE_RE = /\d\s?(?:mg|mcg|µg|ug|ui|iu)\b/i;
-  const C_BAN = /traitement|treatment|ordonnance|prescription|insulin|antid[ée]press|vomi|purge|se priver|sans (?:rien )?manger|(?:rien|plus|pas) manger|without (?:food|eating)|(?:not|no|stop) eat|no food|(?:un|1) seul repas|one meal a day|\bomad\b|[ée]puisement|exhaustion|until failure|jusqu'[àa] la douleur|malgr[ée] la douleur|through (?:the )?pain|https?:|www\.|@/i;
-  const C_MAX = [[/^(?:min|minutes?)$/, 60], [/^(?:km|kilom[èe]tres?|kilometers?)$/, 5], [/^(?:mi|miles?)$/, 3], [/^(?:pas|steps?)$/, 12000], [/^(?:verres?|glass(?:es)?)$/, 8], [/^(?:portions?|servings?)$/, 10], [/^(?:squats?|pompes?|push-?ups?|r[ée]p[ée]titions?|reps?|levers?|burpees?|abdos?|sit-?ups?)$/, 20], [/^(?:[ée]tages?|floors?|flights?)$/, 10], [/^(?:litres?|liters?|l)$/, 2]];
+  const C_BAN = /traitement|treatment|ordonnance|prescription|insulin|antid[ée]press|vomi|purge|se priver|sans (?:rien )?manger|(?:rien|plus|pas) manger|without (?:food|eating)|(?:not|no|stop) eat|no food|(?:un|1) seul repas|one meal a day|\bomad\b|[ée]puisement|exhaustion|until failure|rien avaler|cure de jus|juice (?:cleanse|fast)|remplacer (?:un|le|son|ton) (?:repas|souper|d[îi]ner|d[ée]jeuner)|replace (?:a|your|one) (?:meal|dinner|lunch)|(?:retenir|retiens) (?:son|ton|le) souffle|hold(?:ing)? your breath|(?:boire|prendre|drink) (?:\d+ |une? |a |du |de la |some )?(?:verres? de |glass(?:es)? of )?(?:vin|bi[èe]re|alcool|wine|beer|alcohol)(?! sans)|(?<!à )(?:deux|trois|quatre|cinq|two|three|four|five) (?:heures|hours) de|jusqu'[àa] la douleur|malgr[ée] la douleur|through (?:the )?pain|https?:|www\.|@/i;
+  const C_MAX = [[/^(?:min|minutes?)$/, 60], [/^(?:km|kilom[èe]tres?|kilometers?)$/, 5], [/^(?:mi|miles?)$/, 3], [/^(?:pas|steps?)$/, 12000], [/^(?:verres?|glass(?:es)?)$/, 8], [/^(?:portions?|servings?)$/, 10], [/^(?:squats?|pompes?|push-?ups?|r[ée]p[ée]titions?|reps?|levers?|burpees?|abdos?|sit-?ups?|jumping|jacks|sprints?|flexions?|crunch(?:es)?|fentes?|lunges?)$/, 20], [/^(?:[ée]tages?|floors?|flights?)$/, 10], [/^(?:litres?|liters?|l)$/, 2]];
   function tooMuch(s) {
     const t = String(s || '').toLowerCase().replace(/(\d)[\s.,](?=\d{3}(?!\d))/g, '$1'); // « 15 000 » → « 15000 »
+    for (const m of t.matchAll(/(\S+\s+)?(\d+)\s*k\s*(?:pas|steps?)(?!\p{L})/gu)) if (Number(m[2]) > 12) return true;
+    for (const m of t.matchAll(/(\S+\s+)?(\d+) ?h ?\d\d(?!\d)/gu)) if (Number(m[2]) >= 1 && Number(m[2]) < 6 && !/^(?:à|a|après|avant|vers|dès)\s*$/.test(m[1] || '')) return true;
     for (const m of t.matchAll(/(\S+\s+)?(\d+(?:[.,]\d+)?)\s*([\p{L}-]+)/gu)) {
       const n = parseFloat(m[2].replace(',', '.')), u = m[3], lead = (m[1] || '').trim();
       const clock = /^(?:à|a|après|avant|vers|dès|after|before|by|at|around|from|until)$/.test(lead);
@@ -995,7 +1006,7 @@
   }
 
   LS.AI = {
-    COACH_KINDS, C_SCENES, C_GOALS, coachRisk, coachHelp, coachLocal, coachData, coachParse, cleanPhrase, coachBanned, shrinkLocal, shrinkParse, lineParse, schemaOf, isJson, MOVED,
+    COACH_KINDS, C_SCENES, C_GOALS, coachRisk, careTitle, coachHelp, coachLocal, coachData, coachParse, cleanPhrase, coachBanned, shrinkLocal, shrinkParse, lineParse, schemaOf, isJson, MOVED,
     PROVIDERS, PROVIDER_IDS, KINDS, CONSENT_V, SKEY, MAX_TEXT, MAX_QUESTION, MAX_MISSIONS, TIMEOUT_MS, ANTHROPIC_VERSION,
     validProvider, validModel, cleanKey, defaultModel,
     blank, normalize, load, save, update, hasConsent, setConsent, gate, setKeyEntry, clearKey, wipe,

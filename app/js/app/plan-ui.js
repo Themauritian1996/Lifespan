@@ -865,7 +865,7 @@
         if (APP.addXP) APP.addXP(prof, -m.xp);
       } else {
         list.push(mObj.key);
-        if (APP.addXP) APP.addXP(prof, m.xp, w('quest', 'Mission') + ' · ' + (LS.i18n ? LS.i18n.t(m.title) : m.title));
+        if (APP.addXP) APP.addXP(prof, m.xp, w('quest', 'Mission') + ' · ' + (LS.i18n && LS.i18n.t ? LS.i18n.t(m.title) : m.title));
         celebrate(btn);
         if (APP.emit) APP.emit('habit-done', { prof, id: mObj.key, day: dayKey });
       }

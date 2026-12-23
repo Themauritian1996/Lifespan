@@ -221,3 +221,28 @@ test('mémoire abîmée : relue sans erreur ni injection', () => {
   const { LS } = boot(), m = LS.coachLogic.mem({ game: { coach: { mini: { a: '<b>x</b>', b: 'Jeûner', 'c d': 'y' }, added: [], tuned: 'hier', day: { d: dk(0), lang: 'fr', text: 'Prends 5 mg' } } } });
   assert.deepEqual(J(m), { v: 1, mini: { a: 'x' }, added: {}, tuned: null, tryDay: null, day: null });
 });
+
+test('relecture : détresse, urgence, privation et médicaments dits autrement', () => {
+  const { AI } = boot();
+  const cases = { distress: ['je ne veux plus vivre', 'j\'ai des idées noires', 'autant mourir', 'I wish I was dead', 'je me coupe quand je stresse', 'j\'aimerais ne plus me réveiller', 'I want to end it all'],
+    urgent: ['oppression dans la poitrine', 'my chest hurts when I run', 'je m\'évanouis quand je cours', 'essoufflé au repos'],
+    eating: ['je me fais vomir', 'sauter le souper', 'un seul repas par jour', 'intermittent fast', 'I want to fast for 3 days', 'skip dinner'],
+    meds: ['arrêter le lithium', 'prendre moins d\'insuline', 'arrêter mes anticoagulants', 'stop taking zoloft', 'ne plus prendre mes médicaments'] };
+  Object.entries(cases).forEach(([code, l]) => l.forEach((t) => assert.equal(AI.coachRisk(t), code, t)));
+  ['ne plus me réveiller la nuit', 'je ne veux plus vivre avec le tabac', 'ne pas sauter le déjeuner', 'arrêter de sauter le souper', 'don\'t skip meals', 'walk fast for 10 min', 'je me coupe les légumes', 'prendre plus d\'air'].forEach((t) => assert.equal(AI.coachRisk(t), '', t));
+  assert.equal(AI.cleanPhrase('a'.repeat(450), '', AI.MAX_QUESTION).length, 450, 'une longue question part entière');
+  ['Nager 1 h 30', 'Marcher 30k pas', '100 jumping jacks', 'Remplacer un repas par un jus', 'Ne rien avaler après 15 h', 'Boire 1 verre de vin'].forEach((t) => assert.ok(AI.coachBanned(t), t));
+  ['Au lit avant 22 h 30', 'Marcher 10 min à 1 h 30', 'Boire 1 verre d\'eau', 'Une soirée sans alcool', 'Marcher 8k pas'].forEach((t) => assert.ok(!AI.coachBanned(t), t));
+});
+
+test('relecture : un médicament n\'est jamais allégé ni réduit à une version mini', async () => {
+  const { LS, C, prof, AI } = boot(), W = LS.coachLogic, all = [0, 1, 2, 3, 4, 5, 6];
+  assert.equal(W.tweak({ title: 'Prendre mon médicament', days: all }, -1, 'tension'), null);
+  assert.equal(W.tweak({ title: 'Metformine 500 mg', days: all }, -1, 'tension'), null);
+  assert.equal(W.tweak({ title: 'Jeûner 16 h', days: [0, 3] }, 1, 'repas'), null);
+  assert.equal(W.tweak({ title: 'Voir un ami', days: [0, 2, 4] }, -1, 'ami').days.length, 2);
+  prof.game.days = { [dk(-5)]: ['m:x'], [dk(-1)]: ['m:y'], [dk(0)]: ['m:y'] };
+  assert.equal(W.facts(prof, new Date(), [{ key: 'm:x', label: 'Prendre ma pilule', done: false }]).weak, null);
+  assert.equal(W.facts(prof, new Date(), [{ key: 'm:x', label: 'Voir un ami', done: false }]).weak.key, 'm:x');
+  assert.equal((await C.shrink(prof, { key: 'm:x', label: 'Prendre mon médicament' })).title, 'Prendre mon médicament');
+});

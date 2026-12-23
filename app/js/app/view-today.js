@@ -99,7 +99,7 @@
   function build(view, prof, st) {
     const old = view.firstElementChild && view.firstElementChild.classList.contains('tdy') ? view.firstElementChild : null, opened = old ? Array.from(old.querySelectorAll('details[open]')).map((d) => d.dataset.f) : [];
     const a = document.activeElement, fk = old && old.contains(a) ? { k: a.closest('.tdy-goal') && a.closest('.tdy-goal').dataset.key, g: a.dataset.g, t: a.dataset.t } : null; dropStage();
-    view.innerHTML = `<div class="tdy" data-sig="${esc(L.signature(st))}" data-day="${st.day}" data-mode="${st.mode}">
+    view.innerHTML = `<div class="tdy" data-sig="${esc(L.signature(st))}" data-day="${st.day}" data-mode="${st.mode}" data-mon="${esc(st.mon || '')}">
       <section class="tdy-hunt gf" aria-label="Combat du jour"><div class="tdy-stage"><div class="tdy-cam"></div><button type="button" class="tdy-play" aria-label="Animer la scène" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button></div>${headHtml(st)}</section>
       ${st.main.length ? `<section aria-label="Objectifs du jour"><h2 class="sr-only">Objectifs du jour</h2><ul class="tdy-goals">${st.main.map((x, i) => goalHtml(x, i)).join('')}</ul></section>` : ''}
       <div class="tdy-line"><span class="tdy-streak" data-notr></span><span class="tdy-lvl" data-notr></span><div class="meter accent" role="progressbar" aria-label="Progression du niveau" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>

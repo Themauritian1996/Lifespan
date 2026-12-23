@@ -69,3 +69,12 @@ test('moments : coups rapprochés dans l’ordre, carte hors écran, animations 
   const p = {}; on['habit-done']({ prof: p, id: 'q:1' }); on['habit-done']({ prof: p, id: 'q:1' }); assert.deepEqual(p.game.sceneLog, { eau: 1 });
   const host = node(); APP.heroPortrait(host); host.firstElementChild.onclick(); const last = made[made.length - 1]; on.render({ route: 'me' }); assert.equal(last.dead, false); on.render({ route: 'now' }); assert.ok(last.dead);
 });
+
+test('un film resté dans une feuille fermée est libéré au film suivant', async () => {
+  const { R, S, made, el } = world(); R.mount(el, S.plan('eau', 'm'), {}); await tick(); made[0].isConnected = false; let freed = 0; made[0].load = () => { freed++; };
+  R.mount(el, S.plan('velo', 'm'), {}); assert.equal(freed, 1);
+});
+
+test('la carte animée ne partage pas sa classe avec les boutons d’habitude (« gm-hb pop »)', () => {
+  assert.ok(!/(^|[\s,}])\.pop(?=[\s.{,>])/m.test(read('css/vivant.css'))); assert.match(read('js/app/hero-live.js'), /className = 'gpop'/);
+});

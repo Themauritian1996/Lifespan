@@ -30,7 +30,7 @@
   function closePop(now) { const p = pop; if (!p) return; pop = null; flush(); p.tm.forEach(clearTimeout); if (p.reel) p.reel.destroy(); p.el.classList.add('out'); setTimeout(() => p.el.remove(), now ? 0 : 240); }
   function popMoment(h) {
     const id = sceneOf(h); if (!id || !document.body) return false; const now = Date.now(), k = (h.key || '') + '|' + (h.grade || 3); if (k === last.k && now - last.at < 400) return true; last = { k, at: now }; closePop(true);
-    const still = off(), plate = h.mon && h.dmg > 0 && LS.FilmPlates ? LS.FilmPlates['mon/' + h.mon + '/rencontre'] : null, plan = S().plan(id, g()), el = document.createElement('div'), me = { el, reel: null, tm: [] }; el.className = 'pop' + (still ? ' calm' : ''); el.setAttribute('aria-hidden', 'true');
+    const still = off(), plate = h.mon && h.dmg > 0 && LS.FilmPlates ? LS.FilmPlates['mon/' + h.mon + '/rencontre'] : null, plan = S().plan(id, g()), el = document.createElement('div'), me = { el, reel: null, tm: [] }; el.className = 'gpop' + (still ? ' calm' : ''); el.setAttribute('aria-hidden', 'true');
     el.innerHTML = `<div class="pop-stage"><img alt=""></div><div class="pop-foot"><b></b><span></span>${plate ? '<i class="pop-bar"><i></i></i>' : ''}</div>`; const stage = el.firstElementChild, img = stage.firstElementChild, bar = el.querySelector('.pop-bar i');
     el.querySelector('b').textContent = plate ? T(h.name) : T(S().get(id).name); el.querySelector('span').textContent = plate ? '−' + h.dmg + ' ' + T('PV') : T(h.text || 'Ton geste compte.'); img.src = plate && !still ? plate.poster : plan.still; pop = me;
     const scale = (v) => { if (bar) bar.style.transform = `scaleX(${Math.max(0, Math.min(1, v / (h.max || 1)))})`; }; scale(h.before); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
@@ -63,5 +63,5 @@
     (Array.isArray(prof.quests) ? prof.quests : []).forEach((q) => { if (q && q.log) Object.values(q.log).forEach((v) => { if (Number(v) >= (Number(q.target) || 1)) add('q:' + q.id, { key: 'q:' + q.id, title: q.title }); }); }); G.sceneLog = log;
   };
   APP.on('render', seed); if (APP.active) setTimeout(seed, 0);
-  Object.assign(APP, { heroEnter: enter, heroFlush: flush, heroPortrait: portrait, heroPrepare: prepare, popMoment, sceneOf, sceneLived: lived });
+  Object.assign(APP, { heroEnter: enter, heroFlush: flush, heroPortrait: portrait, heroPrepare: prepare, popMoment, momentOn: () => !!(cut || pop), sceneOf, sceneLived: lived });
 })();

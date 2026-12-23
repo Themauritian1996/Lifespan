@@ -23,7 +23,9 @@
   // Fin de passage : le geste se pose (le film ralentit sur sa dernière demi-seconde) au lieu de s'arrêter net
   const rateAt = (left, rate) => rate * (left > 0.5 ? 1 : Math.max(0.5, 0.5 + left));
 
+  const live = new Set(); // films posés ; ceux d'une feuille fermée sont libérés au film suivant
   function mount(el, plan, o) {
+    live.forEach((a) => { if (a.node.isConnected === false) a.destroy(); });
     if (!el || !plan || !root.document || refused()) return null; const op = o || {}, v = root.document.createElement('video'); let alive = true, ready = false, raf = 0, act = null, held = null, tm = 0;
     v.className = 'reel'; v.muted = true; v.playsInline = true; v.preload = 'auto'; ['muted', 'playsinline'].forEach((k) => v.setAttribute(k, '')); v.setAttribute('aria-hidden', 'true'); v.disablePictureInPicture = true;
     const fail = () => { if (!alive) return; api.destroy(); if (op.onFail) op.onFail(); }, go = (t) => { if (Math.abs(v.currentTime - t) > 0.02) v.currentTime = t; };
@@ -42,9 +44,9 @@
       act = { from: s[0], to, rate, stay: !!s[3], done, on: false, t0: null, max: ((to - s[0]) / rate) * 1000 + 2500 }; if (old && old.done) old.done(); go(s[0]); v.playbackRate = rate; start(); if (!raf) raf = root.requestAnimationFrame(step); return true;
     };
     const api = { node: v, ready: () => ready, busy: () => !!act, play, poke: (done) => play('poke', done), hit: (force, done) => play(force != null && force < 0.6 ? 'poke' : 'hit', done),
-      destroy() { if (!alive) return; alive = false; act = null; if (raf) root.cancelAnimationFrame(raf); if (tm) root.clearTimeout(tm); raf = tm = 0; v.pause(); v.removeAttribute('src'); v.load(); v.remove(); if (held) { held.n--; held = null; trim(); } } };
+      destroy() { if (!alive) return; alive = false; live.delete(api); act = null; if (raf) root.cancelAnimationFrame(raf); if (tm) root.clearTimeout(tm); raf = tm = 0; v.pause(); v.removeAttribute('src'); v.load(); v.remove(); if (held) { held.n--; held = null; trim(); } } };
     v.addEventListener('error', fail); v.addEventListener('loadedmetadata', () => { if (!alive || ready) return; ready = true; park(); if (op.onReady) op.onReady(api); });
-    el.appendChild(v); warm(plan.src).then((m) => { if (!alive) return; held = m; m.n++; v.src = m.url; }, fail); return api;
+    el.appendChild(v); live.add(api); warm(plan.src).then((m) => { if (!alive) return; held = m; m.n++; v.src = m.url; }, fail); return api;
   }
   LS.Reel = { mount, monster, face, warm: (src) => { if (!refused()) warm(src).catch(() => {}); }, isWarm, rateAt };
 })(typeof window !== 'undefined' ? window : globalThis);

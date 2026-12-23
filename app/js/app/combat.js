@@ -218,7 +218,7 @@
         if (!mine()) return; const p = open; open = null; doc.removeEventListener('keydown', key, true); stopInk(); if (fa) fa.destroy(); if (fb) fb.destroy(); if (LS.FX && LS.FX.clearGains) LS.FX.clearGains();
         const b = p.back && p.back.isConnected ? p.back : p.k ? Array.from(doc.querySelectorAll('[data-k]')).find((x) => x.dataset.k === p.k) : null; if (b && (el.contains(doc.activeElement) || doc.activeElement === doc.body)) b.focus({ preventScroll: true });
         el.classList.add('out'); setTimeout(() => el.remove(), 220); // reste touchable pendant le fondu : un double toucher ne décoche rien dessous
-        tell(false); if (p.next) setTimeout(() => { if (!open) scene(p.next, true); }, 240); else if (hit.mon && hit.win) setTimeout(victory, 230); else if (!seen && !(hit.mon && onStage(hit))) showMini(hit, 1);
+        tell(false); if (p.next) setTimeout(() => { if (open) return; const n = p.next; if (!n.mon || n.win) { scene(n, true); return; } if (hit.mon && hit.win) victory(); present(n); }, 240); else if (hit.mon && hit.win) setTimeout(victory, 230); else if (!seen && !(hit.mon && onStage(hit))) showMini(hit, 1);
       }
     }, seq = L.sequence(o);
     const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); seq.skip(); } else if (e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); btn.focus({ preventScroll: true }); } };
@@ -245,15 +245,19 @@
   /* ---------- La chasse : hunt-hit, hunt-win, hunt-start (quest-app.js) ---------- */
   const hunting = (p) => plain(p) && plain(p.game) && plain(p.game.hunt) && plain(p.game.hunt.cur), monster = (id) => { const M = LS.Quest && LS.Quest.MONSTERS; return M && Object.prototype.hasOwnProperty.call(M, id) ? M[id] : null; };
   let won = null, sheetFor = null;
+  let pend = 0; const present = (h) => { if (!onStage(h) && !(APP.popMoment && APP.popMoment(h))) showMini(h, 1); };
   function huntStrike(d) {
     const prof = d && d.prof; if (!prof || prof !== APP.active()) return; const h = L.huntHit(d, monster(d.mon)), now = Date.now(), since = now - lastHit, st = h.stat;
     const mode = L.decideHunt({ resting: resting(prof), still: still() || filmOff(), dmg: h.dmg, win: h.win, grade: h.grade, since, busy: busy() });
-    h.scene = APP.sceneOf ? APP.sceneOf(h) : ''; if (mode === 'calm') { if (APP.popMoment) APP.popMoment(h); return; }
+    h.scene = APP.sceneOf ? APP.sceneOf(h) : ''; if (mode === 'calm') { if (APP.popMoment && !(h.grade === 3 && resting(prof))) APP.popMoment(h); return; } // en Repos, « Fait » a déjà sa carte (film-moments.js)
     h.text = h.n > 1 ? num(h.n + ' ' + T('geste(s) d’un coup.')) : APP.filmText ? APP.filmText(st) : ''; if (mode !== 'stage' || h.grade === 3) { run = L.combo(run, since); lastHit = now; }
     if (mode === 'sheet') return; // la feuille s'ouvre avec hunt-win
     if (mode === 'still') { showMini(h, run, true); return; }
     // Chaque objectif a son animation : sur la scène si elle est visible, sinon dans une petite carte
-    if (!h.win) { if (open) open.next = h; else if (!onStage(h) && !(APP.popMoment && APP.popMoment(h))) showMini(h, 1); return; }
+    if (!h.win) {
+      const pg = doc.querySelector('.tdy'), old = pg && pg.dataset && pg.dataset.mon && pg.dataset.mon !== h.mon; // nouveau monstre : la page va être refaite, le geste attend la nouvelle scène
+      if (open) open.next = h; else if (old) { pend++; setTimeout(() => { pend--; if (open) open.next = h; else present(h); }, 60); } else present(h); return;
+    }
     const near = since < L.NEAR_MS; if (open) { open.next = h; return; } if (wait) clearTimeout(wait.tm); dropMini();
     wait = { win: h.win, tm: setTimeout(() => { wait = null; scene(h, near); }, L.HIT_DELAY) };
   }
@@ -286,11 +290,12 @@
   function meet(prof, id, tries) {
     if (!hunting(prof) || prof !== APP.active() || prof.game.hunt.cur.mon !== id || resting(prof) || still() || filmOff()) return; const m = monster(id), p = m && pick('mon/' + id + '/rencontre'); if (!p) return;
     const met = Array.isArray(prof.game.met) ? prof.game.met : (prof.game.met = []); if (met.includes(id)) return;
-    if (busy() || doc.querySelector('#sheet, .fm')) { const n = tries || 0; if (n < 60) setTimeout(() => meet(prof, id, n + 1), 500); return; }
+    if (busy() || pend || small || (APP.momentOn && APP.momentOn()) || doc.querySelector('#sheet, .fm')) { // l'animation du geste finit d'abord
+      const n = tries || 0; if (n < 60) setTimeout(() => meet(prof, id, n + 1), 500); return; }
     met.push(id); try { APP.store.save(); } catch (e) { /* gardé en mémoire */ }
     const el = doc.createElement('div'); el.className = 'cb cb-meet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', T('Rencontre'));
     el.innerHTML = '<div class="cb-in"><div class="cb-view"></div><div class="cb-hud gf"><b class="cb-name"></b><p class="cb-say"></p><div class="cb-foot"><span></span><button type="button" class="gf-btn cb-go"></button></div></div></div>'; el.querySelector('.cb-name').textContent = T(m.name); el.querySelector('.cb-say').textContent = T((m.text && m.text.meet) || ''); const btn = el.querySelector('.cb-go'), back = doc.activeElement, t0 = Date.now(); btn.textContent = T('Continuer');
-    let film = null, tm = 0; const close = () => { if (!open || open.el !== el) return; open = null; clearTimeout(tm); doc.removeEventListener('keydown', key, true); if (film) film.destroy(); const b = back && back.isConnected && back !== doc.body ? back : doc.getElementById('view'); if (b && (el.contains(doc.activeElement) || doc.activeElement === doc.body)) b.focus({ preventScroll: true }); el.classList.add('out'); setTimeout(() => el.remove(), 220); tell(false); };
+    let film = null, tm = 0; const close = () => { if (!open || open.el !== el) return; const n = open.next; open = null; if (n) setTimeout(() => { if (open) open.next = n; else present(n); }, 240); clearTimeout(tm); doc.removeEventListener('keydown', key, true); if (film) film.destroy(); const b = back && back.isConnected && back !== doc.body ? back : doc.getElementById('view'); if (b && (el.contains(doc.activeElement) || doc.activeElement === doc.body)) b.focus({ preventScroll: true }); el.classList.add('out'); setTimeout(() => el.remove(), 220); tell(false); };
     const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); btn.focus({ preventScroll: true }); } };
     dropMini(); doc.body.appendChild(el); open = { el, hit: null, next: null, seq: { phase: () => 'meet' } }; doc.addEventListener('keydown', key, true); el.addEventListener('click', () => { if (Date.now() - t0 >= L.GUARD_MS) close(); }); tell(true);
     film = lay(el.querySelector('.cb-view'), p, { onFail: () => { film = null; close(); }, onEnd: () => { clearTimeout(tm); tm = setTimeout(close, 1200); } }); if (!film) { close(); return; } tm = setTimeout(close, 14000); btn.focus({ preventScroll: true });

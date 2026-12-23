@@ -54,7 +54,7 @@
     const hard = same.length >= 3 && rate(same) <= 0.5 && rate(rest) - rate(same) >= 0.3 ? { day: dow(today), done: same.filter(active).length, of: same.length } : null;
     // Point faible : un objectif du jour déjà réussi, mais plus depuis au moins 3 jours
     let weak = null;
-    list.filter((i) => i && !i.done && typeof i.key === 'string').forEach((i) => {
+    list.filter((i) => i && !i.done && typeof i.key === 'string' && !AI.careTitle(i.label || i.title)).forEach((i) => {
       const n = days.findIndex((d) => gestures(prof, d).includes(i.key)) + 1; // il y a n jours
       if (n >= 3 && (!weak || n > weak.ago)) weak = { key: i.key, title: String(i.label || i.title || '').slice(0, 80), ago: n, item: i };
     });
@@ -101,6 +101,7 @@
   // Une mission un peu plus légère (dir -1) ou un peu plus longue (dir 1), ou null si ce n'est pas possible sans risque
   function tweak(m, dir, scene) {
     if (!plain(m) || typeof m.title !== 'string' || !Array.isArray(m.days)) return null;
+    if (AI.careTitle(m.title) || (dir > 0 && AI.coachBanned(m.title))) return null; // un soin ne s'allège pas ; une privation ne s'augmente pas
     const lim = LIMIT.test(m.title), t = /(\d+)(\s?)(min|pages|pauses)\b/i.exec(m.title), unit = m.amount != null ? String(m.unit || '').toLowerCase() : t ? t[3].toLowerCase() : '';
     const amount = m.amount != null ? m.amount : t ? Number(t[1]) : null;
     if (!lim && amount && own(CAP, unit)) {
@@ -184,7 +185,8 @@
     const it = item || {}, m = mem(prof), id = typeof it.key === 'string' ? it.key.slice(2) : '', why = T('Deux minutes suffisent pour garder l\'habitude.');
     const known = own(m.mini, id) ? m.mini[id] : AI.cleanText(it.mini || (it.m && it.m.mini) || '', 80);
     if (known && !AI.coachBanned(known)) return { title: T(known), why, by: 'local' };
-    const local = Object.assign(AI.shrinkLocal(sceneOf(prof, it)), { by: 'local' }), title = AI.cleanText(it.label || it.title || '', 80);
+    const title = AI.cleanText(it.label || it.title || '', 80); if (AI.careTitle(title)) return { title, why: AI.coachHelp('meds'), by: 'local' };
+    const local = Object.assign(AI.shrinkLocal(sceneOf(prof, it)), { by: 'local' });
     if (!title || ownTitle(it) || !ready() || !consented()) return local;
     const r = await safeCall('coach-shrink', { goal: title, theme: sceneOf(prof, it) }, { timeoutMs: 10000 });
     return r.ok ? { title: r.title, why: r.why || why, by: 'ai' } : local;
@@ -393,7 +395,7 @@
     me.asked = q;
     if (risk) { me.ans = { ok: false, error: AI.coachHelp(risk, me.prof.country) }; draw(me); focus(me, '[data-focus]'); return; }
     const ctrl = me.ctrl = new AbortController(); me.busy = 'ask'; draw(me); focus(me, '[data-stop]');
-    const r = await safeCall('coach-ask', Object.assign({ question: AI.cleanPhrase(q, me.prof.name) }, APP.aiData(me.prof)), { signal: ctrl.signal, timeoutMs: 45000 });
+    const r = await safeCall('coach-ask', Object.assign({ question: AI.cleanPhrase(q, me.prof.name, AI.MAX_QUESTION) }, APP.aiData(me.prof)), { signal: ctrl.signal, timeoutMs: 45000 });
     if (me.ctrl !== ctrl) return;
     me.ctrl = null; me.busy = ''; me.ans = r.ok ? r : ['aborted', 'declined'].includes(r.code) ? null : { ok: false, error: T(AI.errorText(r.code)) };
     if (r.ok) me.question = '';

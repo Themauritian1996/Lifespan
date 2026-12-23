@@ -20,8 +20,8 @@
 /* Scènes : image du geste, choix à la création, carte animée hors de la scène */
 .hc img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; }
 .hc .reel { object-position: 50% 32%; }
-.pop { position: fixed; z-index: 70; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 50%; width: min(400px, calc(100vw - 20px)); overflow: hidden; background: var(--surface); border: 2px solid var(--line-strong, var(--line)); border-radius: 18px; box-shadow: 0 10px 30px rgb(0 0 0 / .32); pointer-events: none; opacity: 0; transform: translate(-50%, -24px); transition: opacity .2s ease-out, transform .26s cubic-bezier(.2, .9, .2, 1); }
-.pop.on { opacity: 1; transform: translate(-50%, 0); } .pop.out { opacity: 0; transform: translate(-50%, -16px); } .pop.calm { transition: none; transform: translate(-50%, 0); }
+.gpop { position: fixed; z-index: 70; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 50%; width: min(400px, calc(100vw - 20px)); overflow: hidden; background: var(--surface); border: 2px solid var(--line-strong, var(--line)); border-radius: 18px; box-shadow: 0 10px 30px rgb(0 0 0 / .32); pointer-events: none; opacity: 0; transform: translate(-50%, -24px); transition: opacity .2s ease-out, transform .26s cubic-bezier(.2, .9, .2, 1); }
+.gpop.on { opacity: 1; transform: translate(-50%, 0); } .gpop.out { opacity: 0; transform: translate(-50%, -16px); } .gpop.calm { transition: none; transform: translate(-50%, 0); }
 .pop-stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--surface-3); }
 .pop-stage > img, .pop-stage > .reel { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pop-foot { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; padding: 9px 14px 11px; font-size: 15px; } .pop-foot > span { color: var(--muted); font-size: 14px; }
