@@ -1,9 +1,7 @@
 /* Lifespan — La Chronique et le Maître du jeu : page de livre illustré */
 .rc h3, .rc p { margin: 0; }
 .rc-page { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-/* Sans plan rendu : un paysage simple, ciel et collines */
-.rc-plate { position: relative; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; flex: none; border: 2px solid var(--gf-edge); border-radius: 12px;
-  background: radial-gradient(circle at 78% 24%, #fff3c4 0 6%, transparent 7%), radial-gradient(120% 60% at 20% 110%, #4f8a5b 0 55%, transparent 56%), radial-gradient(130% 55% at 85% 112%, #6fa86a 0 58%, transparent 59%), linear-gradient(#7fb6e8, #fbe3bd); }
+.rc-plate { position: relative; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; flex: none; border: 2px solid var(--gf-edge); border-radius: 12px; background: var(--surface-3); }
 .rc-plate .film-plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .rc .rc-title { font-family: var(--f-brand); font-size: 22px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
 .rc .rc-h { font-family: var(--f-brand); font-size: var(--fs-4); font-weight: 500; line-height: 1.3; }
@@ -28,14 +26,5 @@
 .rc-album button { display: flex; flex-direction: column; gap: 2px; width: 100%; min-height: 56px; padding: 9px 12px; text-align: start; font: inherit; color: var(--text); background: var(--surface-2); border: 1.5px solid var(--line-strong); border-radius: 10px; cursor: pointer; }
 .rc-album button[aria-current='true'] { border-color: var(--accent); border-width: 3px; }
 .rc-album b { font-weight: 700; }
-.rc-rolling, .rc-result { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
-.rc-rolling { cursor: pointer; }
-.rc-die { position: relative; width: 108px; height: 108px; display: grid; place-items: center; }
-.rc-die svg { position: absolute; inset: 0; fill: none; stroke: var(--gf-edge); stroke-width: 1.5; stroke-linejoin: round; }
-.rc-die .rc-face { fill: var(--surface-2); stroke-width: 3; }
-.rc-die b { position: relative; margin-top: 8px; font: 700 26px/1 var(--f-brand); }
-.rc-die[data-r='win'] .rc-face, .rc-die[data-r='crit'] .rc-face { fill: var(--accent-soft); stroke: var(--accent); }
-.rc-rolling .rc-die svg { animation: rc-tumble 0.6s linear infinite; }
-@keyframes rc-tumble { to { transform: rotate(360deg); } }
+.rc-result { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .rc-item { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 10px 12px; background: var(--surface-2); border: 1.5px solid var(--gf-edge); border-radius: 10px; }
-@media (prefers-reduced-motion: reduce) { .rc-rolling .rc-die svg { animation: none; } }

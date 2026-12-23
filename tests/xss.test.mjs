@@ -44,6 +44,8 @@ function boot() {
 
 // Une chaîne HTML est sûre si elle ne contient ni balise ouvrante issue du piège ni attribut injecté.
 function assertSafe(html, where) {
+  // Seules images permises : celles de APP.pic, fichiers du dossier film/
+  html = html.replace(/<img class="[\w -]+" data-pic src="assets\/film\/[\w-]+\.webp" alt="" loading="lazy" decoding="async">/g, '');
   assert.ok(!/<img\b/i.test(html), where + ' : balise <img> injectée');
   assert.ok(!/<svg\b[^>]*onload/i.test(html), where + ' : <svg onload> injecté');
   assert.ok(!/\sonfocus="alert/i.test(html), where + ' : attribut injecté');

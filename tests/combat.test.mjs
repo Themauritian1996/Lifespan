@@ -1,4 +1,5 @@
 // Coup porté au gardien (logique pure et vrai calcul de rewards.js). Usage : node --test tests/combat.test.mjs
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadLS, readApp } from './helpers/load.mjs';
@@ -125,4 +126,18 @@ test('chasse : lecture tolérante de hunt-hit, dégâts = baisse réelle', () =>
   assert.equal(a.dmg, 5); assert.equal(a.stat, 'esprit'); assert.equal(a.line, 'Touché en plein point faible.');
   assert.equal(L.huntHit({ mon: 'hibou', before: 11, after: 10, max: 21 }, M).line, 'moitié'); assert.equal(L.huntHit({ mon: 'hibou', before: 6, after: 5, max: 21 }, M).line, 'bas');
   const z = L.huntHit({ mon: 'x', before: 'a', after: -4, max: 0, xp: NaN, coins: -3, n: 0 }, null); assert.deepEqual([z.dmg, z.max, z.xp, z.coins, z.n, z.grade], [0, 1, 0, 0, 1, 3]);
+});
+
+test('chaque geste garde son animation : monstre suivant, rencontre ouverte, repos', async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), on = {}, pops = [], keys = []; let rest = false, page = null;
+  const node = () => ({ dataset: {}, style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {} }, setAttribute() {}, addEventListener() {}, appendChild() {}, remove() {}, focus() {}, contains: () => false, querySelector: () => node() });
+  const prof = { id: 'p', game: { hunt: { cur: { mon: 'golem' } }, met: [] } };
+  const w = { document: { createElement: node, body: node(), activeElement: null, getElementById: () => null, querySelector: (s) => (s === '.tdy' ? page : null), querySelectorAll: () => [], addEventListener: (k, f) => keys.push(f), removeEventListener() {} }, innerHeight: 800 };
+  w.LS = { Adventure: { isResting: () => rest }, Quest: { MONSTERS: { golem: { name: 'Golem' }, hibou: { name: 'Hibou' } } }, Film: { pick: () => ({ src: 'x' }), mount: () => ({ destroy() {} }), genre: () => 'm' },
+    app: { on: (k, f) => { (on[k] = on[k] || []).push(f); }, emit() {}, active: () => prof, reducedMotion: () => false, store: { save() {} }, popMoment: (h) => { pops.push(h.key); return true; } } };
+  new Function('window', readFileSync(new URL('../app/js/app/combat.js', import.meta.url), 'utf8'))(w);
+  const hit = (key, mon) => on['hunt-hit'].forEach((f) => f({ prof, key, mon, stat: 'force', grade: 3, before: 20, after: 15, max: 20 }));
+  page = { dataset: { mon: 'golem' } }; hit('a', 'hibou'); assert.deepEqual(pops, [], 'la page de l’ancien monstre va disparaître : on attend'); page.dataset.mon = 'hibou'; await wait(90); assert.deepEqual(pops, ['a']);
+  w.LS.app.combat.meet(prof, 'golem'); assert.ok(w.LS.app.combat.busy()); hit('b', 'hibou'); assert.deepEqual(pops, ['a']); keys.at(-1)({ key: 'Escape', preventDefault() {}, stopPropagation() {} }); await wait(270); assert.deepEqual(pops, ['a', 'b'], 'geste arrivé pendant la rencontre');
+  rest = true; hit('c', 'hibou'); assert.deepEqual(pops, ['a', 'b'], 'en Repos, la carte vient déjà de habit-done');
 });

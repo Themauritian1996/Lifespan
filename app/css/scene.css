@@ -1,34 +1,16 @@
-/* Lifespan — styles scene (v4). Utiliser uniquement les jetons de couleur de styles.css. */
-.sc { position: relative; padding: 0; overflow: hidden; margin-bottom: var(--gap); }
-.sc-stage { position: relative; display: block; width: 100%; cursor: pointer; border-radius: inherit; -webkit-tap-highlight-color: transparent; }
-.sc-stage canvas { display: block; width: 100%; height: 220px; max-height: 260px; }
-/* Scène peinte (scene-anime.js) : la hauteur est posée par le module ; le défilement vertical reste libre au doigt. */
-.sc-stage { touch-action: pan-y; }
-.sc-stage canvas.sc-anime { touch-action: pan-y; height: 300px; max-height: none; }
-.sc-stage:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
-/* Badge de la région nommée (V1) et voile doux de transition entre régions */
-.sc-world { position: absolute; top: 10px; left: 10px; z-index: 2; max-width: calc(100% - 112px); display: inline-flex; align-items: center; gap: var(--s-2); padding: 5px 11px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--surface) 84%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: var(--text); border: 1px solid var(--line-strong, var(--line)); font-family: var(--f-mono); font-size: var(--fs-1); font-weight: 500; line-height: 1.25; pointer-events: none; transition: transform 0.28s ease, opacity 0.28s ease; }
-.sc-world[hidden] { display: none; }
-.sc-world.sc-world-swap { transform: translateY(-2px) scale(1.03); }
-.sc-world-dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--accent); }
-.sc-world-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sc-veil { position: absolute; inset: 0; z-index: 1; background: var(--surface); opacity: 0; pointer-events: none; transition: opacity 0.36s ease; }
-.sc-veil.on { opacity: 0.42; }
-.sc-tip { position: absolute; z-index: 2; bottom: 10px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 12px); width: max-content; padding: 8px 12px; border-radius: var(--r-chip); background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong, var(--line)); font-family: var(--f-mono); font-size: var(--fs-2); line-height: 1.35; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
-.sc-tip.on { opacity: 1; }
-.sc-tools { position: absolute; z-index: 2; top: 4px; right: 4px; display: flex; gap: var(--s-1); }
-.sc-btn { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--surface) 72%, transparent); color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.sc-btn:hover, .sc-btn:focus-visible { background: var(--surface); }
+/* Lifespan — images peintes et bandeau de progression (scene.js). Jetons de couleur uniquement. */
+.pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+img[data-pic][hidden] { display: none; }
+.sc { position: relative; padding: 0; gap: 0; overflow: hidden; margin-bottom: var(--gap); }
+.sc-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 340px; background: var(--surface-3); }
+.sc-band { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px 14px; }
+.sc-world-name { font-family: var(--f-brand); font-size: 18px; line-height: 1.25; }
+.sc-text { font-size: var(--fs-2); line-height: 1.4; color: var(--text-2); }
+.sc-btn { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer; }
 .sc-btn:focus-visible, .sc-show:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sc-collapsed { display: flex; justify-content: flex-end; margin-bottom: var(--gap); }
 .sc-show { min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: var(--fs-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .sc-show:hover { color: var(--text); }
-@media (min-width: 420px) { .sc-stage canvas { height: 244px; } }
-@media (prefers-reduced-motion: reduce) { .sc-tip, .sc-world, .sc-veil { transition: none; } .sc-world.sc-world-swap { transform: none; } }
-:root[data-motion='reduce'] .sc-tip, :root[data-motion='reduce'] .sc-world, :root[data-motion='reduce'] .sc-veil { transition: none; }
-:root[data-motion='reduce'] .sc-world.sc-world-swap { transform: none; }
-
-@media (min-width: 420px) { .sc-stage canvas.sc-anime { height: 340px; } }
 
 /* Plan rendu (film.js) : recouvre la scène, cadré au centre */
 .film-plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
@@ -40,3 +22,5 @@
 .fm-view { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #1c2740; }
 .fm-text { margin: 14px 20px 12px; font-family: var(--f-brand); font-size: 18px; text-align: center; }
 .fm-skip { min-height: 44px; min-width: 120px; }
+@media (prefers-reduced-motion: reduce) { .fm { transition: none; } }
+:root[data-motion='reduce'] .fm { transition: none; }

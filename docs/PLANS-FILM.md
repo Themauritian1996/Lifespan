@@ -21,5 +21,5 @@ L'animation dessinée par code sert de repli. Dès qu'un plan rendu existe, il l
 
 - Rien n'est déformé : une réaction est un passage d'un vrai film, posé sur l'image fixe, qui est la dernière image de ce film.
 - Monstres : `mon-<id>-scene.mp4`, rencontre entière sans fondu final. `hit` et `poke` (`[début, fin ?, vitesse ?]`, en secondes) sont dans `film-plates.js`.
-- Héros : `hero-<heros|heroine>-gestes.mp4`, six gestes de 32 images bout à bout, dans l'ordre vigueur, force, vitalité, esprit, calme, lien (960 × 320).
+- Gestes : `sc-<id>-h|f.mp4` et `.webp` (`scenes.js`), 16 gestes ; six sont communs aux deux personnages (mains seules).
 - Encodage : une image clé toutes les 8 images, couleurs BT.709, sans son. Un film dont le contenu change prend un nouveau nom (cache `FILMS`).

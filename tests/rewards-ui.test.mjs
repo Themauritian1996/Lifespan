@@ -2,7 +2,7 @@
 // Usage : node --test tests/rewards-ui.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import vm from 'node:vm';
@@ -152,20 +152,8 @@ function makeProf(overrides = {}) {
   }, overrides);
 }
 
-test('helpers purs : onglets, nettoyage du nom, tri boutique, gel récent et SVG', () => {
-  const { R, UI } = loadUI();
-  assert.deepEqual(Array.from(UI.SHOP_TABS, (t) => t.id), ['outfit', 'deco', 'companion', 'freeze', 'skin']);
-
-  assert.equal(UI.cleanCompanionName('  Lumen\x00  '), 'Lumen');
-  assert.equal(UI.cleanCompanionName('   '), '');
-  assert.equal(UI.cleanCompanionName('A'.repeat(40)).length, 24);
-
-  const prof = makeProf();
-  const st = R.state(prof, '2026-06-10', { universe: 'space' });
-  const outfits = UI.shopItemsFor(st.shop, 'outfit', 'space');
-  assert.ok(outfits.length >= 2);
-  assert.equal(outfits[0].universe, 'space');
-
+test('helpers purs : gel récent, récompense du boss, images présentes', () => {
+  const { UI } = loadUI();
   assert.equal(UI.recentFrozenDay({ '2026-06-09': true }, '2026-06-10'), '2026-06-09');
   assert.equal(UI.recentFrozenDay({ '2026-06-08': true }, '2026-06-10'), '2026-06-08');
   assert.equal(UI.recentFrozenDay({ '2026-06-05': true }, '2026-06-10'), null);
@@ -178,26 +166,14 @@ test('helpers purs : onglets, nettoyage du nom, tri boutique, gel récent et SVG
   assert.equal(sumWon.won, true);
   assert.equal(sumWon.coins, 88);
 
-  for (const svg of [
-    UI.chestSvg('closed'),
-    UI.chestSvg('ready'),
-    UI.chestSvg('opened'),
-    UI.companionSvg({ species: 'owl', stage: 5, mood: 'radiant' }),
-    UI.companionSvg({ species: 'dragon', stage: 2, mood: 'sleepy' }),
-    UI.bossSvg({ hp: 5, max: 21, pct: 24, won: false }),
-    UI.bossSvg({ hp: 0, max: 21, pct: 0, won: true }),
-    UI.itemArtSvg({ kind: 'outfit', universe: 'classic' }),
-    UI.itemArtSvg({ kind: 'freeze', universe: null })
-  ]) {
-    assert.ok(svg.includes('<svg') && svg.includes('aria-hidden="true"'));
-  }
+  for (const f of [UI.chestImage('closed'), UI.chestImage('ready'), UI.chestImage('opened'), UI.bossImage(false), UI.bossImage(true)]) assert.ok(existsSync(join(rootDir, 'app', f)), f);
 });
 
 test('barre rewards-bar : affiche pièces, gels, quêtes, coffre, boss, rattrapage et échappe le HTML', () => {
   const { APP, slots } = loadUI({ todayStr: '2026-06-10' });
   assert.ok(Array.isArray(slots['rewards-bar']) && slots['rewards-bar'].length === 1);
   assert.equal(typeof APP.openShop, 'function');
-  assert.equal(typeof APP.openCompanion, 'function');
+  assert.equal(APP.openCompanion, undefined);
   assert.equal(typeof APP.openBoss, 'function');
 
   const prof = makeProf({
@@ -217,27 +193,22 @@ test('barre rewards-bar : affiche pièces, gels, quêtes, coffre, boss, rattrapa
   assert.ok(el.innerHTML.includes('Coffre prêt !'));
   assert.ok(el.innerHTML.includes('Gel de série utilisé'));
   assert.ok(el.innerHTML.includes('Ne manque pas 2 jours de suite'));
-  // Protection XSS sur le nom du compagnon
+  // Plus de compagnon à l'écran : son nom n'apparaît plus, ses données restent
   assert.ok(!el.innerHTML.includes('<img src=x'));
-  assert.ok(el.innerHTML.includes('&lt;img src=x onerror=alert(1)&gt;'));
+  assert.ok(!el.innerHTML.includes('onerror'));
+  assert.equal(prof.game.companion.name, '<img src=x onerror=alert(1)>');
 });
 
-test('boutique, compagnon et boss : ouverture des feuilles via APP.openShop / openCompanion / openBoss', () => {
+test('boutique et boss : ouverture des feuilles via APP.openShop / openBoss', () => {
   const { APP, setActive, getSheet } = loadUI();
   const prof = makeProf({ xp: 800 });
   setActive(prof);
 
-  APP.openShop('outfit');
+  APP.openShop();
   const s1 = getSheet();
   assert.equal(s1.title, 'Boutique');
-  assert.ok(s1.html.includes('Blouse de chercheur'));
+  assert.ok(s1.html.includes('Gel de série') && s1.html.includes('Coffre') && !s1.html.includes('Blouse'));
   assert.ok(s1.html.includes('Acheter'));
-
-  APP.openCompanion();
-  const s2 = getSheet();
-  assert.equal(s2.title, 'Compagnon');
-  assert.ok(s2.html.includes('Nom du compagnon'));
-  assert.ok(s2.html.includes('Prochaine évolution'));
 
   APP.openBoss();
   const s3 = getSheet();
@@ -277,7 +248,6 @@ test('i18n en-rewards.js : traductions G1 intactes et clés G2 présentes', () =
   assert.equal(EN['Boutique'], 'Shop');
   assert.equal(EN['Coffre prêt !'], 'Chest ready!');
   assert.equal(EN['Ne manque pas 2 jours de suite'], 'Never miss two days in a row');
-  assert.equal(EN['Nom du compagnon'], 'Companion name');
   assert.equal(EN['Boss de la semaine'], 'Weekly boss');
 
   // Test des motifs G2

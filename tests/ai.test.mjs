@@ -83,7 +83,7 @@ test('requête Anthropic : en-têtes, corps, accès direct navigateur', () => {
   assert.ok(!r.init.body.includes(KEY), 'la clé ne va jamais dans le corps');
   assert.ok(!r.url.includes(KEY));
   // modèles plus puissants : repli serveur en cas de refus
-  const r2 = AI.buildRequest('anthropic', 'claude-sonnet-5-5', KEY, p);
+  const r2 = AI.buildRequest('anthropic', 'claude-sonnet-5-6', KEY, p);
   assert.equal(r2.init.headers['anthropic-beta'], 'server-side-fallback-2026-07-01');
   assert.equal(JSON.parse(r2.init.body).fallbacks, 'default');
 });
@@ -339,11 +339,10 @@ test('une seule demande à la fois : un double clic ne lance pas deux envois', a
 test("l'interface utilise l'accord par fournisseur et le verrou d'envoi", () => {
   const src = readApp('app/ai-ui.js');
   assert.ok(!/s\.consent\s*!==|consent: AI\.CONSENT_V|update\(\{ consent/.test(src), "plus d'accord global");
-  assert.match(src, /AI\.hasConsent\(s, s\.provider\)/);
-  assert.match(src, /flight\.enter\(\)/);
-  // l'état « chargement » est posé avant le premier await de send()
-  const body = src.slice(src.indexOf('async function send('));
-  assert.ok(body.indexOf("st.view = 'loading'") < body.indexOf('await '), 'chargement avant le premier await');
+  const body = src.slice(src.indexOf('async function planCall('));
+  assert.match(body, /AI\.hasConsent\(s, provider\)/);
+  assert.match(body, /gate\.enter\(\)/);
+  assert.ok(body.indexOf('gate.enter()') < body.indexOf('await '), 'verrou avant le premier await');
 });
 
 /* ---------- P3 : plan guidé avec l'IA ---------- */
@@ -499,7 +498,7 @@ test('P3 : APP.planAi existe, verrou commun et accord demandé avant l\'envoi (s
   assert.match(src, /APP\.planAi = \{/);
   for (const m of ['customize', 'explain', 'adjust']) assert.match(src, new RegExp('async ' + m + '\\('), m);
   const body = src.slice(src.indexOf('async function planCall('));
-  assert.ok(body.indexOf('flight.enter()') < body.indexOf('consentDialog('), 'verrou avant la fenêtre');
+  assert.ok(body.indexOf('gate.enter()') < body.indexOf('consentDialog('), 'verrou avant la fenêtre');
   assert.ok(body.indexOf('AI.hasConsent(') < body.indexOf('AI.ask('), 'accord avant l\'envoi');
   assert.match(src, /JSON\.stringify\(data, null, 2\)/, 'aperçu exact des données');
 });

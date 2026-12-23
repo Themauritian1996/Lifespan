@@ -313,7 +313,7 @@
     } else {
       list.push(m.key);
       const got = missionXp(g, k, m.key, m.xp - partPaid(g, k, m.key), true);
-      if (got > 0) APP.addXP(prof, got, w('quest', 'Mission') + ' · ' + m.title);
+      if (got > 0) APP.addXP(prof, got, w('quest', 'Mission') + ' · ' + (LS.i18n && LS.i18n.t ? LS.i18n.t(m.title) : m.title));
       APP.burst(el);
       if (APP.rewards && APP.rewards.action) APP.rewards.action(prof, k, m.key, m.xp, true);
       APP.emit('habit-done', { prof, id: m.key, day: k, auto: !!auto });
@@ -330,7 +330,7 @@
       APP.addXP(prof, -xp);
     } else {
       q.log[k] = APP.qTarget(q);
-      APP.addXP(prof, xp, w('quest', 'Quête') + ' · ' + q.title); APP.burst(el);
+      APP.addXP(prof, xp, w('quest', 'Quête') + ' · ' + (LS.i18n && LS.i18n.t ? LS.i18n.t(q.title) : q.title)); APP.burst(el);
       q.best = Math.max(q.best || 0, APP.qStreak(q));
       if (APP.rewards && APP.rewards.action) APP.rewards.action(prof, k, 'q:' + q.id, q.xp || 15, true);
       APP.emit('habit-done', { prof, id: 'q:' + q.id, day: k, auto: !!auto });

@@ -25,7 +25,7 @@
   // Portrait : affiche du film de rencontre, sinon initiale dans un cadre. `shade` = silhouette (à venir).
   function monPortrait(id, shade) {
     const m = id && monster(id), plate = id && LS.FilmPlates && LS.FilmPlates['mon/' + id + '/rencontre'];
-    const inner = plate && plate.poster ? `<img src="${esc(plate.poster)}" alt="" loading="lazy">` : `<b data-notr>${esc(m ? T(m.name).replace(/^(The|Le|La|L') ?/i, '').charAt(0) : '★')}</b>`;
+    const inner = plate && plate.poster ? `<img src="${esc(plate.poster)}" alt="" loading="lazy">` : !id && LS.Scenes ? `<img src="${LS.Scenes.image('nature', LS.Film ? LS.Film.genre() : 'x')}" alt="" loading="lazy">` : `<b data-notr>${esc(m ? T(m.name).replace(/^(The|Le|La|L') ?/i, '').charAt(0) : '★')}</b>`;
     return `<span class="mon-p${shade ? ' mon-shade' : ''}" aria-hidden="true">${inner}</span>`;
   }
 
@@ -110,7 +110,7 @@
     const top = () => { const sc = back.querySelector('.sheet-body'); if (sc) sc.scrollTop = 0; };
 
     const cards = () => {
-      box.innerHTML = `<div class="pg-grid">${goals().map((g) => `<button type="button" class="pg-card" data-goal="${esc(g.id)}" aria-pressed="${!!hunt && hunt.goal === g.id}">${monPortrait(g.mon)}<span class="pg-t">${esc(T(g.title))}</span>${g.mon && monster(g.mon) ? `<span class="xs muted">${esc(T(monster(g.mon).name))}</span>` : '<span class="xs muted">Tes 3 leviers les plus rentables</span>'}</button>`).join('')}</div>`;
+      box.innerHTML = `${APP.coach ? '<button type="button" class="pg-say" data-say><b>Dis-le en une phrase</b><span class="xs muted">Le coach en fait 1 à 3 petits objectifs.</span></button>' : ''}<div class="pg-grid">${goals().map((g) => `<button type="button" class="pg-card" data-goal="${esc(g.id)}" aria-pressed="${!!hunt && hunt.goal === g.id}">${monPortrait(g.mon)}<span class="pg-t">${esc(T(g.title))}</span>${g.mon && monster(g.mon) ? `<span class="xs muted">${esc(T(monster(g.mon).name))}</span>` : '<span class="xs muted">Tes 3 leviers les plus rentables</span>'}</button>`).join('')}</div>`;
       top();
     };
     const plan = () => {
@@ -122,7 +122,7 @@
       box.innerHTML = `
         <div class="pg-head">${monPortrait(mon)}<div><b>${esc(T(g.title))}</b>${m ? `<div class="small">${esc(T(m.name))}</div>` : ''}${m && m.text && m.text.meet ? `<div class="xs muted">${esc(T(m.text.meet))}</div>` : ''}</div></div>
         <div class="seg pg-weeks" role="group" aria-label="Durée">${[2, 4, 8].map((w) => `<button type="button" data-weeks="${w}" aria-pressed="${weeks === w}">${w} semaines</button>`).join('')}</div>
-        <ul class="pg-items">${items.map((it, i) => `<li><div class="pg-item"><input type="text" maxlength="60" data-title="${i}" aria-label="Objectif" value="${esc(T(it.title || ''))}">${it.mini ? `<span class="xs muted"><span>Version mini :</span> <span>${esc(T(it.mini))}</span></span>` : ''}</div>${items.length > 1 ? `<button type="button" class="icon-btn" data-drop="${i}" aria-label="Retirer">${APP.icon('close')}</button>` : ''}</li>`).join('')}</ul>
+        <ul class="pg-items">${items.map((it, i) => `<li><div class="pg-item"><input type="text" maxlength="60" data-title="${i}" aria-label="Objectif" value="${esc(T(it.title || ''))}">${it.mini ? `<span class="xs muted"><span>Version mini :</span> <span>${esc(T(it.mini))}</span></span>` : ''}${APP.sceneStrip ? APP.sceneStrip(it.scene || LS.Scenes.guess(it), String(i), it.scOpen) : ''}</div>${items.length > 1 ? `<button type="button" class="icon-btn" data-drop="${i}" aria-label="Retirer">${APP.icon('close')}</button>` : ''}</li>`).join('')}</ul>
         ${items.length ? '' : '<p class="small muted">Impossible de préparer des objectifs pour ce but.</p>'}
         ${warn}
         <p class="xs muted pg-note" role="status">${esc(note)}</p>
@@ -132,6 +132,7 @@
     const load = () => { note = ''; prop = propose(prof, goal, weeks, keep && goal === o.goal); plan(); };
     const focus = (sel) => { const b = box.querySelector(sel); if (b) b.focus({ preventScroll: true }); };
 
+    if (APP.bindScenes) APP.bindScenes(box, (n, id) => { if (prop && prop.items[n]) { prop.items[n].scene = id; prop.items[n].scOpen = true; } });
     box.addEventListener('input', (e) => {
       const i = e.target.dataset && e.target.dataset.title;
       if (i != null && prop && prop.items[i]) { const v = e.target.value.trim(); if (v) { if (!prop.items[i].src) prop.items[i].src = prop.items[i].title; prop.items[i].title = v; prop.items[i].edited = true; } }
@@ -139,6 +140,7 @@
     box.addEventListener('click', async (e) => {
       const b = e.target.closest('button');
       if (!b || b.disabled) return;
+      if (b.hasAttribute('data-say')) { APP.closeSheet(); setTimeout(() => APP.coach.open({ tab: 'goals' }), 60); return; }
       if (b.dataset.goal) { goal = b.dataset.goal; load(); top(); focus('[data-go]'); }
       else if (b.dataset.weeks) { weeks = Number(b.dataset.weeks); prop = reweek(prop, propose(prof, goal, weeks, keep && goal === o.goal), weeks); plan(); focus(`[data-weeks="${weeks}"]`); }
       else if (b.dataset.drop != null) { prop.items.splice(Number(b.dataset.drop), 1); plan(); focus('[data-go]'); }

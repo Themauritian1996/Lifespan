@@ -184,8 +184,8 @@
       const stop = paint(cv, hit.stat, hit.grade < 3 ? 'lite' : clean(hit), () => on && cv.isConnected), cam = st.querySelector('.tdy-cam'); small = () => { if (!on) return; on = false; small = null; clearTimeout(tm); stop(); cv.remove(); n.remove(); }; tm = setTimeout(small, 1750);
     const live = still() || !APP.liveMonster ? null : APP.liveMonster(); if (live) live.hit(hit.grade < 2 ? 0.45 : 1);
     if (cam && cam.animate) cam.animate(live || hit.grade < 3 ? SHAKE.slice(3) : SHAKE, { duration: live || hit.grade < 3 ? 280 : 480 }); if (LS.FX && LS.FX.cue) LS.FX.cue('hit'); const say = doc.querySelector('[data-tdy-live]'); if (say) say.textContent = T(hit.name) + ' : −' + hit.dmg + ' ' + PV() + ', ' + hit.after + ' / ' + hit.max; };
-    // « Fait » contre un monstre vivant : le héros entre d'abord en scène
-    if (small) small(); const live0 = hit.grade === 3 && !still() && APP.liveMonster && APP.liveMonster(); if (!(live0 && APP.heroEnter && APP.heroEnter(st, hit.stat, land))) { if (APP.heroFlush) APP.heroFlush(); land(); } return true;
+    // Le geste choisi pour cet objectif entre d'abord en scène
+    if (small) small(); if (still() || !(APP.heroEnter && APP.heroEnter(st, hit, land))) { if (APP.heroFlush) APP.heroFlush(); land(); } return true;
   }
 
   /* Scène complète */
@@ -197,7 +197,7 @@
       <div class="cb-hud gf"><div class="cb-top"><b class="cb-name"></b><span class="cb-hp"></span></div>${barHtml('lg')}<p class="cb-say"></p><div class="cb-foot"><span class="cb-gains"><span class="cb-gain" data-g="xp"></span><span class="cb-gain" data-g="coins"></span></span><button type="button" class="gf-btn cb-go"></button></div><p class="sr-only" aria-live="assertive" data-live></p></div></div>`;
     const $ = (s) => el.querySelector(s), A = $('[data-s="a"]'), B = $('[data-s="b"]'), cam = $('.cb-cam'), cv = $('.cb-ink'), btn = $('.cb-go'), keys = foeKeys(hit); let fa = null, fb = null, fake = false;
     $('.cb-name').textContent = T(hit.name); $('.cb-say').textContent = T(hit.text || ''); btn.textContent = T('Continuer'); setBar(el, hit, hit.before);
-    const mine = () => !!open && open.el === el, atk = rapid || !hit.dmg ? null : pick(...keys.atk), tl = L.timeline(atk, hit.win);
+    const mine = () => !!open && open.el === el, own = hit.scene && LS.Scenes ? LS.Scenes.plan(hit.scene, LS.Film.genre()) : null, atk = rapid || !hit.dmg ? null : own && hit.mon !== 'brume' ? { src: own.src, poster: own.still, first: own.still, loop: false } : pick(...keys.atk), tl = L.timeline(atk, hit.win);
     let stopInk = () => {}; const ink = (mode) => { stopInk(); stopInk = paint(cv, hit.stat, mode, mine); };
     // Pas de plan du gardien : la Brume dessinée par code prend sa place
     const drawn = () => { if (fake || !LS.Anime || !LS.Anime.brume) return; fake = true; if (hit.mon && LS.Anime.monsterCanvas) { const c = LS.Anime.monsterCanvas(hit.mon, { ratio: hit.after / hit.max, asleep: hit.win }); c.className = 'cb-fake'; B.appendChild(c); return; } const c = doc.createElement('canvas'), W = 640, H = 480, g = c.getContext('2d'), r = hit.win ? 0 : hit.after / hit.max; c.className = 'cb-fake'; c.width = W; c.height = H; B.appendChild(c); const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#6f7fa8'); s.addColorStop(1, '#e8c9a4'); g.fillStyle = s; g.fillRect(0, 0, W, H); g.fillStyle = '#58734f'; g.beginPath(); g.ellipse(W / 2, H * 1.12, W * 0.8, H * 0.42, 0, 0, TAU); g.fill(); LS.Anime.brume(g, W / 2, H * 0.84, H * (0.6 + 0.3 * r), 1, 0.3 + 0.7 * r); };
@@ -218,7 +218,7 @@
         if (!mine()) return; const p = open; open = null; doc.removeEventListener('keydown', key, true); stopInk(); if (fa) fa.destroy(); if (fb) fb.destroy(); if (LS.FX && LS.FX.clearGains) LS.FX.clearGains();
         const b = p.back && p.back.isConnected ? p.back : p.k ? Array.from(doc.querySelectorAll('[data-k]')).find((x) => x.dataset.k === p.k) : null; if (b && (el.contains(doc.activeElement) || doc.activeElement === doc.body)) b.focus({ preventScroll: true });
         el.classList.add('out'); setTimeout(() => el.remove(), 220); // reste touchable pendant le fondu : un double toucher ne décoche rien dessous
-        tell(false); if (p.next) setTimeout(() => { if (!open) scene(p.next, true); }, 240); else if (hit.mon && hit.win) setTimeout(victory, 230); else if (!seen && !(hit.mon && onStage(hit))) showMini(hit, 1);
+        tell(false); if (p.next) setTimeout(() => { if (open) return; const n = p.next; if (!n.mon || n.win) { scene(n, true); return; } if (hit.mon && hit.win) victory(); present(n); }, 240); else if (hit.mon && hit.win) setTimeout(victory, 230); else if (!seen && !(hit.mon && onStage(hit))) showMini(hit, 1);
       }
     }, seq = L.sequence(o);
     const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); seq.skip(); } else if (e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); btn.focus({ preventScroll: true }); } };
@@ -240,22 +240,24 @@
   function play(hit, prof) {
     const now = Date.now(), since = now - lastHit, mode = L.decide({ dmg: hit.dmg, win: hit.win, resting: resting(prof), still: still() || filmOff(), since, busy: !!open });
     if (mode === 'calm') return false; if (hit.win) peace.add(prof.id + '|' + hit.week); run = L.combo(run, since); lastHit = now;
-    if (mode === 'still' || mode === 'mini') showMini(hit, run, mode === 'still'); else if (open) open.next = hit; else scene(hit, since < L.NEAR_MS); return true;
+    if (mode === 'mini' && APP.popMoment && APP.popMoment(Object.assign({}, hit, { mon: '' }))) return true; if (mode === 'still' || mode === 'mini') showMini(hit, run, mode === 'still'); else if (open) open.next = hit; else scene(hit, since < L.NEAR_MS); return true;
   }
   /* ---------- La chasse : hunt-hit, hunt-win, hunt-start (quest-app.js) ---------- */
   const hunting = (p) => plain(p) && plain(p.game) && plain(p.game.hunt) && plain(p.game.hunt.cur), monster = (id) => { const M = LS.Quest && LS.Quest.MONSTERS; return M && Object.prototype.hasOwnProperty.call(M, id) ? M[id] : null; };
   let won = null, sheetFor = null;
+  let pend = 0; const present = (h) => { if (!onStage(h) && !(APP.popMoment && APP.popMoment(h))) showMini(h, 1); };
   function huntStrike(d) {
     const prof = d && d.prof; if (!prof || prof !== APP.active()) return; const h = L.huntHit(d, monster(d.mon)), now = Date.now(), since = now - lastHit, st = h.stat;
     const mode = L.decideHunt({ resting: resting(prof), still: still() || filmOff(), dmg: h.dmg, win: h.win, grade: h.grade, since, busy: busy() });
-    if (mode === 'calm') { if (h.grade === 3 && !resting(prof) && APP.calmMoment) APP.calmMoment(st, h.key); return; }
+    h.scene = APP.sceneOf ? APP.sceneOf(h) : ''; if (mode === 'calm') { if (APP.popMoment && !(h.grade === 3 && resting(prof))) APP.popMoment(h); return; } // en Repos, « Fait » a déjà sa carte (film-moments.js)
     h.text = h.n > 1 ? num(h.n + ' ' + T('geste(s) d’un coup.')) : APP.filmText ? APP.filmText(st) : ''; if (mode !== 'stage' || h.grade === 3) { run = L.combo(run, since); lastHit = now; }
-    if (mode === 'film' && !busy() && unseen(prof, h.mon)) { meet(prof, h.mon); return; } // premier geste contre un inconnu : on fait d'abord connaissance
     if (mode === 'sheet') return; // la feuille s'ouvre avec hunt-win
     if (mode === 'still') { showMini(h, run, true); return; }
-    if (mode === 'stage') { if (!busy() && !onStage(h)) showMini(h, 1); return; }
-    // Monstre vivant à l'écran : il réagit tout de suite, sur place, sans film
-    if (!h.win && !busy() && APP.liveMonster && APP.liveMonster() && onStage(h)) return;
+    // Chaque objectif a son animation : sur la scène si elle est visible, sinon dans une petite carte
+    if (!h.win) {
+      const pg = doc.querySelector('.tdy'), old = pg && pg.dataset && pg.dataset.mon && pg.dataset.mon !== h.mon; // nouveau monstre : la page va être refaite, le geste attend la nouvelle scène
+      if (open) open.next = h; else if (old) { pend++; setTimeout(() => { pend--; if (open) open.next = h; else present(h); }, 60); } else present(h); return;
+    }
     const near = since < L.NEAR_MS; if (open) { open.next = h; return; } if (wait) clearTimeout(wait.tm); dropMini();
     wait = { win: h.win, tm: setTimeout(() => { wait = null; scene(h, near); }, L.HIT_DELAY) };
   }
@@ -288,11 +290,12 @@
   function meet(prof, id, tries) {
     if (!hunting(prof) || prof !== APP.active() || prof.game.hunt.cur.mon !== id || resting(prof) || still() || filmOff()) return; const m = monster(id), p = m && pick('mon/' + id + '/rencontre'); if (!p) return;
     const met = Array.isArray(prof.game.met) ? prof.game.met : (prof.game.met = []); if (met.includes(id)) return;
-    if (busy() || doc.querySelector('#sheet, .fm')) { const n = tries || 0; if (n < 60) setTimeout(() => meet(prof, id, n + 1), 500); return; }
+    if (busy() || pend || small || (APP.momentOn && APP.momentOn()) || doc.querySelector('#sheet, .fm')) { // l'animation du geste finit d'abord
+      const n = tries || 0; if (n < 60) setTimeout(() => meet(prof, id, n + 1), 500); return; }
     met.push(id); try { APP.store.save(); } catch (e) { /* gardé en mémoire */ }
     const el = doc.createElement('div'); el.className = 'cb cb-meet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', T('Rencontre'));
     el.innerHTML = '<div class="cb-in"><div class="cb-view"></div><div class="cb-hud gf"><b class="cb-name"></b><p class="cb-say"></p><div class="cb-foot"><span></span><button type="button" class="gf-btn cb-go"></button></div></div></div>'; el.querySelector('.cb-name').textContent = T(m.name); el.querySelector('.cb-say').textContent = T((m.text && m.text.meet) || ''); const btn = el.querySelector('.cb-go'), back = doc.activeElement, t0 = Date.now(); btn.textContent = T('Continuer');
-    let film = null, tm = 0; const close = () => { if (!open || open.el !== el) return; open = null; clearTimeout(tm); doc.removeEventListener('keydown', key, true); if (film) film.destroy(); const b = back && back.isConnected && back !== doc.body ? back : doc.getElementById('view'); if (b && (el.contains(doc.activeElement) || doc.activeElement === doc.body)) b.focus({ preventScroll: true }); el.classList.add('out'); setTimeout(() => el.remove(), 220); tell(false); };
+    let film = null, tm = 0; const close = () => { if (!open || open.el !== el) return; const n = open.next; open = null; if (n) setTimeout(() => { if (open) open.next = n; else present(n); }, 240); clearTimeout(tm); doc.removeEventListener('keydown', key, true); if (film) film.destroy(); const b = back && back.isConnected && back !== doc.body ? back : doc.getElementById('view'); if (b && (el.contains(doc.activeElement) || doc.activeElement === doc.body)) b.focus({ preventScroll: true }); el.classList.add('out'); setTimeout(() => el.remove(), 220); tell(false); };
     const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); btn.focus({ preventScroll: true }); } };
     dropMini(); doc.body.appendChild(el); open = { el, hit: null, next: null, seq: { phase: () => 'meet' } }; doc.addEventListener('keydown', key, true); el.addEventListener('click', () => { if (Date.now() - t0 >= L.GUARD_MS) close(); }); tell(true);
     film = lay(el.querySelector('.cb-view'), p, { onFail: () => { film = null; close(); }, onEnd: () => { clearTimeout(tm); tm = setTimeout(close, 1200); } }); if (!film) { close(); return; } tm = setTimeout(close, 14000); btn.focus({ preventScroll: true });
@@ -303,7 +306,7 @@
     if (hunting(d && d.prof)) return !resting(d.prof); // le coup arrive par hunt-hit ; en Repos, le moment calme habituel
     const prof = d && d.prof, boss = prof && bossNow(prof); if (!boss) return false;
     const won = !!(fresh && fresh.id === prof.id && fresh.week === boss.week), count = LS.Rewards && LS.Rewards.weekDoneActions, i = info || {}; if (won) fresh = null;
-    return play(Object.assign(L.damage(prof, d.id, d.day || APP.todayKey(), boss, won, count), { name: boss.name, week: boss.week, win: won && !peace.has(prof.id + '|' + boss.week), stat: L.normStat(i.stat), text: i.text || '', xp: gain ? gain.xp : 0, coins: gain ? gain.coins : 0 }), prof);
+    return play(Object.assign(L.damage(prof, d.id, d.day || APP.todayKey(), boss, won, count), { name: boss.name, week: boss.week, win: won && !peace.has(prof.id + '|' + boss.week), stat: L.normStat(i.stat), scene: i.scene || '', key: i.key || '', text: i.text || '', xp: gain ? gain.xp : 0, coins: gain ? gain.coins : 0 }), prof);
   }
   APP.on('xp', (d) => add('xp', d && d.n));
   APP.on('rewards', (d) => {

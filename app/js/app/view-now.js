@@ -5,7 +5,6 @@
   const $ = (...a) => APP.$(...a);
   const active = (...a) => APP.active(...a);
   const addXP = (...a) => APP.addXP(...a);
-  const avatarParams = (...a) => APP.avatarParams(...a);
   const award = (...a) => APP.award(...a);
   const ctxFor = (...a) => APP.ctxFor(...a);
   const deltaClass = (...a) => APP.deltaClass(...a);
@@ -14,9 +13,7 @@
   const f1 = (...a) => APP.f1(...a);
   const fmtVal = (...a) => APP.fmtVal(...a);
   const icon = (...a) => APP.icon(...a);
-  const legendOrgans = (...a) => APP.legendOrgans(...a);
   const levelOf = (...a) => APP.levelOf(...a);
-  const mountAvatar = (...a) => APP.mountAvatar(...a);
   const pct = (...a) => APP.pct(...a);
   const riskChip = (...a) => APP.riskChip(...a);
   const sign = (...a) => APP.sign(...a);

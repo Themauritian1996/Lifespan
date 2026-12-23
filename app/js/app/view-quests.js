@@ -89,7 +89,7 @@
       let prog = '';
       if (!got && b.prog) { const [cur, goal] = b.prog(prof); prog = `<div class="prog"><i style="width:${clamp(cur / goal, 0, 1) * 100}%"></i></div><span class="xs muted">${f0(Math.min(cur, goal))} / ${goal}</span>`; }
       const fresh = got && (Date.now() - new Date(prof.badges[b.id]) < 3 * 864e5);
-      return `<div class="badge ${got ? '' : 'locked'} ${fresh ? 'new' : ''}" title="${got ? 'Obtenu le ' + new Date(prof.badges[b.id]).toLocaleDateString(LOC) : 'À débloquer'}">${glyphSvg(b.glyph, got)}<span>${esc(b.name)}</span>${b.tier ? `<span class="tier">${b.tier}</span>` : ''}${prog}</div>`;
+      return `<div class="badge ${got ? '' : 'locked'} ${fresh ? 'new' : ''}" title="${got ? 'Obtenu le ' + new Date(prof.badges[b.id]).toLocaleDateString(LOC) : 'À débloquer'}">${APP.badgeImage ? `<img class="bdg" alt="" loading="lazy" src="${esc(APP.badgeImage(b.id))}">` : glyphSvg(b.glyph, got)}<span>${esc(b.name)}</span>${b.tier ? `<span class="tier">${b.tier}</span>` : ''}${prog}</div>`;
     };
     view.innerHTML = `
       <div class="page-head"><div><h1>Quêtes</h1><p class="sub">Crée tes propres quêtes, note ta journée, gagne de l'XP et débloque des badges. Chaque petite action compte.</p></div>
@@ -222,6 +222,7 @@
           <div class="field"><span class="lab">Type</span><div class="seg" data-kind>${[['check', 'Case à cocher'], ['count', 'Compteur']].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${d.kind === k}">${l}</button>`).join('')}</div></div>
           ${d.kind === 'count' ? `<div class="field"><label for="q-target">Objectif par jour</label><input type="number" id="q-target" min="1" max="100" step="1" value="${esc(d.target)}"></div><div class="field"><label for="q-unit">Unité</label><input type="text" id="q-unit" maxlength="16" value="${esc(d.unit || '')}" placeholder="verres, portions, pages…"></div>` : ''}
         </div>
+        ${APP.sceneStrip ? `<div class="field" style="margin-top:14px">${APP.sceneStrip(d.scene || LS.Scenes.of(prof, { key: q ? 'q:' + q.id : '', title: d.title, stat: LS.habitsLogic ? LS.habitsLogic.statOf({ label: d.title, q: { dom: d.dom } }) : '' }), 'q', d.scOpen)}</div>` : ''}
         <div class="field" style="margin-top:14px"><span class="lab">Fréquence</span><div class="seg" data-freq>${[['daily', 'Chaque jour'], ['days', 'Certains jours'], ['weekly', 'X fois / semaine'], ['once', 'Une seule fois']].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${d.freq === k}">${l}</button>`).join('')}</div></div>
         ${d.freq === 'days' ? `<div class="days" style="margin-top:10px" role="group" aria-label="Jours">${DOW.map((x, i) => `<button type="button" data-day="${i}" aria-pressed="${d.days.includes(i)}" aria-label="${DOW_LONG[i]}">${x}</button>`).join('')}</div>` : ''}
         ${d.freq === 'weekly' ? `<div class="field" style="margin-top:10px;max-width:220px"><label for="q-pw">Nombre de fois par semaine</label><input type="number" id="q-pw" min="1" max="7" step="1" value="${esc(d.perWeek)}"></div>` : ''}
@@ -232,6 +233,7 @@
         <div data-qconfirm></div>
         <div class="sheet-foot">${isNew ? '<span></span>' : '<button class="btn danger" type="button" data-qdel>Supprimer</button>'}<div class="row"><button class="btn" type="button" data-close>Annuler</button><button class="btn primary" type="button" data-qsave>${isNew ? 'Créer la quête' : 'Enregistrer'}</button></div></div>`;
     };
+    if (APP.bindScenes) APP.bindScenes(body, (n, id) => { d.scene = id; d.scOpen = true; });
     const readInputs = () => {
       const v = (id) => { const el = body.querySelector('#' + id); return el ? el.value : null; };
       if (v('q-title') != null) d.title = v('q-title');
@@ -264,9 +266,9 @@
         if (d.freq === 'days' && !d.days.length) { err.textContent = 'Choisis au moins un jour.'; return; }
         const clean = { title: d.title.trim(), dom: d.dom, kind: d.kind, target: d.kind === 'count' ? d.target : 1, unit: d.kind === 'count' ? d.unit : '', freq: d.freq, days: d.freq === 'days' ? d.days.slice().sort() : [], perWeek: d.freq === 'weekly' ? d.perWeek : null, date: d.freq === 'once' ? d.date : null, xp: d.xp, reminder: d.reminder || null };
         if (isNew) {
-          prof.quests.push(Object.assign({ id: uid(), created: new Date().toISOString(), log: {} }, clean));
+          const nq = Object.assign({ id: uid(), created: new Date().toISOString(), log: {} }, clean); prof.quests.push(nq); if (d.scene && LS.Scenes) LS.Scenes.set(prof, 'q:' + nq.id, d.scene);
           addXP(prof, 10, 'Quête créée'); award(prof, 'custom_1');
-        } else Object.assign(q, clean);
+        } else { Object.assign(q, clean); if (d.scene && LS.Scenes) LS.Scenes.set(prof, 'q:' + q.id, d.scene); }
         if (clean.reminder) award(prof, 'reminder');
         store.save(); syncReminders(!!clean.reminder); closeSheet(); render();
         if (clean.reminder && !isNative() && 'Notification' in window && Notification.permission === 'default') toast('Autorise les notifications dans Profil → Rappels pour recevoir ce rappel');

@@ -5,7 +5,7 @@
 (function () {
   const LS = window.LS = window.LS || {}, APP = LS.app = LS.app || {};
   if (!APP.on) return;
-  let open = null, lastAt = 0;
+  let open = null;
   const T = (s) => (LS.i18n && LS.i18n.t ? LS.i18n.t(s) : s);
   function close() { if (!open) return; const o = open; open = null; clearTimeout(o.tm); o.el.classList.remove('on'); document.removeEventListener('keydown', o.key, true); setTimeout(() => { o.film.destroy(); o.el.remove(); }, 260); const k = o.k, b = o.back && o.back.isConnected ? o.back : k ? Array.from(document.querySelectorAll('[data-k]')).find((x) => x.dataset.k === k) : null; if (b && o.el.contains(document.activeElement)) b.focus({ preventScroll: true }); }
   function show(plate, text) {
@@ -19,15 +19,18 @@
     setTimeout(() => { if (!open || open.el !== el) return; const a = document.activeElement; if (a && a !== document.body && a !== b) { open.back = a; open.k = a.dataset ? a.dataset.k : null; } b.focus({ preventScroll: true }); }, 0); return true;
   }
   const TEXT = { vigueur: 'Tes jambes te remercient.', force: 'Un peu plus de force, pierre après pierre.', vitalite: 'De quoi tenir la route.', esprit: 'Le repos éclaircit les idées.', calme: 'Une respiration, et le monde ralentit.', lien: 'On avance mieux à plusieurs.', sommet: 'Tout est fait pour aujourd’hui. Regarde la vue.' };
-  // Au plus un plan toutes les 20 s, pour ne pas ralentir quelqu'un qui coche toute sa liste.
-  APP.on('habit-done', (d) => {
-    const F = LS.Film, now = Date.now(); let items = [], stat = ''; try { items = APP.todayItems ? APP.todayItems(d.prof) : []; const it = items.find((x) => x.key === d.id) || items.find((x) => d.id && String(x.key).endsWith(String(d.id))); stat = it && LS.habitsLogic.statOf ? LS.habitsLogic.statOf(it) : ''; } catch (e) { stat = ''; }
-    if (stat && typeof stat === 'object') stat = stat.id || ''; const name = String(stat).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    if (APP.combat && APP.combat.hit(d, { stat: name, text: TEXT[name] || '' })) { lastAt = now; return; } if (!F || now - lastAt < 20000) return;
-    const all = items.length > 0 && items.every((x) => x.done), k = all && F.pick('act/sommet') ? 'sommet' : name, p = F.pick(k === 'esprit' && d.id && /sleep|insomnia|sommeil/i.test(String(d.id)) ? 'act/sommeil' : 'act/' + k); if (p && show(p, T(TEXT[k] || ''))) lastAt = now;
-  });
-  // Moment calme demandé par combat.js : objectif fait alors que le monstre dort déjà
-  APP.calmMoment = (stat, key) => { const F = LS.Film, now = Date.now(); if (!F || now - lastAt < 20000) return false; const p = F.pick(stat === 'esprit' && /sleep|insomnia|sommeil/i.test(String(key || '')) ? 'act/sommeil' : 'act/' + stat); if (p && show(p, T(TEXT[stat] || ''))) { lastAt = now; return true; } return false; };
+  // Hors combat (aucune chasse, repos) : le plan du geste joue à chaque objectif, dans une petite carte qui ne bloque rien.
+  let heard = { id: '', at: 0 };
+  // Quête cochée depuis la page Quêtes : elle n'annonce que « quest-done »
+  APP.on('quest-done', (d) => { const q = d && d.quest, id = q && q.id ? 'q:' + q.id : ''; if (!id || q.daily || q.mission || (heard.id === id && Date.now() - heard.at < 600)) return; const t = Date.now(); setTimeout(() => { if (heard.id === id && heard.at >= t) return; if (APP.sceneLived) APP.sceneLived({ prof: d.prof, id }); moment({ prof: d.prof, id }); }, 0); });
+  APP.on('habit-done', (d) => { heard = { id: d && d.id, at: Date.now() }; moment(d); });
+  function moment(d) {
+    let items = [], it = null; try { items = APP.todayItems ? APP.todayItems(d.prof) : []; it = items.find((x) => x.key === d.id) || items.find((x) => d.id && String(x.key).endsWith(String(d.id))) || null; } catch (e) { it = null; }
+    let stat = ''; try { stat = it && LS.habitsLogic.statOf ? LS.habitsLogic.statOf(it) : ''; } catch (e) { stat = ''; }
+    const scene = LS.Scenes ? LS.Scenes.of(d.prof, it || { key: d.id, stat }) : '';
+    if (APP.combat && APP.combat.hit(d, { stat, scene, key: it ? it.key : d.id, text: TEXT[stat] || '' })) return;
+    if (APP.popMoment) APP.popMoment({ key: it ? it.key : d.id, stat, scene, grade: 3, text: items.length && items.every((x) => x.done) ? TEXT.sommet : TEXT[stat] || '' });
+  }
   APP.filmText = (stat) => TEXT[stat] || '';
   APP.filmMoment = show;
 })();

@@ -68,15 +68,17 @@
 }
 .rw-chest-card.ready:hover { transform: translateY(-2px); }
 .rw-chest-card.ready:active { transform: scale(0.98); }
-.rw-chest-card.opening .rw-chest-svg { animation: rw-chest-open 0.45s cubic-bezier(.2, .85, .3, 1.3); }
+.rw-chest-card.opening .rw-pic { animation: rw-chest-open 0.45s cubic-bezier(.2, .85, .3, 1.3); }
 .rw-chest-card.opened { border-color: color-mix(in srgb, var(--good) 40%, var(--line)); }
-.rw-chest-svg { width: 58px; height: 50px; display: block; }
+.rw-pic { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 8px; overflow: hidden; background: var(--surface-3); flex: none; }
+.rw-mini-card .rw-pic { width: 104px; }
+.rw-hero-box .rw-pic { aspect-ratio: 16 / 9; }
 .rw-chest-title { font-size: var(--fs-2); font-weight: 500; }
 .rw-chest-sub { font-size: var(--fs-2); color: var(--muted); }
 .rw-chest-card.ready .rw-chest-sub { color: var(--text-2); }
 
 /* Révélation du coffre */
-.rw-chest-card.just-opened .rw-chest-svg { animation: rw-chest-pop 0.5s cubic-bezier(.2, .85, .3, 1.3); }
+.rw-chest-card.just-opened .rw-pic { animation: rw-chest-pop 0.5s cubic-bezier(.2, .85, .3, 1.3); }
 .rw-chest-reveal.fresh .chip { animation: rw-chip-pop 0.45s cubic-bezier(.2, .85, .3, 1.4) both; }
 .rw-chest-reveal.fresh .chip:nth-child(2) { animation-delay: 0.08s; }
 .rw-chest-reveal.fresh .chip:nth-child(3) { animation-delay: 0.16s; }
@@ -91,11 +93,7 @@
 .rw-reveal-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .rw-reveal-close { min-height: 44px; }
 
-/* ---------- Cartes Compagnon & Boss ---------- */
-.rw-duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
-@media (min-width: 640px) {
-  .rw-duo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+/* ---------- Carte du boss ---------- */
 .rw-mini-card {
   display: flex; align-items: center; gap: var(--s-3); padding: 12px 14px; min-height: 76px;
   border-radius: var(--r-card); border: 1px solid var(--line); background: var(--surface-2);
@@ -104,7 +102,6 @@
 }
 .rw-mini-card:hover { border-color: var(--line-strong); background: var(--surface-3); }
 .rw-mini-card:active { transform: scale(0.99); }
-.rw-comp-svg, .rw-boss-svg { width: 52px; height: 52px; flex: none; display: block; }
 .rw-mini-body { display: flex; flex-direction: column; gap: var(--s-1); flex: 1; min-width: 0; }
 .rw-mini-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); flex-wrap: wrap; }
 .rw-mini-top strong { font-size: var(--fs-3); font-weight: 500; overflow-wrap: anywhere; }
@@ -116,14 +113,6 @@
 /* ---------- Feuille Boutique ---------- */
 .rw-shop { display: flex; flex-direction: column; gap: var(--s-4); }
 .rw-shop-wallet { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
-.rw-shop-tabs { width: 100%; justify-content: flex-start; }
-.rw-shop-tabs button { min-height: 44px; padding: 8px 14px; }
-.rw-confirm {
-  display: flex; flex-direction: column; gap: var(--s-3); padding: 14px 16px; border-radius: var(--r-card);
-  border: 1px solid var(--accent); background: var(--accent-soft);
-}
-.rw-confirm-txt { display: flex; flex-direction: column; gap: var(--s-1); }
-.rw-confirm-txt strong { font-weight: 500; }
 .rw-shop-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
 @media (min-width: 560px) {
   .rw-shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -132,39 +121,21 @@
   display: flex; flex-direction: column; gap: var(--s-3); padding: 14px; border-radius: var(--r-card);
   border: 1px solid var(--line); background: var(--surface-2); min-width: 0;
 }
-.rw-shop-card.equipped { border-color: var(--good); }
-.rw-shop-card.owned { border-color: var(--line-strong); }
-.rw-shop-art { display: flex; align-items: center; justify-content: center; padding: 6px 0; }
-.rw-art-svg { width: 56px; height: 56px; display: block; }
-.rw-shop-info { display: flex; flex-direction: column; gap: var(--s-2); flex: 1; min-width: 0; }
-.rw-shop-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-2); flex-wrap: wrap; }
-.rw-shop-top h3 { font-size: var(--fs-3); font-weight: 500; overflow-wrap: anywhere; }
-.rw-shop-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); flex-wrap: wrap; }
 .rw-price { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--fs-2); color: var(--warn); font-weight: 500; }
 .rw-price .rw-ico { width: 15px; height: 15px; }
-.rw-item-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); flex-wrap: wrap; }
 .rw-act-btn { width: 100%; min-height: 44px; }
-.rw-item-actions .rw-act-btn { width: auto; flex: 1; }
 .rw-act-btn[disabled] { opacity: 0.55; cursor: not-allowed; }
 
-/* ---------- Fiches Compagnon & Boss ---------- */
+/* ---------- Fiche du boss ---------- */
 .rw-detail { display: flex; flex-direction: column; gap: var(--s-4); }
 .rw-hero-box {
   display: flex; align-items: center; gap: var(--s-4); padding: 16px; border-radius: var(--r-card);
   background: var(--surface-2); border: 1px solid var(--line); flex-wrap: wrap;
 }
 .rw-hero-box.won { border-color: var(--good); background: var(--good-soft); }
-.rw-hero-box .rw-comp-svg, .rw-hero-box .rw-boss-svg { width: 76px; height: 76px; }
 .rw-hero-meta { display: flex; flex-direction: column; gap: var(--s-2); flex: 1; min-width: 0; }
 .rw-hero-meta h3 { font-size: var(--fs-4); overflow-wrap: anywhere; }
 
-.rw-rename-form { display: flex; flex-direction: column; gap: var(--s-2); }
-.rw-rename-row { display: flex; gap: var(--s-2); flex-wrap: wrap; }
-.rw-input {
-  flex: 1 1 180px; min-width: 0; min-height: 44px; padding: 8px 14px; border-radius: var(--r-ctl);
-  border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text);
-}
-.rw-rename-err { color: var(--bad); }
 
 .rw-card-block {
   display: flex; flex-direction: column; gap: var(--s-2); padding: 14px 16px; border-radius: var(--r-card);
@@ -172,16 +143,6 @@
 }
 .rw-card-block.row { flex-direction: row; align-items: center; }
 
-.rw-stages {
-  list-style: none; margin: 4px 0 0; padding: 0; display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-2); text-align: center;
-}
-.rw-stage-step { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); color: var(--muted); }
-.rw-stage-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--surface-3); border: 1.5px solid var(--line-strong); }
-.rw-stage-step.past { color: var(--text-2); }
-.rw-stage-step.past .rw-stage-dot { background: var(--text); border-color: var(--text); }
-.rw-stage-step.now { color: var(--text); font-weight: 500; }
-.rw-stage-step.now .rw-stage-dot { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
 .rw-boss-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); margin-top: 4px; }
 .rw-boss-stat {
@@ -231,14 +192,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rw-chest-card.ready, .rw-chest-card.opening .rw-chest-svg, .rw-chest-reveal, .rw-boss-win-toast,
-  .rw-chest-card.just-opened .rw-chest-svg, .rw-chest-reveal.fresh .chip { animation: none; }
+  .rw-chest-card.ready, .rw-chest-card.opening .rw-pic, .rw-chest-reveal, .rw-boss-win-toast,
+  .rw-chest-card.just-opened .rw-pic, .rw-chest-reveal.fresh .chip { animation: none; }
   .rw-chest-card.ready:hover, .rw-chest-card.ready:active, .rw-mini-card, .rw-mini-card:active, .rw-hp-meter > i { transition: none; transform: none; }
 }
 :root[data-motion='reduce'] .rw-chest-card.ready,
-:root[data-motion='reduce'] .rw-chest-card.opening .rw-chest-svg,
+:root[data-motion='reduce'] .rw-chest-card.opening .rw-pic,
 :root[data-motion='reduce'] .rw-chest-reveal,
-:root[data-motion='reduce'] .rw-chest-card.just-opened .rw-chest-svg,
+:root[data-motion='reduce'] .rw-chest-card.just-opened .rw-pic,
 :root[data-motion='reduce'] .rw-chest-reveal.fresh .chip,
 :root[data-motion='reduce'] .rw-boss-win-toast { animation: none; }
 :root[data-motion='reduce'] .rw-chest-card.ready:hover,
@@ -255,25 +216,18 @@
     column-gap: var(--s-3); row-gap: 2px; align-items: center; justify-items: start;
     text-align: left; min-height: 0; padding: var(--s-3) var(--s-4);
   }
-  .rw-chest-card .rw-chest-svg { grid-row: 1 / span 2; width: 46px; height: 40px; }
+  .rw-chest-card .rw-pic { grid-row: 1 / span 2; width: 88px; }
   .rw-chest-card .rw-chest-title { align-self: end; }
   .rw-chest-card .rw-chest-sub { align-self: start; }
   .rw-chest-card { width: 100%; }
 }
 /* Méta des quêtes du jour toujours sous le texte : même rythme pour chaque ligne */
 .rw-q-top { flex-direction: column; align-items: flex-start; gap: 2px; }
-/* Boutique : deux articles par ligne dès le téléphone, onglets défilants sur une seule ligne */
+/* Boutique : deux articles par ligne dès le téléphone */
 .rw-shop-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: var(--s-3); }
+@media (min-width: 560px) { .rw-shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rw-shop-card h3 { font-size: var(--fs-3); }
+.rw-shop-card p { margin: 0; }
+.rw-shop-card > :last-child { margin-top: auto; }
 .rw-shop-card { padding: var(--s-3); gap: var(--s-2); }
-.rw-shop-art { padding: 0; }
-.rw-art-svg { width: 48px; height: 48px; }
-.rw-shop-top { flex-direction: column; align-items: flex-start; gap: var(--s-1); }
 .rw-shop-card .rw-act-btn { font-size: var(--fs-2); padding-inline: var(--s-2); }
-.rw-shop-tabs {
-  flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%;
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
-  mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
-}
-.rw-shop-tabs::-webkit-scrollbar { display: none; }
-.rw-shop-tabs button { flex: none; white-space: nowrap; }
-.rw-shop-tabs button:last-child { margin-right: 20px; }

@@ -10,18 +10,31 @@ function world() {
   const raf = [], timers = [], made = [];
   const video = () => { const on = {}, cls = new Set(), v = { tagName: 'VIDEO', style: {}, isConnected: false, paused: true, ended: false, seeking: false, readyState: 4, duration: 5, currentTime: 0, playbackRate: 1, on, cls, classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c) }, setAttribute() {}, removeAttribute() {}, load() {}, play() { v.paused = false; }, pause() { v.paused = true; }, remove() { v.isConnected = false; }, addEventListener: (k, f) => { on[k] = f; } }; made.push(v); return v; };
   const w = { document: { createElement: video }, fetch: async () => ({ ok: true, blob: async () => ({}) }), URL: { n: 0, createObjectURL() { return 'blob:' + ++this.n; }, revokeObjectURL() {} }, requestAnimationFrame: (f) => raf.push(f), cancelAnimationFrame() { raf.length = 0; }, setTimeout: (f) => timers.push(f), clearTimeout() { timers.length = 0; } };
-  ['js/film-plates.js', 'js/reel.js'].forEach((f) => new Function('window', read(f))(w));
-  return { w, R: w.LS.Reel, made, timers, frame: (now) => raf.splice(0).forEach((f) => f(now)), el: { appendChild(n) { n.isConnected = true; } } };
+  ['js/film-plates.js', 'js/scenes.js', 'js/reel.js'].forEach((f) => new Function('window', read(f))(w));
+  return { w, S: w.LS.Scenes, R: w.LS.Reel, made, timers, frame: (now) => raf.splice(0).forEach((f) => f(now)), el: { appendChild(n) { n.isConnected = true; } } };
 }
 
 test('chaque monstre a son film, son image de repos et deux réactions dans la durée du film', () => {
-  const { R, w } = world(), quest = read('js/quest.js'); assert.equal(R.monster('constructor'), null); assert.equal(R.hero('constructor'), null);
+  const { R, w } = world(), quest = read('js/quest.js'); assert.equal(R.monster('constructor'), null);
   MON.forEach((m) => { assert.ok(quest.includes(`M('${m}'`), m); const p = R.monster(m), f = w.LS.FilmPlates['mon/' + m + '/rencontre'], d = dur(p.src); [f.poster, f.first].forEach((x) => assert.ok(existsSync(at(x)), x)); assert.ok(statSync(at(p.src)).size < 2e6, m); ['hit', 'poke'].forEach((k) => { const [s, e, r] = p.segs[k]; assert.ok(s >= 0 && (e || d) - s > 0.9 && (e || 0) <= d && (!r || (r >= 0.6 && r <= 2)), m + ' ' + k); }); assert.notEqual(p.segs.hit[0], p.segs.poke[0], m); });
   assert.ok(!Object.keys(w.LS.FilmPlates).some((k) => /rencontre$/.test(k) && w.LS.FilmPlates[k].loopFrom)); ['reel.js', 'app/hero-live.js', 'app/musique.js'].forEach((f) => { assert.ok(read('sw.js').includes(`'./js/${f}'`), f); assert.ok(read('index.html').includes(`src="js/${f}"`), f); });
 });
 
-test('chaque héros a six gestes qui ne débordent jamais sur le suivant, et un portrait', () => {
-  const { R } = world(); ['heros', 'heroine'].forEach((h) => { const p = R.hero(h), d = dur(p.src); assert.deepEqual(Object.keys(p.segs), R.STATS); R.STATS.forEach((s, i) => { const [a, b, r] = p.segs[s]; assert.ok(a >= (i * 32) / 24 && b <= ((i + 1) * 32) / 24 && b <= d + 0.01 && b > a + 0.5 && r > 0.5, h + ' ' + s); }); const f = R.face(h); assert.ok(existsSync(at(f.still)) && f.segs.a[0] < dur(f.src) && f.segs.b[0] < dur(f.src)); });
+test('seize gestes, chacun avec son image et son plan pour les deux personnages ; portraits présents', () => {
+  const { R, S } = world(); assert.equal(S.LIST.length, 16); assert.equal(new Set(S.LIST.map((x) => x.id)).size, 16); assert.equal(S.has('constructor'), false); assert.equal(S.image('constructor', 'f'), ''); assert.equal(S.plan('__proto__', 'm'), null);
+  S.LIST.forEach((x) => ['f', 'm', 'x'].forEach((g) => { const p = S.plan(x.id, g); [p.src, p.still].forEach((f) => assert.ok(existsSync(at(f)), f)); const d = dur(p.src); assert.ok(d >= 1.3 && d < 4, x.id + ' ' + d); assert.ok(statSync(at(p.src)).size < 700e3, p.src); }));
+  Object.values(S.STAT).forEach((id) => assert.ok(S.has(id))); ['heros', 'heroine'].forEach((h) => { const f = R.face(h); assert.ok(existsSync(at(f.still)) && f.segs.a[0] < dur(f.src) && f.segs.b[0] < dur(f.src)); });
+  ['scenes.js', 'npc-images.js', 'app/scene-pick.js'].forEach((f) => { assert.ok(read('sw.js').includes(`'./js/${f}'`), f); assert.ok(read('index.html').includes(`src="js/${f}"`), f); });
+});
+
+test('la scène suit les mots de l’objectif, puis le choix de la personne', () => {
+  const { S } = world(), g = (label, stat) => S.guess({ label, stat });
+  Object.entries({ '6500 pas aujourd\'hui': 'marche', '20 min d\'activité aujourd\'hui': 'course', '15 min dans la nature aujourd\'hui': 'nature', 'Remplace une cigarette par 5 min de marche': 'tabac', '10 min de renforcement : squats': 'force', 'Mesure ta tension ce soir': 'tension', 'Boire 8 verres d\'eau': 'eau', 'Appeler ou voir un proche': 'ami', 'Zéro boisson sucrée': 'eau', '3 portions de fruits et légumes': 'legumes', 'Au lit avant 23 h': 'sommeil', 'Pas d\'écran après 21 h': 'ecran', 'Respirer 5 minutes': 'calme', 'Take a 10 min walk': 'marche' }).forEach(([k, v]) => assert.equal(g(k), v, k));
+  assert.equal(g('Truc à moi', 'lien'), 'ami'); assert.equal(g(''), 'marche'); const p = {}, it = { key: 'q:1', label: 'Boire de l\'eau' }; assert.equal(S.of(p, it), 'eau'); assert.ok(S.set(p, 'q:1', 'velo')); assert.equal(S.of(p, it), 'velo'); S.set(p, 'q:1', ''); assert.equal(S.of(p, it), 'eau'); assert.equal(S.set(p, '__proto__', 'velo'), false); p.game.scenes = { 'q:1': 'constructor' }; assert.equal(S.of(p, it), 'eau');
+});
+
+test('chaque rencontre de l’Aventure a un visage peint', () => {
+  const w = {}; new Function('window', read('js/npc-images.js'))(w); const N = w.LS.Npc; ['classic', 'tower', 'trail', 'space', 'garden'].forEach((m) => [0, 1, 2, 3, 4].forEach((r) => assert.ok(existsSync(at(N.image(m, r + '-2'))), m + r))); assert.equal(N.image('classic', '0-1'), ''); assert.equal(N.image('x', '0-2'), ''); ['camp', 'conteuse'].forEach((k) => assert.ok(existsSync(at(N.extra(k)))));
 });
 
 test('un passage n’apparaît qu’une fois calé, se pose en douceur, puis rend la main à l’image fixe', async () => {
@@ -45,11 +58,23 @@ test('musique : coupée par défaut, six morceaux présents, choisie selon le mo
   assert.equal(moment(12, 'now', true), 'mus-fete'); assert.equal(moment(23, 'now'), 'mus-nuit'); assert.equal(moment(7, 'now'), 'mus-aube'); assert.equal(moment(19, 'me'), 'mus-veillee'); assert.equal(moment(14, 'now'), 'mus-chemin'); assert.equal(moment(14, 'quests'), 'mus-combat');
 });
 
-test('héros : un coup rapproché passe dans l’ordre et une seule fois ; quitter « Moi » libère le portrait', () => {
-  const on = {}, made = [], node = () => ({ isConnected: true, className: '', classList: { add() {}, remove() {} }, setAttribute() {}, appendChild() {}, remove() {}, querySelector() { return this.kid || (this.kid = node()); }, addEventListener(k, f) { this['on' + k] = f; }, get firstElementChild() { return this.querySelector(); } });
-  let warm = false; const plan = { src: 'x', segs: {}, still: 'y' }, APP = { on: (k, f) => { on[k] = f; }, reducedMotion: () => false }, LS = { app: APP, Reel: { STATS: ['force'], hero: () => plan, face: () => plan, isWarm: () => warm, warm() {}, mount: () => { const p = { dead: false, node: node(), ready: () => false, busy: () => false, destroy() { p.dead = true; } }; made.push(p); return p; } } }, timers = [];
-  new Function('window', 'document', 'setTimeout', 'clearTimeout', read('js/app/hero-live.js'))({ LS }, { createElement: node }, (f) => timers.push(f), () => {});
-  const seen = [], stage = node(); assert.equal(APP.heroEnter(stage, 'force', () => seen.push('x')), false); warm = true; // film pas encore là : le coup part sans entrée
-  assert.equal(APP.heroEnter(stage, 'force', () => seen.push('a')), true); APP.heroFlush(); seen.push('b'); timers.forEach((f) => f()); assert.deepEqual(seen, ['a', 'b']); assert.ok(made[0].dead);
-  const host = node(); APP.heroPortrait(host); host.firstElementChild.onclick(); assert.equal(made.length, 2); on.render({ route: 'me' }); assert.equal(made[1].dead, false); on.render({ route: 'now' }); assert.ok(made[1].dead);
+test('moments : coups rapprochés dans l’ordre, carte hors écran, animations réduites, portrait libéré', () => {
+  const on = {}, made = [], kids = [], node = () => ({ isConnected: true, className: '', style: {}, classList: { add() {}, remove() {} }, setAttribute() {}, appendChild(n) { kids.push(n); }, remove() { this.gone = true; }, querySelector() { return this.kid || (this.kid = node()); }, addEventListener(k, f) { this['on' + k] = f; }, get firstElementChild() { return this.querySelector(); } });
+  const { S, w } = world(), timers = []; let calm = false; const APP = { on: (k, f) => { const o = on[k]; on[k] = o ? (d) => { o(d); f(d); } : f; }, reducedMotion: () => calm, active: () => ({ game: {} }), todayItems: () => [{ key: 'q:1', label: 'Boire de l’eau' }], todayKey: () => 'j' }, plan = { src: 'x', still: 'y', segs: {} };
+  const LS = { app: APP, Scenes: S, FilmPlates: w.LS.FilmPlates, Reel: { monster: () => plan, face: () => plan, warm() {}, mount: () => { const p = { dead: false, node: node(), hit() {}, ready: () => false, busy: () => false, destroy() { p.dead = true; } }; made.push(p); return p; } } }, doc = { createElement: node, body: node() };
+  new Function('window', 'document', 'setTimeout', 'clearTimeout', 'requestAnimationFrame', read('js/app/hero-live.js'))({ LS }, doc, (f) => timers.push(f), () => {}, () => {});
+  const seen = [], stage = node(); assert.equal(APP.sceneOf({ key: 'q:1' }), 'eau'); assert.equal(APP.heroEnter(stage, { key: 'q:1' }, () => seen.push('a')), true); APP.heroFlush(); seen.push('b'); timers.splice(0).forEach((f) => f()); assert.deepEqual(seen, ['a', 'b']); assert.ok(made[0].dead);
+  let n = kids.length; assert.equal(APP.popMoment({ key: 'q:1', mon: 'golem', name: 'Golem', dmg: 4, before: 9, after: 5, max: 9 }), true); assert.ok(kids.length > n); n = kids.length; assert.equal(APP.popMoment({ key: 'q:1' }), true); assert.equal(kids.length, n); assert.equal(APP.popMoment({ key: 'q:2', stat: 'force' }), true); assert.ok(kids.length > n);
+  calm = true; const m = made.length; assert.equal(APP.heroEnter(stage, { stat: 'force' }, () => {}), false); assert.equal(APP.popMoment({ key: 'q:3', stat: 'calme' }), true); assert.equal(made.length, m); calm = false;
+  const p = {}; on['habit-done']({ prof: p, id: 'q:1' }); on['habit-done']({ prof: p, id: 'q:1' }); assert.deepEqual(p.game.sceneLog, { eau: 1 });
+  const host = node(); APP.heroPortrait(host); host.firstElementChild.onclick(); const last = made[made.length - 1]; on.render({ route: 'me' }); assert.equal(last.dead, false); on.render({ route: 'now' }); assert.ok(last.dead);
+});
+
+test('un film resté dans une feuille fermée est libéré au film suivant', async () => {
+  const { R, S, made, el } = world(); R.mount(el, S.plan('eau', 'm'), {}); await tick(); made[0].isConnected = false; let freed = 0; made[0].load = () => { freed++; };
+  R.mount(el, S.plan('velo', 'm'), {}); assert.equal(freed, 1);
+});
+
+test('la carte animée ne partage pas sa classe avec les boutons d’habitude (« gm-hb pop »)', () => {
+  assert.ok(!/(^|[\s,}])\.pop(?=[\s.{,>])/m.test(read('css/vivant.css'))); assert.match(read('js/app/hero-live.js'), /className = 'gpop'/);
 });

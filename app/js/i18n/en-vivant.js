@@ -23,6 +23,10 @@
     "Valse intime, violoncelle": "Intimate waltz, cello",
     "Combat, violon et tambours": "Battle, violin and drums",
     "Très calme, boîte à musique et harpe": "Very calm, music box and harp",
-    "Danse enjouée, sifflet et luth": "Lively dance, whistle and lute"
+    "Danse enjouée, sifflet et luth": "Lively dance, whistle and lute",
+    "Marcher": "Walk", "Courir": "Run", "Faire du vélo": "Cycle", "S’étirer": "Stretch", "Se renforcer": "Build strength", "Bien manger": "Eat well", "Cuisiner frais": "Cook fresh", "Boire de l’eau": "Drink water",
+    "Sans tabac": "No tobacco", "Suivre ma santé": "Track my health", "Dormir": "Sleep", "Poser l’écran, lire": "Put the screen away, read", "Écrire": "Write", "Respirer": "Breathe", "Être dehors": "Be outdoors", "Voir un proche": "See someone close",
+    "Animation de cet objectif": "This goal’s animation", "Changer l’animation": "Change the animation", "Choix automatique": "Automatic choice", "Garder cette animation": "Keep this animation", "Ton geste compte.": "Your action counts.",
+    "Dis-le en une phrase": "Say it in one sentence", "Le coach en fait 1 à 3 petits objectifs.": "The coach turns it into 1 to 3 small goals.", "Bilan avec le coach": "Review with the coach", "Objectifs, bilan, question, réglage de l’IA": "Goals, review, question, AI settings"
   });
 })(typeof window !== 'undefined' ? window : globalThis);
