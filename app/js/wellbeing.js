@@ -96,7 +96,7 @@
       ] },
     { id: 'cardio', label_fr: 'Forme cardio-métabolique', label_en: 'Cardiometabolic fitness', grade: 'A', tau: 0.6, drift: 0.3, indicative: false,
       comps: [
-        C('vo2max', ['vo2max'], 0.14, g('vo2max', F.vo2max), ['kodama2009', 'lang2024']),
+        C('vo2max', ['vo2max'], 0.14, g('vo2max', F.vo2max), ['kodama2009', 'singh2025']),
         C('rhr', ['rhr'], 0.06, g('rhr', F.rhr), ['zhang2016']),
         C('sbp', ['sbp'], 0.14, g('sbp', F.sbp), ['lewington2002', 'ettehad2016']),
         C('ldl', ['ldl'], 0.10, g('ldl', F.ldl), ['ctt2010']),

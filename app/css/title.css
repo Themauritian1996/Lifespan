@@ -20,7 +20,7 @@
 .ttl-mu svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ttl-act button:focus-visible { outline: 3px solid #fff6df; outline-offset: 3px; }
 .ttl-sci { display: grid; gap: 1px; width: fit-content; max-width: min(92vw, 27em); margin: 2px 0 0; padding: 7px 18px 8px; border-radius: 14px; background: #17485b; color: #fff6df; font-size: 14px; line-height: 1.4; text-wrap: balance; } .ttl-sci b { font-size: 15px; }
-@media (min-aspect-ratio: 1/1) { .ttl { padding-top: calc(var(--sat) + 4vh); } .ttl-name { width: min(50vw, 74vh); } .ttl-tag { max-width: none; } }
+@media (min-aspect-ratio: 1/1) { .ttl { padding-top: calc(var(--sat) + 4vh); } .ttl-name { width: min(44vw, 62vh); } .ttl-tag { max-width: none; } }
 /* Téléphone couché : peu de hauteur, les boutons se rangent côte à côte */
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) { .ttl-name { width: min(40vw, 58vh); } .ttl-sci span { display: none; } .ttl { padding-block: calc(var(--sat) + 16px) calc(var(--sab) + 14px); } .ttl-act { display: flex; justify-content: center; max-width: 720px; } .ttl-act button, .ttl-act .ttl-go { width: auto; min-height: 48px; font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .ttl, .ttl-art { transition: none; } .ttl-art img { animation: none; } }

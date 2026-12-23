@@ -181,6 +181,7 @@
     if (targets.smoke === 'former') delete prof.goal.targets.quit_years;
     if (isNew) { addXP(prof, 50, 'Objectif fixé'); award(prof, 'goal_set'); } else toast('Ajouté à ton objectif');
     const c = ctxFor(prof), q = Object.assign({}, c.p); Object.assign(q, prof.goal.targets); if (q.smoke === 'former' && c.p.smoke === 'current') q.quit_years = 0;
+    E.follow(c.p, q);
     const g = E.core(q).leTotal - E.core(c.p).leTotal;
     if (g >= 1) award(prof, 'gain_1');
     if (g >= 5) award(prof, 'gain_5');

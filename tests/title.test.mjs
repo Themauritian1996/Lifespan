@@ -72,8 +72,8 @@ test('textes de la page d’entrée et du compte traduits en anglais', () => {
   for (const k of ['Commencer', "J'ai déjà un compte", 'Ton carnet t’attend', 'Jouer sans compte', 'Ouvre ton carnet', 'Musique activée', 'Musique coupée', 'Cacher', 'Afficher', 'Page d’entrée']) assert.ok(w.LS.I18N_EN[k], k);
 });
 
-test('la mention « fondé sur les données » dit le vrai nombre de sources et de pays', () => {
-  const LS = loadLS(['sources.js', 'model.js']), m = /(\d+) sources scientifiques\. Espérance de vie de (\d+) pays/.exec(read('app/js/app/title.js'));
-  assert.equal(+m[1], Object.keys(LS.SOURCES).length); assert.equal(+m[2], Object.keys(LS.COUNTRIES).length);
+test('la mention « evidence-based » dit le vrai nombre de sources et de pays', () => {
+  const LS = loadLS(['sources.js', 'model.js']), m = /(\d+) sources scientifiques, (\d+) pays/.exec(read('app/js/app/title.js'));
+  assert.equal(+m[1], Object.values(LS.SOURCES).filter((s) => !s.verify).length); // seulement les sources confirmées assert.equal(+m[2], Object.keys(LS.COUNTRIES).length);
   assert.ok(Object.values(LS.COUNTRIES).some((c) => /OMS/.test(c.src)) && Object.values(LS.COUNTRIES).some((c) => /INSEE|ISQ|Statistique Canada/.test(c.src)));
 });
