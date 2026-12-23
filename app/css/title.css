@@ -11,7 +11,7 @@
 .ttl-top, .ttl-act { position: relative; z-index: 1; display: grid; justify-items: center; width: 100%; }
 .ttl-top { gap: 10px; } .ttl-act { gap: 12px; max-width: 340px; }
 .ttl-name { margin: 0; width: min(94vw, 540px); line-height: 0; } .ttl-name img { width: 100%; height: auto; filter: drop-shadow(0 8px 14px rgb(6 28 42 / .4)); }
-.ttl-tag { margin: 0; max-width: 19em; font-size: 19px; font-weight: 700; line-height: 1.4; color: #fff6df; text-shadow: 0 1px 6px rgb(6 28 42 / .75); text-wrap: balance; }
+.ttl-tag { margin: 0; max-width: 19em; font-size: 18px; font-weight: 700; line-height: 1.4; color: #fff6df; text-shadow: 0 1px 6px rgb(6 28 42 / .75); text-wrap: balance; }
 .ttl-act button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; padding: 10px 22px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; font-size: 17px; cursor: pointer; }
 .ttl-act .ttl-go { min-height: 60px; font-size: 21px; background: #b43c26; color: #fff6df; box-shadow: 0 4px 0 #7a2415, 0 12px 26px rgb(10 20 10 / .35); }
 .ttl-act .ttl-go:active { transform: translateY(3px); box-shadow: 0 1px 0 #7a2415; }
@@ -19,7 +19,7 @@
 .ttl-act .ttl-mu { width: auto; min-height: 44px; padding: 6px 18px; background: #1f4a5c; color: #fff6df; font-size: 15px; font-weight: 500; }
 .ttl-mu svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ttl-act button:focus-visible { outline: 3px solid #fff6df; outline-offset: 3px; }
-.ttl-sci { display: grid; gap: 1px; max-width: 34em; margin: 4px 0 0; padding: 8px 18px; border-radius: 14px; background: #1f4a5c; color: #fff6df; font-size: 14px; line-height: 1.4; text-wrap: balance; } .ttl-sci b { font-size: 15px; color: #ffdf94; }
+.ttl-sci { display: grid; gap: 1px; width: fit-content; max-width: min(92vw, 25em); margin: 2px 0 0; padding: 7px 18px 8px; border-radius: 14px; background: #1f4a5c; color: #fff6df; font-size: 14px; line-height: 1.4; text-wrap: balance; } .ttl-sci b { font-size: 15px; color: #ffdf94; }
 @media (min-aspect-ratio: 1/1) { .ttl { padding-top: calc(var(--sat) + 4vh); } .ttl-name { width: min(62vw, 94vh); } .ttl-tag { max-width: none; } }
 /* Téléphone couché : peu de hauteur, les boutons se rangent côte à côte */
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) { .ttl-name { width: min(46vw, 66vh); } .ttl-sci span { display: none; } .ttl { padding-block: calc(var(--sat) + 16px) calc(var(--sab) + 14px); } .ttl-act { display: flex; justify-content: center; max-width: 720px; } .ttl-act button, .ttl-act .ttl-go { width: auto; min-height: 48px; font-size: 16px; } }
