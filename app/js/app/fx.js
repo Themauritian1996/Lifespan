@@ -173,7 +173,7 @@
   const tr = (s) => (LS.i18n && LS.i18n.t ? LS.i18n.t(s) : s);
   const reduced = () => { try { return !!APP.reducedMotion(); } catch (e) { return true; } };
   const metaphor = () => { try { return (APP.universe() || {}).metaphor || 'classic'; } catch (e) { return 'classic'; } };
-  const soundOn = () => { try { return !!(LS.Prefs && LS.Prefs.get().sound === 'on'); } catch (e) { return false; } };
+  const soundOn = () => { try { return !!(LS.Prefs && LS.Prefs.get().sound !== 'off'); } catch (e) { return false; } };
   const bodyZoom = () => { try { return parseFloat(getComputedStyle(document.body).zoom) || 1; } catch (e) { return 1; } };
 
   let canvas = null, ctx = null, parts = [], raf = 0, last = 0, colors = null;
@@ -285,7 +285,7 @@
   // Explosion de particules au point (x, y) en coordonnées écran. opts : { particles, intensity, count }.
   function burst(x, y, opts) {
     try {
-      if (reduced() || document.hidden) return;
+      if (reduced() || document.hidden || APP.rewardCard) return; // plus d'éclats de formes : l'animation peinte suffit
       const o = opts || {}, f = APP.fxOf(), type = normType(o.particles || f.particles), inten = o.intensity != null ? o.intensity : f.intensity;
       const n = o.count != null ? clamp(o.count | 0, 0, MAX_PARTICLES) : particleCount(type, inten);
       if (!n) return;
@@ -465,7 +465,7 @@
   /* ---------- Sons et vibrations ---------- */
   let ac = null;
   function play(kind) {
-    if (!soundOn()) return;
+    if (!soundOn() || LS.Sfx) return; // les bruitages des films remplacent les notes de synthèse
     try {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       ac = ac || new AC(); if (ac.state === 'suspended') ac.resume();
@@ -517,6 +517,7 @@
     let rank = ''; try { rank = APP.titleOf ? APP.titleOf(level) : ''; } catch (e) { rank = ''; }
     const lvlWord = APP.word('level', tr('Niveau')), msg = lvlWord + ' ' + level + (rank ? ' · ' + rank : '');
     announce(msg); play('level'); vibrate([20, 40, 20, 40, 60]);
+    if (APP.rewardCard) { APP.rewardCard({ html: APP.medal(level >= 10 ? 'level_10' : 'level_5', true), kicker: lvlWord + ' ' + level, title: rank || 'Niveau supérieur' }); return; }
     if (reduced()) return;
     closeLevel();
     banner = document.createElement('div');
@@ -544,7 +545,7 @@
   /* ---------- Éclat d'ouverture du coffre ---------- */
   function chestExplosion() {
     play('chest'); vibrate([15, 25, 35]);
-    if (reduced()) return;
+    if (reduced() || APP.rewardCard) return; // le film du coffre suffit
     let pt = lastChestPt && (Date.now() - lastChestPt.at < 2000) ? lastChestPt : null;
     if (!pt) {
       const card = document.querySelector('.rw-chest-card');
@@ -588,7 +589,7 @@
     const o = origin();
     const f = APP.fxOf ? APP.fxOf() : { intensity: 1 };
     const inten = f && f.intensity != null ? f.intensity : 1;
-    if (!reduced() && inten > 0) {
+    if (!reduced() && inten > 0 && !APP.rewardCard) {
       pushParticles(o.x, o.y, missionParticles(inten), 0);
     }
     const n = lastXp; if (n > 0) Promise.resolve().then(() => { if (!(APP.combat && APP.combat.busy())) flyXpArc(o, n); }); // pendant un coup filmé, l'XP vole depuis l'impact (gains)
@@ -598,7 +599,7 @@
   // Coup au gardien : XP et pièces volent de l'impact vers leur compteur ; clearGains à la fermeture de la scène.
   let flying = [];
   FX.gains = (from, el, kind, count) => {
-    if (reduced() || document.hidden || !from || !el || !el.animate) return;
+    if (reduced() || document.hidden || !from || !el || !el.animate || APP.rewardCard) return;
     const r = el.getBoundingClientRect(), z = bodyZoom(), n = clamp(count | 0, 1, 8); if (!r.width) return;
     const to = { x: (r.left + r.width / 2) / z, y: (r.top + r.height / 2) / z };
     for (let i = 0; i < n; i++) {

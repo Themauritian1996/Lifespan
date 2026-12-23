@@ -50,7 +50,7 @@
     host.addEventListener('click', () => { if (skip) skip(); });
     // Chiffre posé sur le dé filmé (plan 16/9 recadré pour remplir)
     const mark = (num, result) => { const w = host.clientWidth, h = host.clientHeight, k = Math.max(w / 16, h / 9); seal = document.createElement('b'); seal.className = 'adv-seal'; seal.dataset.r = result || ''; seal.dataset.notr = ''; seal.textContent = num; seal.style.cssText = `left:${w / 2 + k * 0.16}px;top:${h / 2 + k * 0.45}px;font-size:${k * 2.9}px`; host.appendChild(seal); };
-    const api = { roll(num, result, instant, cb) {
+    const api = { roll(num, result, instant, cb) { if (LS.Sfx && !instant) LS.Sfx.play('de');
       const plate = pick('adv/de'), old = Array.from(host.querySelectorAll('.film-plate')), clean = () => old.forEach((n) => { if (n.pause) n.pause(); n.remove(); }); let over = false, tm = 0; api.clear();
       const end = () => { if (over) return; over = true; skip = null; clearTimeout(tm); mark(num, result); if (calm() || instant) cb(); else setTimeout(cb, 900); };
       if (calm() || instant || !plate) { clean(); put(F + 'adv-de.webp'); end(); return; }

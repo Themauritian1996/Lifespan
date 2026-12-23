@@ -88,3 +88,6 @@
 | 2026-12-22 | Animation à chaque objectif (16 gestes filmés, carte hors écran), scène choisie à la création | claude | opus | — | ✅ vérifié (Chrome ; pas de vrai téléphone) | feat/tout-anime |
 | 2026-12-22 | Vraies images partout : aventure, camp, badges, carnet de route, héros ; dessins par code retirés | claude | opus | — | ✅ vérifié (Chrome) | feat/tout-anime |
 | 2026-12-22 | Coach IA unique : phrase → objectifs, bilan, question, clé en 3 gestes ; tout marche sans clé | claude | opus | — | ✅ réponses simulées ; pas de vraie clé | feat/tout-anime |
+| 2026-12-22 | Onglet « Suivi » : calendrier et statistiques par section, valeurs et simulation reliées | claude | opus | — | ✅ vérifié (Chrome 360/390/1280, clair/sombre, FR/EN) | feat/suivi |
+| 2026-12-22 | Badges en médaillons peints, carte de récompense unique, accueil peint ; confettis et pièces retirés | claude | opus | — | ✅ vérifié (Chrome) | feat/suivi |
+| 2026-12-22 | 50 bruitages (monstres, gestes, coffres, dé) tirés des films, volume réglable | claude | opus | — | ✅ demandés au bon moment ; jamais écoutés par l'IA | feat/suivi |

@@ -5,11 +5,11 @@ import { readFileSync } from 'node:fs';
 
 const read = (f) => readFileSync(new URL('../app/' + f, import.meta.url), 'utf8');
 
-test('quatre onglets, les écrans de chiffres rangés sous « Longévité », la barre du bas a une colonne par onglet', () => {
+test('cinq onglets, les écrans de chiffres rangés sous « Longévité », la barre du bas a une colonne par onglet', () => {
   const core = read('js/app/core.js');
   const block = core.slice(core.indexOf('const ROUTES = ['), core.indexOf('const tabOf'));
   const ids = [...block.matchAll(/id: '(\w+)'(?:, parent: '(\w+)')?/g)], under = (p) => ids.filter((m) => m[2] === p).map((m) => m[1]).sort(), tabs = under(undefined);
-  assert.deepEqual(ids.filter((m) => !m[2]).map((m) => m[1]), ['now', 'path', 'longevity', 'me']);
+  assert.deepEqual(ids.filter((m) => !m[2]).map((m) => m[1]), ['now', 'suivi', 'path', 'longevity', 'me']);
   assert.deepEqual(under('longevity'), ['health', 'science', 'sim', 'time']);
   assert.deepEqual(under('me'), ['quests']);
   assert.ok(read('css/start.css').includes(`.tabbar { grid-template-columns: repeat(${tabs.length}, `));

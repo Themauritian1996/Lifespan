@@ -68,7 +68,7 @@
     // Monstre vivant (LS.Reel) : ses réactions filmées attendent, invisibles, sur l'image ; sinon le toucher joue le film, comme avant
     if (st.mode === 'fight' && !off && LS.Reel) { const l = safe(() => LS.Reel.mount(cam, LS.Reel.monster(st.mon), { onReady: () => { if (stage === mine) { mine.live = l; lift(); } else l.destroy(); }, onFail: () => { mine.live = mine.pending = null; } }), null); mine.pending = l; }
     btn.onclick = () => {
-      if (stage === mine && mine.live && !mine.busy) { if (!mine.live.busy() && !(APP.combat && APP.combat.busy())) mine.live.poke(); return; }
+      if (stage === mine && mine.live && !mine.busy) { if (!mine.live.busy() && !(APP.combat && APP.combat.busy())) { mine.live.poke(); if (LS.Sfx) LS.Sfx.play(st.mon + '-touche'); } return; }
       if (stage !== mine || mine.busy || (APP.combat && APP.combat.busy())) return; mine.busy = true; btn.hidden = true;
       const back = () => { if (!mine.busy) return; mine.busy = false; clearTimeout(tm); if (stage !== mine) return; const old = mine.film; poster(); const n = mine.film && mine.film.node, end = () => { if (old && old !== mine.film) old.destroy(); }; if (n && n.tagName === 'IMG' && !n.complete) { cam.appendChild(n); n.addEventListener('load', end, { once: true }); n.addEventListener('error', end, { once: true }); } else end(); lift(); btn.hidden = false; };
       const img = mine.film, tm = setTimeout(back, 14000), f = safe(() => LS.Film.mount(cam, Object.assign({}, p, { loop: false, loopFrom: 0, first: '' }), { onEnd: back, onFail: () => { mine.film = img; mine.busy = false; clearTimeout(tm); btn.hidden = !mine.live; lift(); } }), null);

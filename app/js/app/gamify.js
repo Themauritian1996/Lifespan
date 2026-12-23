@@ -105,7 +105,7 @@
     if (prof.badges[id]) return false;
     prof.badges[id] = new Date().toISOString();
     const b = BADGES.find((x) => x.id === id);
-    if (b) toast('Badge débloqué · ' + b.name);
+    if (b && APP.rewardCard) APP.rewardCard({ html: APP.medal(id, true), kicker: 'Badge obtenu', title: b.name, onTap: () => APP.badgeSheet(id) }); else if (b) toast('Badge débloqué · ' + b.name);
     return true;
   }
   function addXP(prof, n, why) {

@@ -156,6 +156,7 @@
   /* ---------- Icônes ---------- */
   const I = {
     now: '<path d="M3 12h4l2-6 4 12 2-6h6"/>',
+    cal: '<rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10.5h16M8.5 3v4M15.5 3v4"/><path d="M8.5 15.5l2.5 2.3 4.5-4.6"/>',
     long: '<path d="M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.1-8.5 11.1z"/><path d="M6 12h3l1.6-2.6 2.6 4.6L14.8 12H18"/>',
     path: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/>',
     sim: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
@@ -425,9 +426,10 @@
   }
 
   /* ---------- Coquille et routage ---------- */
-  // Trois onglets ; les autres adresses restent, rangées sous « Moi » (parent).
+  // Cinq onglets ; les autres adresses restent, rangées sous « Moi » (parent).
   const ROUTES = [
     { id: 'now', label: 'Aujourd\'hui', icon: 'now' },
+    { id: 'suivi', label: 'Suivi', icon: 'cal' },
     { id: 'path', label: 'Mon chemin', icon: 'path' },
     { id: 'longevity', label: 'Longévité', icon: 'long' },
     { id: 'me', label: 'Moi', icon: 'user' },

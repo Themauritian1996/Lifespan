@@ -32,6 +32,8 @@
     load(id).then((buf) => { if (my !== token || wanted() !== id || document.hidden) return; drop(1.6); const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf; src.loop = true; const a = Math.min(1, buf.duration / 4); src.loopStart = a; src.loopEnd = Math.min(buf.duration, a + t.dur); g.gain.value = 0; src.connect(g); g.connect(gain); src.start(0, a); cur = { id, src, g }; fade(cur, 1, 1.6); paint(); }).catch(() => { if (my === token) paint(); });
   }
   function set(patch) { LS.Prefs.set(patch); if (gain && 'musicVol' in patch) { const t = ac.currentTime; gain.gain.cancelScheduledValues(t); gain.gain.setTargetAtTime(vol() * vol(), t, 0.05); } sync(true); }
+  // Un bruitage passe : la musique s'efface un instant
+  function duck(s) { if (!gain || !cur) return; const t = ac.currentTime, v = vol() * vol(), g = gain.gain; g.cancelScheduledValues(t); g.setTargetAtTime(v * 0.45, t, 0.08); g.setTargetAtTime(v, t + s, 0.4); }
   const title = (id) => { const t = TRACKS.find((x) => x.id === id); return t ? T(t.title) : ''; };
 
   /* Bouton du haut de page */
@@ -43,7 +45,7 @@
   function panel() {
     const m = mode(), row = (id, t, s) => `<li><button type="button" class="set-item mu-row" data-mu="${id}" aria-pressed="${m === id}"><span class="mu-dot" aria-hidden="true"></span><span class="grow"><b>${t}</b><span class="xs muted">${s}</span></span></button></li>`;
     return `<p class="small muted">Six morceaux créés pour le jeu avec Gemini, joués en boucle. Touche un titre pour l'écouter.</p><ul class="set-list">${row('off', 'Aucune musique', 'Silence')}${row('auto', 'Selon le moment', 'Matin, jour, soir, nuit, victoire')}${TRACKS.map((t) => row(t.id, t.title, t.mood)).join('')}</ul>
-      <label class="mu-vol"><span>Volume de la musique</span><input type="range" min="0" max="100" step="5" value="${Math.round(vol() * 100)}" data-mu-vol></label><p class="small muted" role="status" data-mu-now data-notr></p>`;
+      <label class="mu-vol"><span>Volume de la musique</span><input type="range" min="0" max="100" step="5" value="${Math.round(vol() * 100)}" data-mu-vol></label>${LS.Sfx ? LS.Sfx.slider() : ''}<p class="small muted" role="status" data-mu-now data-notr></p>`;
   }
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-mu]'); if (!b) return; const id = b.dataset.mu; set(id === 'off' ? { music: 'off' } : { music: id, musicLast: id }); b.closest('ul').querySelectorAll('[data-mu]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
   document.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-mu-vol]')) set({ musicVol: +e.target.value / 100 }); });
@@ -53,5 +55,5 @@
   APP.on('hunt-win', () => { feast = true; sync(false); clearTimeout(feastT); feastT = setTimeout(() => { feast = false; sync(false); }, 45000); });
   setInterval(() => { if (cur && mode() === 'auto') sync(false); }, 60000);
   if (window.MutationObserver) { const a = document.getElementById('app'); if (a) new MutationObserver(button).observe(a, { childList: true }); } button();
-  LS.Music = { TRACKS, moment, mode, set, panel, label: () => (mode() === 'off' ? T('Coupée') : mode() === 'auto' ? T('Selon le moment') : title(mode())), state: () => ({ id: cur && cur.id, ctx: ac && ac.state, vol: vol() }) };
+  LS.Music = { duck, TRACKS, moment, mode, set, panel, label: () => (mode() === 'off' ? T('Coupée') : mode() === 'auto' ? T('Selon le moment') : title(mode())), state: () => ({ id: cur && cur.id, ctx: ac && ac.state, vol: vol() }) };
 })();
