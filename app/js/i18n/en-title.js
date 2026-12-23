@@ -4,6 +4,9 @@
   Object.assign((LS.I18N_EN = LS.I18N_EN || {}), {
     "Page d’entrée": "Title screen",
     "Commencer": "Start",
+    "Change tes habitudes, un geste par jour, pour ta santé et ta longévité.": "Change your habits, one small action a day, for your health and longevity.",
+    "Fondé sur les données probantes (evidence-based)": "Evidence-based",
+    "174 sources scientifiques, 174 pays": "174 scientific sources, 174 countries",
     "J'ai déjà un compte": "I already have an account",
     "Musique activée": "Music on",
     "Musique coupée": "Music off",

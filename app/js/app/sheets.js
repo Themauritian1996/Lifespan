@@ -90,6 +90,8 @@
   function openSheet(kind, ds) {
     if (kind === 'profiles') return sheetProfiles(ds);
     if (kind === 'edit') return sheetEdit(ds && ds.new ? null : active());
+    if (kind === 'essentials' && APP.sheetEssentials) return APP.sheetEssentials(active());
+    if (kind === 'training' && APP.sheetTraining) return APP.sheetTraining(active());
   }
   const SET_TABS = [['profiles', 'Profils'], ['account', 'Compte'], ['prefs', 'Préférences'], ['univ', 'Univers'], ['rem', 'Rappels'], ['ia', 'IA'], ['sante', 'Santé'], ['data', 'Données']];
   const SET_ICON = {
@@ -450,12 +452,13 @@
     if (isNew) draft.values.weight = 65;
     const steps = [{ id: 'id', label: 'Identité' }].concat(LS.DOMAINS.map((d) => ({ id: d.id, label: d.label })));
     let step = 0, countryQ = '';
+    const seen = new Set(); // étapes ouvertes : leurs réponses comptent comme connues
     const back = sheet(isNew ? 'Nouveau profil' : prof.game && prof.game.quick ? 'Préciser mes habitudes' : 'Modifier le profil', '<div class="steps" role="group" aria-label="Étapes"></div><div data-step-body></div><p class="small" data-err aria-live="polite" style="color:var(--bad)"></p><div class="sheet-foot"><button class="btn" type="button" data-prev>Précédent</button><div class="row"><button class="btn" type="button" data-next>Suivant</button><button class="btn primary" type="button" data-save>Enregistrer</button></div></div>');
     const body = back.querySelector('[data-step-body]');
     const isEx = (id) => draft.excluded.includes(id);
     const setEx = (id, on) => { draft.excluded = draft.excluded.filter((x) => x !== id); if (on) draft.excluded.push(id); };
     const drawSteps = () => { back.querySelector('.steps').innerHTML = steps.map((s, i) => `<button type="button" data-step="${i}" aria-current="${i === step ? 'step' : 'false'}">${i + 1}. ${esc(s.label)}</button>`).join(''); };
-    const pFlat = () => Object.assign({}, draft.values, { height: isEx('height') ? APP.POP_HEIGHT[draft.sex] : draft.height, sex: draft.sex });
+    const pFlat = () => Object.assign({}, draft.values, { height: isEx('height') ? APP.POP_HEIGHT[draft.sex] : draft.height, sex: draft.sex, _age: draft.age, country: draft.country });
     const heightHTML = () => {
       const k = APP.unitKey('height'), hEx = isEx('height');
       const sel = `<select class="unit-sel" data-hunit aria-label="Unité de la taille">${APP.unitsOf('height').map((u) => `<option value="${u.key}" ${u.key === k ? 'selected' : ''}>${esc(u.unit)}</option>`).join('')}</select>`;
@@ -478,6 +481,7 @@
     const draw = () => {
       drawSteps();
       const s = steps[step];
+      seen.add(s.id);
       if (s.id === 'id') {
         body.innerHTML = `<div class="form-grid">
           <div class="field"><label for="e-name">Prénom ou pseudo</label><input type="text" id="e-name" maxlength="30" value="${esc(draft.name)}" placeholder="Ex. Camille"></div>
@@ -531,7 +535,7 @@
           const v = VAR[id];
           if (inc.checked) {
             setEx(id, false);
-            if (draft.values[id] == null && v.kind !== 'bool' && v.kind !== 'select') draft.values[id] = APP.defOf(v);
+            if (draft.values[id] == null && v.kind !== 'bool') draft.values[id] = APP.defOf(v);
             if (id === 'weight' && isEx('height')) { setEx('height', false); toast('La taille est de nouveau incluse : elle sert au calcul de l\'IMC'); }
           } else if (draft.values[id] != null) setEx(id, true);
         }
@@ -561,6 +565,7 @@
         if (isNew || (prof && prof.example)) {
           const np = { id: uid(), name, sex: draft.sex, birth: birth.toISOString(), country: draft.country, height: draft.height, values: draft.values, history: [], checkins: {}, xpLog: {}, quests: [], xp: 0, badges: {}, goal: null, created: new Date().toISOString() };
           if (excluded.length) np.excluded = excluded;
+          np.asked = {}; VARS.forEach((v) => { if (v.need && (seen.has(v.dom) || (prof && prof.asked && prof.asked[v.id]))) np.asked[v.id] = 1; });
           np.history.push({ date: new Date().toISOString(), values: Object.assign({}, draft.values) });
           store.data.profiles[np.id] = np; store.data.activeId = np.id;
           award(np, 'first_profile'); np.xp += 30;
@@ -569,6 +574,8 @@
           Object.assign(prof, { name, sex: draft.sex, country: draft.country, height: draft.height });
           if (excluded.length) prof.excluded = excluded; else delete prof.excluded;
           if (!keepBirth) prof.birth = birth.toISOString();
+          const unk = E.unknownEssentials(prof);
+          if (unk.length) { const a = {}; VARS.forEach((v) => { if (v.need && (!unk.includes(v.id) || seen.has(v.dom))) a[v.id] = 1; }); prof.asked = a; }
           if (prof.game) delete prof.game.quick;
           saveValues(prof, draft.values);
         }
@@ -582,6 +589,9 @@
   function saveValues(prof, values) {
     const cache = lastCtx();
     const before = cache.key && cache.ev ? cache.ev.leTotal : null;
+    // Une essentielle dont la valeur change devient connue
+    const unk = E.unknownEssentials(prof), chg = unk.filter((id) => values[id] !== (prof.values || {})[id]);
+    if (chg.length) { const a = Object.assign({}, prof.asked); VARS.forEach((v) => { if (v.need && (!unk.includes(v.id) || chg.includes(v.id))) a[v.id] = 1; }); prof.asked = a; }
     prof.values = Object.assign({}, values);
     const tk = todayKey(), last = prof.history[prof.history.length - 1];
     const snap = { date: new Date().toISOString(), values: Object.assign({}, values) };

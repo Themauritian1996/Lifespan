@@ -64,7 +64,7 @@
     const d0 = ci || { steps: '', active: '', sleep: '', drinks: '', cigs: '', stress: '', mood: '' };
     const smoker = prof.values.smoke === 'current' || (g && g.targets.smoke === 'former');
     let goalGain = 0;
-    if (g) { const q = Object.assign({}, c.p, goalApplied(prof, c.p)); goalGain = E.core(q).leTotal - c.ev.leTotal; }
+    if (g) { const q = E.follow(c.p, Object.assign({}, c.p, goalApplied(prof, c.p))); goalGain = E.core(q).leTotal - c.ev.leTotal; }
     // XP de la semaine
     const ws = weekStart(now), wk = [];
     for (let i = 0; i < 7; i++) { const x = new Date(ws); x.setDate(ws.getDate() + i); wk.push({ k: todayKey(x), xp: prof.xpLog[todayKey(x)] || 0, today: todayKey(x) === tk }); }
@@ -180,11 +180,11 @@
       checkBadges(prof); rerender();
     });
     $('#apply-avg').addEventListener('click', () => {
-      const days = []; for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); const r = prof.checkins[todayKey(d)]; if (r) days.push(r); }
+      const days = []; for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); const r = prof.checkins[todayKey(d)]; if (!r) continue; days.push(i === 0 && (r.auto || []).length ? Object.assign({}, r, { steps: r.auto.includes('steps') ? null : r.steps, active: r.auto.includes('active') ? null : r.active, today: true }) : r); } // aujourd'hui, lu en cours de journée, n'est pas complet
       if (days.length < 3) { toast('Il faut au moins 3 check-ins sur les 7 derniers jours'); return; }
       const avg = (k) => { const a = days.map((d) => d[k]).filter((x) => x != null && !isNaN(x)); return a.length ? a.reduce((s, x) => s + x, 0) / a.length : null; };
       const v = Object.assign({}, prof.values), set = (id, x) => { if (x != null) v[id] = clamp(Math.round(x / VAR[id].step) * VAR[id].step, VAR[id].min, VAR[id].max); };
-      set('steps', avg('steps')); set('mvpa', avg('active') != null ? avg('active') * 7 : null); set('sleep', avg('sleep')); set('alcohol', avg('drinks') != null ? avg('drinks') * 7 : null); set('stress', avg('stress'));
+      set('steps', avg('steps')); set('mvpa', LS.healthLogic ? LS.healthLogic.weekActive(days) : null); set('sleep', avg('sleep')); set('alcohol', avg('drinks') != null ? avg('drinks') * 7 : null); set('stress', avg('stress'));
       if (prof.values.smoke === 'current') { const cg = avg('cigs'); if (cg != null) { if (cg === 0 && days.length >= 7) { v.smoke = 'former'; v.quit_years = 0; } else set('cpd', Math.max(1, cg)); } }
       saveValues(prof, v); toast('Profil mis à jour avec ta moyenne sur 7 jours'); viewQuests(view, prof);
     });

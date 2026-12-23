@@ -122,7 +122,7 @@ test('manifeste Android : permissions Health Connect en lecture seule, widget, i
   const { patchManifest, patchVariables, patchRootBuild } = await import('../android-extra/patch-android.mjs');
   const base = '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n\n    <application android:label="@string/app_name">\n\n        <activity android:name=".MainActivity" android:exported="true">\n            <intent-filter>\n                <action android:name="android.intent.action.MAIN" />\n            </intent-filter>\n        </activity>\n    </application>\n\n    <uses-permission android:name="android.permission.INTERNET" />\n</manifest>\n';
   const once = patchManifest(base);
-  for (const p of ['READ_STEPS', 'READ_SLEEP', 'READ_EXERCISE']) assert.ok(once.includes('android.permission.health.' + p), p);
+  for (const p of ['READ_STEPS', 'READ_SLEEP', 'READ_EXERCISE', 'READ_VO2_MAX', 'READ_RESTING_HEART_RATE', 'READ_WEIGHT', 'READ_BLOOD_PRESSURE']) assert.ok(once.includes('android.permission.health.' + p), p);
   assert.doesNotMatch(once, /permission\.health\.WRITE_/);
   assert.match(once, /com\.google\.android\.apps\.healthdata/);
   assert.match(once, /ACTION_SHOW_PERMISSIONS_RATIONALE[\s\S]*<\/activity>/);
@@ -179,4 +179,55 @@ test('Health Connect : deux applications sources ne doublent ni les pas, ni la n
     ExerciseSession: [from('tel', { startTime: at(day, 12), endTime: at(day, 12, 30) }), from('montre', { startTime: at(day, 12, 10), endTime: at(day, 12, 40) }), from('montre', { startTime: at(day, 18), endTime: at(day, 18, 20) })]
   }, day);
   assert.deepEqual({ ...r }, { steps: 4000, sleep: 8, active: 60 });
+});
+
+test('moyennes sur 4 semaines : jours sans téléphone ignorés, semaines sans séance comptées, aucun double compte', () => {
+  const now = new Date(2026, 5, 30, 15, 0), keys = H.lastDays(now, 28);
+  assert.equal(keys.length, 28); assert.equal(keys[27], '2026-06-29', 'aujourd\'hui, incomplet, est exclu');
+  const S = (o, k, h1, h2, x) => Object.assign({ metadata: { dataOrigin: o }, startTime: at(k, h1), endTime: at(k, h2) }, x);
+  const recs = { Steps: [], SleepSession: [], ExerciseSession: [], Vo2Max: [], RestingHeartRate: [], Weight: [], BloodPressure: [] };
+  keys.forEach((k, i) => {
+    if (i % 7 !== 0) { recs.Steps.push(S('tel', k, 8, 20, { count: 7000 }), S('montre', k, 8, 20, { count: 8000 })); }
+    recs.SleepSession.push(S('montre', k, 0, 7, { stages: [{ stage: 4, startTime: at(k, 0), endTime: at(k, 6, 30) }, { stage: 7, startTime: at(k, 6, 30), endTime: at(k, 7) }] }));
+    if (i % 7 === 1) recs.ExerciseSession.push(S('montre', k, 18, 19, { exerciseType: 56 }), S('tel', k, 18, 19, { exerciseType: 0 })); // la même course, notée deux fois
+    if (i % 7 === 3) recs.ExerciseSession.push(S('montre', k, 12, 13, { exerciseType: 70 }));
+    if (i % 7 === 5) recs.ExerciseSession.push(S('montre', k, 12, 14, { exerciseType: 79 }), S('montre', k, 20, 21, { exerciseType: 83 }));
+  });
+  recs.Steps.push(S('tel', '2026-06-30', 8, 12, { count: 90000 }));
+  recs.Vo2Max.push({ time: at(keys[3], 9), vo2MillilitersPerMinuteKilogram: 40 }, { time: at(keys[20], 9), vo2MillilitersPerMinuteKilogram: 42.2 });
+  recs.Weight.push({ time: at(keys[20], 9), weight: { unit: 'gram', value: 80200 } });
+  [58, 60, 62].forEach((b, i) => recs.RestingHeartRate.push({ time: at(keys[i], 6), beatsPerMinute: b }));
+  [128, 130].forEach((b, i) => recs.BloodPressure.push({ time: at(keys[i], 6), systolic: { unit: 'mmHg', value: b } }));
+  const a = H.averages(recs, now);
+  assert.equal(a.steps, 8000); assert.equal(a.sleep, 6.5); assert.equal(a.staged, true);
+  assert.deepEqual([a.vig, a.str, a.mod], [60, 60, 120], 'course comptée une fois, yoga ignoré');
+  assert.deepEqual([a.vo2max, a.weight, a.rhr, a.sbp], [42.2, 80.2, 60, null], 'deux tensions ne suffisent pas');
+  assert.equal(H.averages({}, now).days, 0);
+  const few = H.averages({ Steps: recs.Steps.slice(-9, -1) }, now); assert.equal(few.steps, null, 'moins de 7 jours : rien');
+});
+
+test('moyennes proposées, jamais imposées : seulement ce qui change', () => {
+  const L = loadLS(['sources.js', 'model.js', 'engine.js', 'app/health.js']), v = { steps: 5500, mvpa: 90, vig: null, sleep: 6.8, sleep_src: 'dit', strength: 90 };
+  const p = L.healthLogic.proposals({ steps: 8010, sleep: 6.5, staged: true, mod: 120, vig: 60, str: 0, vo2max: 42.2, rhr: null }, v);
+  assert.deepEqual([...p.map((x) => x.id)], ['steps', 'mvpa', 'sleep', 'vo2max'], 'musculation non notée : rien de proposé');
+  assert.equal(p[1].to, 240); assert.equal(p[1].set.vig, 60); assert.equal(p[2].set.sleep_src, 'capteur'); assert.equal(p[3].set.vo2_src, 'montre');
+  const same = L.healthLogic.proposals({ steps: 8000, sleep: null, mod: null }, { ...v, steps: 8000 }); assert.equal(same.length, 0);
+});
+
+test('« Utiliser mes 7 derniers jours » : un jour sans séance vaut 0, pas la moyenne des seuls jours de sport', () => {
+  const d = (active, auto) => ({ active, auto });
+  assert.equal(H.weekActive([d(60, ['active', 'steps']), d(null, ['steps']), d(null, ['steps']), d(null, ['steps']), d(null, ['steps']), d(null, ['steps']), d(null, ['steps'])]), 60);
+  assert.equal(H.weekActive([d(30), d(null), d(30)]), 210, 'bilan à la main laissé vide : ne compte pas');
+  assert.equal(H.weekActive([]), null);
+});
+
+test('relecture : séances jamais notées, test en labo, tension en clinique et ancien profil', () => {
+  assert.equal(H.weekActive([1, 2, 3, 4].map(() => ({ steps: 6000, active: null, auto: ['steps'] }))), null, 'l\'activité saisie n\'est pas mise à 0');
+  const P = loadLS(['sources.js', 'model.js', 'engine.js', 'app/health.js']).healthLogic.proposals;
+  assert.equal(P({ vo2max: 35 }, { vo2max: 48, vo2_src: 'labo' }).length, 0);
+  assert.equal(P({ sbp: 128 }, { sbp: 141, sbp_src: 'clinique' })[0].soft, true);
+  assert.equal(P({ mod: 120, vig: 0, sleep: 7 }, { mvpa: 120, sleep: 7 }).length, 0, 'champs absents d\'un ancien profil');
+  assert.equal(P({ mod: 0, vig: 700 }, {})[0].set.vig, 450);
+  const day = '2026-06-10', n = { metadata: { dataOrigin: 'montre' }, startTime: at('2026-06-09', 23), endTime: at(day, 7) };
+  assert.equal(H.summarize({ SleepSession: [n, { ...n, startTime: at('2026-06-09', 23, 12) }] }, day).sleep, 8, 'même nuit notée deux fois par la même app');
 });

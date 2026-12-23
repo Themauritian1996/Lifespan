@@ -15,7 +15,7 @@ const mk = (sex, age, v = {}, height = sex === 'F' ? 164 : 177) => {
   const p = Object.assign({}, LS.defaultValues(), LS.BASE_PROFILE, v, { sex, height, country: 'FR', _age: age });
   p.weight = (v.bmi ?? p.bmi ?? 26) * (height / 100) ** 2;
   if (v.weight) p.weight = v.weight;
-  ['vo2max', 'grip', 'waist', 'sbp', 'ldl', 'hdl', 'tg', 'hba1c', 'glucose', 'rhr', 'parents'].forEach((k) => { if (!(k in v)) p[k] = null; });
+  ['vo2max', 'grip', 'gait', 'waist', 'sbp', 'ldl', 'hdl', 'tg', 'hba1c', 'glucose', 'rhr', 'parents', 'egfr', 'acr', 'apnea'].forEach((k) => { if (!(k in v)) p[k] = null; });
   return p;
 };
 const LE = (p) => LS.engine.core(p).leTotal;
@@ -54,13 +54,22 @@ check('B6', 'Alcool 45 verres/sem vs 5, H 40 ans (−4 à −5)', LE(mk('M', 40,
 check('B7', 'IMC 35 vs 23, H 40 ans (3–7)', LE(mk('M', 40, { bmi: 23 })) - LE(mk('M', 40, { bmi: 35 })), 3, 7);
 // B8 arrêt à 35 ans
 check('B8', 'Arrêt à 35 ans (20/j) vs continuer, H (~9–10)', LE(mk('M', 35, { smoke: 'former', cpd: 20, quit_years: 0 })) - LE(mk('M', 35, { smoke: 'current', cpd: 20 })), 6.5, 12.5);
+// B9 maladies : Emerging Risk Factors Collaboration, NEJM 2011 (diabète à 50 ans : −6 ans) et JAMA 2015 (deux maladies à 60 ans : −12 ans)
+for (const s of ['M', 'F']) {
+  check('B9', `ERFC 2011 : diabète à 50 ans, ${s} (−6)`, LE(mk(s, 50, {})) - LE(mk(s, 50, { diabetes: true })), 4, 7);
+  check('B9', `ERFC 2015 : diabète + infarctus à 60 ans, ${s} (−12)`, LE(mk(s, 60, {})) - LE(mk(s, 60, { diabetes: true, cvd_hist: true })), 8.5, 13.5);
+}
+// B10 tabac : Jha 2013, arrêt à 45–54 ans ≈ +6 ans
+check('B10', 'Arrêt à 50 ans (20/j) vs continuer, H (~6)', LE(mk('M', 50, { smoke: 'former', cpd: 20, quit_years: 0 })) - LE(mk('M', 50, { smoke: 'current', cpd: 20 })), 4, 8);
+// B11 part de la vie gagnée passée sans incapacité : années saines gagnées / années gagnées, 5 vs 0 facteurs
+for (const s of ['M', 'F']) check('B11', `Années sans incapacité / années gagnées, ${s} (hypothèse prudente)`, (HALE(mk(s, 50, healthy5)) - HALE(mk(s, 50, unhealthy5))) / (LE(mk(s, 50, healthy5)) - LE(mk(s, 50, unhealthy5))), 0.95, 1.4);
 
 console.table(rows);
 // Informations complémentaires
 const p40 = mk('M', 40, {});
 const ev = LS.engine.evaluate(p40);
 console.log('Homme 40 ans valeurs de base :', { LE: ev.leTotal.toFixed(1), HALE: ev.haleTotal.toFixed(1), popLE: ev.popLeTotal.toFixed(1), popHALE: ev.popHaleTotal.toFixed(1), mort10: (ev.mort10 * 100).toFixed(2) + '%', riskAge: ev.riskAge.toFixed(1), score: ev.score });
-console.log('HALE 5 vs 0 (Li 2020 cible +7,6 H / +10,7 F à 50 ans) :', (HALE(mk('M', 50, healthy5)) - HALE(mk('M', 50, unhealthy5))).toFixed(1), (HALE(mk('F', 50, healthy5)) - HALE(mk('F', 50, unhealthy5))).toFixed(1));
+console.log('HALE 5 vs 0 (Li 2020, sans maladie chronique : +9,6 H / +12,5 F à 50 ans) :', (HALE(mk('M', 50, healthy5)) - HALE(mk('M', 50, unhealthy5))).toFixed(1), (HALE(mk('F', 50, healthy5)) - HALE(mk('F', 50, unhealthy5))).toFixed(1));
 const t0 = Date.now(); const lv = LS.engine.levers(mk('M', 45, unhealthy5)); console.log('Leviers (ms) :', Date.now() - t0, lv.list.slice(0, 6).map((l) => l.id + ' +' + l.dLE.toFixed(2)).join(', '), '| tous : +' + lv.all.dLE.toFixed(1));
 const fails = rows.filter((r) => r.ok === 'FAIL').length;
 console.log(fails ? `${fails} benchmark(s) hors zone` : 'Tous les benchmarks sont dans la zone.');

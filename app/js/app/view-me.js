@@ -23,6 +23,7 @@
       ${prof.example ? '<div class="banner"><span><b>Profil exemple.</b> Personnage fictif.</span><button type="button" class="btn sm" data-open="edit">Créer mon profil</button></div>' : ''}
       <ul class="me-list">
         ${quick ? sheet('edit', '', 'Préciser mes habitudes', 'Pour une meilleure estimation') : sheet('edit', '', 'Mes habitudes', 'Modifier mes valeurs')}
+        ${sheet('training', '', 'Entraînement en détail', 'Intensité, musculation, VO2max, pouls')}
         ${APP.coach ? '<li><button type="button" class="me-row" data-coach-open><span><b>Coach</b><span class="xs muted">Objectifs, bilan, question, réglage de l’IA</span></span>' + APP.icon('right') + '</button></li>' : ''}
         ${link('#quests', 'Quêtes', 'Mes quêtes et mon check-in')}
         ${sheet('profiles', 'menu', 'Réglages', 'Affichage, rappels, compte, IA, données')}

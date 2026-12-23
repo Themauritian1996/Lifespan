@@ -15,7 +15,7 @@ export function patchManifest(xml) {
   if (!/windowSoftInputMode/.test(xml)) {
     xml = xml.replace(/(<activity\b[^>]*android:name="\.MainActivity"[^>]*)(>)/, '$1\n            android:windowSoftInputMode="adjustResize"$2');
   }
-  const perms = ['READ_STEPS', 'READ_SLEEP', 'READ_EXERCISE']
+  const perms = ['READ_STEPS', 'READ_SLEEP', 'READ_EXERCISE', 'READ_VO2_MAX', 'READ_RESTING_HEART_RATE', 'READ_WEIGHT', 'READ_BLOOD_PRESSURE']
     .map((p) => `<uses-permission android:name="android.permission.health.${p}" />\n    `).join('');
   xml = add('android.permission.health.READ_STEPS', '<application', perms + '<queries>\n        <package android:name="com.google.android.apps.healthdata" />\n    </queries>\n\n    ');
   // Android 13 et moins : Health Connect ouvre l'app pour expliquer l'usage des données
