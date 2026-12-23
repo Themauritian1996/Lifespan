@@ -6,7 +6,6 @@
     "Sexe (pour les calculs)": "Sex (for the calculations)",
     "Femme": "Female",
     "Homme": "Male",
-    "Choisis un but. Un geste par jour. Vois ce que ça change.": "Choose a goal. One action a day. See what it changes.",
     "J'ai un compte": "I have an account",
     "Sans compte, tes données restent sur cet appareil. Lifespan est un outil d'éducation à la santé, pas un dispositif médical.": "Without an account, your data stays on this device. Lifespan is a health education tool, not a medical device.",
     "Choisis ton but": "Choose your goal",

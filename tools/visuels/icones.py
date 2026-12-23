@@ -10,8 +10,8 @@ from lettrage import word
 
 ROOT = Path(__file__).resolve().parents[2]
 plain = Image.open(Path(__file__).with_name('icone-source.webp')).convert('RGB').resize((1024, 1024), Image.LANCZOS)
-src = plain.convert('RGBA'); w = word(860, arc=-.05, outline=.034, depth=.05); y = 742 - w.height // 2
-shade = Image.new('RGBA', src.size, (20, 34, 26, 0)); shade.putalpha(Image.linear_gradient('L').resize(src.size).point(lambda v: max(0, v - 110) // 2)); src.alpha_composite(shade)
+src = plain.convert('RGBA'); w = word(840, shadow=.8, weight=5); y = 720 - w.height // 2
+shade = Image.new('RGBA', src.size, (14, 40, 34, 0)); shade.putalpha(Image.linear_gradient('L').resize(src.size).point(lambda v: max(0, int(125 - abs(v - 184) * (1.9 if v < 184 else 1.1))))); src.alpha_composite(shade)
 src.alpha_composite(w, ((1024 - w.width) // 2, y)); src = src.convert('RGB')
 app, res = ROOT / 'app/assets', ROOT / 'android-extra/res'
 
