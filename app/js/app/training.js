@@ -50,10 +50,10 @@
     const kids = (id) => LS.VARS.filter((v) => v.parent === id);
     const block = (id) => [VAR[id]].concat(kids(id).filter((v) => !v.info)).map((v) => APP.ctlHTML(v, vals[v.id], undefined, { p: p(), values: vals, pre: 'z-', plain: true })).join('');
     const draw = () => {
-      const f = document.activeElement && body.contains(document.activeElement) ? document.activeElement.id : '';
+      const ae = document.activeElement, inn = ae && body.contains(ae), f = inn ? ae.id : '', fs = inn && ae.dataset.set ? [ae.dataset.set, ae.dataset.val] : null;
       body.innerHTML = ids.map((id) => `<section class="tr-q${touched.has(id) ? ' ok' : ''}" data-q="${id}">${id === 'weight' ? `<div class="field"><label for="z-height">Taille (cm)</label><input type="number" id="z-height" inputmode="numeric" min="120" max="220" step="1" value="${esc(height)}"></div>` : ''}${block(id)}${touched.has(id) ? '' : `<button type="button" class="btn sm" data-ok="${id}">C'est ma valeur</button>`}</section>`).join('');
       if (LS.i18n && LS.i18n.translate) LS.i18n.translate(body);
-      const el = f && document.getElementById(f); if (el) el.focus();
+      const el = f ? document.getElementById(f) : fs && Array.from(body.querySelectorAll('[data-set]')).find((x) => x.dataset.set === fs[0] && x.dataset.val === fs[1]); if (el) el.focus();
     };
     const root = (id) => (VAR[id].parent && VAR[VAR[id].parent] ? VAR[id].parent : id);
     const mark = (id) => { touched.add(root(id)); const q = body.querySelector(`[data-q="${root(id)}"]`); if (q) { q.classList.add('ok'); const b = q.querySelector('[data-ok]'); if (b) b.remove(); } };
@@ -90,7 +90,8 @@
   function sheetTraining(prof) {
     if (!prof) return;
     const v0 = Object.assign({}, LS.defaultValues(), prof.values), p0 = flat(prof, v0), old = p0._age >= 65 || v0.gait != null, le0 = years(prof, v0);
-    const d = { mod: modOf(v0.mvpa, v0.vig), vig: v0.vig || 0, strength: v0.strength, vo2max: v0.vo2max, src: v0.vo2_src || 'montre', rhr: v0.rhr, grip: v0.grip, gait: v0.gait };
+    const vig0 = Math.min(v0.vig || 0, Math.floor((v0.mvpa || 0) / 2)); // activité baissée ailleurs : le total ne regonfle pas
+    const d = { mod: modOf(v0.mvpa, vig0), vig: vig0, strength: v0.strength, vo2max: v0.vo2max, src: v0.vo2_src || 'montre', rhr: v0.rhr, grip: v0.grip, gait: v0.gait };
     const f = (k, label, unit, min, max, step, help) => `<div class="field tr-f"><label for="tr-${k}">${label} <span class="muted">(<span>${unit}</span>)</span></label><input type="number" id="tr-${k}" data-k="${k}" inputmode="decimal" min="${min}" max="${max}" step="${step}" value="${d[k] == null ? '' : esc(+(+d[k]).toFixed(2))}">${help ? `<p class="xs muted">${help}</p>` : ''}</div>`;
     const back = APP.sheet('Entraînement en détail', `<div class="tr">
       <p class="small muted">Tout est facultatif. Laisse vide ce que tu ne connais pas.</p>

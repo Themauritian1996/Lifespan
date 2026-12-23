@@ -52,7 +52,7 @@ profil ─► log-HR par variable ─► domaines (combinaison + rétrécissemen
 
 ### 3.1 Mortalité de base
 - Gompertz-Makeham par sexe : `h0(x) = A + B·e^(b·x)`.
-- `b` fixé (H 0,088 ; F 0,098), `A` fixé (H 3e-4 ; F 1,5e-4), `B` résolu par bissection pour
+- `b` fixé (H 0,088 ; F 0,095), `A` fixé (H 3e-4 ; F 1,5e-4), `B` résolu par bissection pour
   retrouver l'espérance de vie à la naissance du pays choisi.
 - Pays : France (INSEE 2025 : H 80,3 / F 85,9), Belgique, Suisse, Canada, Québec, Royaume-Uni,
   États-Unis. Les valeurs hors France sont des approximations récentes (marquées dans le code).
@@ -78,7 +78,9 @@ profil ─► log-HR par variable ─► domaines (combinaison + rétrécissemen
   - Esprit : facteur le plus fort + 0,3 × autres, borné à [−0,20 ; +0,50] (décès, cœur).
   - Contexte (éducation, revenu) : somme × 0,7.
 - **Médiation IMC** : effet du poids réduit de 18 % si la tension est connue, 10 % si la glycémie, 2 % si le LDL (décès) ; 40/15/5 % (cœur).
-- **Diagnostics** (diabète, HbA1c ≥ 6,5 %, maladie cardiaque, reins) : ni rétrécissement ni atténuation avec l'âge (ERFC 2011, 2015).
+- **Diagnostics** (diabète, maladie cardiaque, reins) : ni rétrécissement ni atténuation avec l'âge (ERFC 2011, 2015).
+  Sucre élevé sans diagnostic : passage progressif (HbA1c 6 → 7 %, glycémie 1,10 → 1,40 g/L), aucun saut.
+- **Suites d'un changement** (`engine.follow`) : la VO₂ max connue suit l'activité, le tour de taille connu suit le poids.
 - **Globale** : chaque domaine × `k` (général 0,70 ; substances 0,92 ; corps 0,80), somme, puis plafond doux
   `C·tanh(L/C)` avec `C = 2,3`. Les substances (tabac surtout) sont peu rétrécies : c'est le facteur le plus
   robuste (HR quasi constants 25–79 ans, Jha 2013).
@@ -91,7 +93,7 @@ l'individu à un **mélange d'archétypes** (sain 25 %, moyen 52 %, fumeur moyen
 `Lpop(x) = ln Σ wᵢ(x)·exp(Lᵢ(x))`, avec **sélection par la survie** : `wᵢ(x) ∝ wᵢ·exp(−(e^(Lᵢ−L̄) − 1)·H₀(30→x))`
 (les profils à risque sont moins nombreux aux âges avancés). Les variables que l'utilisateur ne connaît pas (biomarqueurs) sont
 neutralisées **des deux côtés** (même masque de variables connues).
-Test de contrôle : le profil « moyen » doit retrouver ±1 an l'EV nationale.
+Test de contrôle : le profil « moyen » (jamais fumé, sans maladie) reste entre −0,5 et +3 ans de l'EV nationale, qui compte fumeurs et malades.
 
 ### 3.5 Âge
 - Atténuation des HR avec l'âge (matrice §0) :
@@ -151,7 +153,7 @@ après **toute** modification de coefficient.
 
 | # | Cas | Cible publiée | Tolérance |
 |---|---|---|---|
-| B1 | Profil moyen FR | EV nationale | ±1,5 an |
+| B1 | Profil moyen FR (jamais fumé) | EV nationale | −0,5 à +3 ans |
 | B2 | 5 facteurs sains vs 0, à 50 ans (Li 2018) | +12,2 H / +14,0 F | ±3 ans |
 | B3 | 8 facteurs vs 0, à 40 ans (Nguyen 2024) | +24 H / +20,5 F | ±5 ans |
 | B4 | Fumeur continu vs jamais (Jha 2013) | ≥ 10 ans perdus | 8–13 |

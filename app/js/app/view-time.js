@@ -91,7 +91,7 @@
     $('#cal-prev').addEventListener('click', () => { timeState.month.setMonth(timeState.month.getMonth() - 1); drawCal(); });
     $('#cal-next').addEventListener('click', () => { timeState.month.setMonth(timeState.month.getMonth() + 1); drawCal(); });
     drawCal();
-    const goalLE = lastG ? E.core(Object.assign({}, c.p, goalApplied(prof, c.p))).leTotal : c.ev.leTotal;
+    const goalLE = lastG ? E.core(E.follow(c.p, Object.assign({}, c.p, goalApplied(prof, c.p)))).leTotal : c.ev.leTotal;
     drawLifeGrid($('#life'), c.ev.age, c.ev.leTotal, goalLE);
   }
   function goalApplied(prof, p) {

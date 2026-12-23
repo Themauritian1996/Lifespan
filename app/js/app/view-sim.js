@@ -189,7 +189,7 @@
     const baseSurv = E.survival(base).filter((o) => o.x <= 105).map((o) => ({ x: o.x, y: o.y * 100 }));
     let survTimer = null, raf = null;
 
-    function simProfile() { const q = Object.assign({}, base, simState.values); exc.forEach((id) => { if (id in base) q[id] = base[id]; }); return q; }
+    function simProfile() { const q = Object.assign({}, base, simState.values); exc.forEach((id) => { if (id in base) q[id] = base[id]; }); return E.follow(base, q); }
     function update() {
       raf = null;
       const q = simProfile();

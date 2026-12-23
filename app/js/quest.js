@@ -486,6 +486,7 @@
       if (id === 'insomnia') { kept[id] = Math.round(to); if (kept[id] !== cur) mix.push({ id, a, to: kept[id] }); return; }
       kept[id] = to; pace[id] = eff;
     });
+    if (E.follow) { E.follow(base, kept); E.follow(base, pace); }
     const r = (x) => Math.round(x * 100) / 100, n = E.core(base), k = E.core(kept), p = E.core(pace);
     let pl = p.leTotal, ph = p.haleTotal;
     mix.forEach((m) => { const c = E.core(Object.assign({}, pace, { [m.id]: m.to })); pl += m.a * (c.leTotal - p.leTotal); ph += m.a * (c.haleTotal - p.haleTotal); });

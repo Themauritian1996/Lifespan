@@ -64,7 +64,7 @@
     const d0 = ci || { steps: '', active: '', sleep: '', drinks: '', cigs: '', stress: '', mood: '' };
     const smoker = prof.values.smoke === 'current' || (g && g.targets.smoke === 'former');
     let goalGain = 0;
-    if (g) { const q = Object.assign({}, c.p, goalApplied(prof, c.p)); goalGain = E.core(q).leTotal - c.ev.leTotal; }
+    if (g) { const q = E.follow(c.p, Object.assign({}, c.p, goalApplied(prof, c.p))); goalGain = E.core(q).leTotal - c.ev.leTotal; }
     // XP de la semaine
     const ws = weekStart(now), wk = [];
     for (let i = 0; i < 7; i++) { const x = new Date(ws); x.setDate(ws.getDate() + i); wk.push({ k: todayKey(x), xp: prof.xpLog[todayKey(x)] || 0, today: todayKey(x) === tk }); }

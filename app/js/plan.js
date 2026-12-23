@@ -495,6 +495,7 @@
         if (id === 'smoke') { if (q.smoke !== 'current') return; if (to <= 0) { q.smoke = 'former'; q.quit_years = 0; } else q.cpd = Math.max(1, Math.round(to)); }
         else q[id] = id === 'insomnia' ? Math.round(to) : to;
       });
+      if (E.follow) E.follow(base, q);
       const b = E.core(base), c = E.core(q);
       const r = (x) => (isFinite(x) ? Math.round(x * 100) / 100 : 0);
       return { dLE: r(Math.max(0, c.leTotal - b.leTotal)), dHALE: r(Math.max(0, c.haleTotal - b.haleTotal)) };

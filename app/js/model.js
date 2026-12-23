@@ -42,7 +42,7 @@
   const K = {
     // Activité : milieux des classes d'Arem 2015 (tableau 4, par sexe) ; plateau, sans remontée au-delà.
     mvpa: {
-      m: curve([[0, 1], [75, 0.82], [225, 0.71], [375, 0.63], [625, 0.61], [1150, 0.62]]),
+      m: curve([[0, 1], [75, 0.82], [225, 0.71], [375, 0.63], [625, 0.61]]),
       cvd: curve([[0, 1], [75, 0.83], [150, 0.73], [300, 0.67]]),
       t2d: curve([[0, 1], [150, 0.82], [300, 0.74], [600, 0.71]]),
       dem: curve([[0, 1], [150, 0.82], [300, 0.79]]),
@@ -60,8 +60,8 @@
       dep: curve([[2000, 1], [7000, 0.78]])
     },
     strength: {
-      m: curve([[0, 1], [15, 0.95], [40, 0.9], [100, 0.89], [200, 0.91]]),
-      cvd: curve([[0, 1], [30, 0.94], [60, 0.9], [100, 0.87], [200, 0.88]]),
+      m: curve([[0, 1], [15, 0.95], [40, 0.9], [100, 0.89]]),
+      cvd: curve([[0, 1], [30, 0.94], [60, 0.9], [100, 0.87]]),
       t2d: curve([[0, 1], [60, 0.83]]),
       dem: curve([[0, 1], [60, 0.95]]),
       can: curve([[0, 1], [30, 0.92], [70, 0.96], [200, 0.96]]),
@@ -79,7 +79,7 @@
     waistM: lin([[22, 90], [27.5, 100], [32.5, 110], [37.5, 125]]), // seuil de tour de taille selon l'IMC (Ross 2020)
     waistF: lin([[22, 80], [27.5, 90], [32.5, 105], [37.5, 115]]),
     hba1c: { // sans diabète : Selvin 2010 (milieux de classes) pour la mortalité
-      m: curve([[4.5, 1.1], [5.25, 1], [5.75, 1.18], [6.25, 1.59], [7, 1.65]]),
+      m: curve([[4.5, 1.1], [5.25, 1], [5.75, 1.18], [6.25, 1.59], [7, 1.65], [8, 1.84], [9, 2.12], [10, 2.43]]),
       cvd: curve([[5.25, 1], [5.75, 1.23], [6.25, 1.78], [7, 1.95]]),
       t2d: curve([[4.75, 0.52], [5.25, 1], [5.75, 1.86], [6.25, 4.48], [6.75, 16.47]]),
       dem: curve([[5.6, 1], [6.0, 1.1], [6.5, 1.45]]),
@@ -189,7 +189,7 @@
 
   add({ id: 'strength', dom: 'move', label: 'Renforcement musculaire', short: 'Musculation', unit: 'min/sem', min: 0, max: 300, step: 5, def: 0, unc: [0.87, 0.81, 0.95],
     help: 'Musculation, poids du corps, élastiques, Pilates exigeant. Repère : au moins 2 séances par semaine.', lever: (p) => Math.max(p.strength, 60), att: 2, tau: 0.5, grade: 'B', refs: ['zhang2026rt', 'shailendra2024', 'momma2022', 'shailendra2022', 'zhao2020', 'gorzelitz2022'],
-    formula: '0 → 1,00 ; 15 → 0,95 ; 40 → 0,90 ; 100 → 0,89 ; 200 → 0,91 : moyennes arrondies de Momma 2022, Zhang 2026 et Shailendra 2024, ajustées sur le cardio. S\'ajoute au cardio. Au-delà de 140 min : pas de gain supplémentaire démontré, pas de tort démontré.',
+    formula: '0 → 1,00 ; 15 → 0,95 ; 40 → 0,90 ; 100 → 0,89, puis plateau : moyennes arrondies de Momma 2022, Zhang 2026 et Shailendra 2024, ajustées sur le cardio. S\'ajoute au cardio. Au-delà de 140 min : pas de gain supplémentaire démontré, pas de tort démontré.',
     effects: [['90–119 min/sem', 'Mortalité', 'HR 0,87 (0,81–0,95)', 'zhang2026rt'], ['≥ 120 min/sem', 'Mortalité', 'pas de gain supplémentaire', 'zhang2026rt'], ['Toute vs aucune', 'Mortalité', 'RR 0,85 (0,77–0,93)', 'shailendra2022'], ['~40 min/sem', 'Mortalité', 'RR 0,83', 'momma2022'], ['Toute', 'DT2', 'RR 0,83', 'momma2022'], ['Aérobie + force', 'Mortalité', 'RR 0,60 (0,54–0,67)', 'momma2022'], ['Aérobie + force', 'MCV', 'RR 0,54 (0,41–0,70)', 'momma2022']],
     lhr: (v) => { const o = {}; OUTCOMES.forEach((k) => (o[k] = K.strength[k](v))); return o; } });
 
@@ -205,7 +205,7 @@
 
   add({ id: 'vo2max', dom: 'move', label: 'VO2max (forme cardiorespiratoire)', short: 'VO2max', unit: 'ml/kg/min', min: 12, max: 75, step: 0.5, def: null, opt: true, adv: true, unc: [0.86, 0.83, 0.88],
     help: 'Test d\'effort, test de marche ou montre. Inconnue ? « Entraînement en détail » t\'en donne une idée.', lever: null, att: 2, tau: 0.5, grade: 'A', refs: ['singh2025', 'kodama2009', 'mandsager2018', 'tarp2019', 'kunutsor2026', 'shigdel2019', 'kaminsky2015', 'chms2019', 'molinagarcia2022', 'church2007', 'lee2011crf'],
-    formula: 'Log-HR = ln(0,86) × (METs − METs médians pour l\'âge et le sexe), METs = VO2/3,5, borné à ±4 METs. Montre ou test de marche : × 0,75 (fiabilité). Remplace l\'activité : écart de forme + 30 % de l\'écart d\'activité avec la moyenne. Si tu bouges plus, la VO2max connue monte de 4,2 % à 72 min/sem, 6,0 % à 136 et 8,2 % à 192 (essai DREW), pas davantage.',
+    formula: 'Log-HR = ln(0,86) × (METs − METs médians pour l\'âge et le sexe), METs = VO2/3,5, borné à ±4 METs. Montre ou test de marche : × 0,75 (fiabilité). Remplace l\'activité : écart de forme + 30 % de l\'écart d\'activité avec la moyenne. Si tu bouges plus, la VO2max connue monte de 4,2 % à 72 min/sem, 6,0 % à 136 et 8,2 % à 192, pas davantage (essai DREW, chez des femmes ménopausées sédentaires en surpoids ; appliqué à tous, hypothèse).',
     effects: [['+1 MET', 'Mortalité', 'RR 0,86 (0,83–0,88)', 'singh2025'], ['+1 MET', 'Mortalité CV', 'RR 0,84 (0,80–0,87)', 'singh2025'], ['+1 MET', 'Mortalité', 'RR 0,87 (0,84–0,90)', 'kodama2009'], ['+1 MET', 'DT2', 'RR 0,92, à poids égal', 'tarp2019'], ['Très haute forme', 'Mortalité', 'aucune remontée du risque', 'mandsager2018'], ['Montre à l\'exercice vs test', 'Erreur', '−9,9 à +9,7 ml/kg/min', 'molinagarcia2022'], ['+1 MET gagné', 'Mortalité', '−15 %', 'lee2011crf']],
     lhr: (v, p) => { const d = clamp((v - expectedVO2(p)) / 3.5, -4, 4) * (p.vo2_src === 'labo' ? 1 : 0.75); return O(ln(0.86) * d, ln(0.84) * d, ln(0.92) * d, ln(0.93) * d, ln(0.95) * d, ln(0.93) * d); } });
   add({ id: 'vo2_src', dom: 'move', parent: 'vo2max', label: 'Origine de la VO2max', short: 'Origine VO2max', kind: 'select', def: 'montre', adv: true, lever: null, showIf: (p) => p.vo2max != null, grade: 'B', refs: ['molinagarcia2022', 'kline1987'],
@@ -239,7 +239,7 @@
     lhr: (v) => { const f = v === 2 ? 1 : v === 1 ? 0.33 : 0; return O(f * ln(1.07), f * ln(1.45), f * ln(1.3), 0, 0, f * ln(2.0)); } });
   add({ id: 'apnea', dom: 'sleep', label: 'Apnée du sommeil diagnostiquée', short: 'Apnée', kind: 'select', def: null, opt: true, adv: true, unc: [1.46, 1.14, 1.86],
     options: [[0, 'Non, légère ou traitée'], [1, 'Modérée, non traitée'], [2, 'Sévère, non traitée']], lever: null, att: 2, tau: 1, grade: 'B', refs: ['punjabi2009', 'pan2016apnea', 'benjafield2025'],
-    help: 'Selon ton étude du sommeil. Le traitement se décide avec ton médecin.',
+    help: 'Selon ton étude du sommeil. Le traitement se décide avec ton médecin : les essais n\'ont pas encore montré qu\'il allonge la vie.',
     formula: 'Modérée non traitée : mortalité ln(1,17), MCV ln(1,16). Sévère non traitée : ln(1,46) et ln(1,50). Valeurs ajustées sur l\'IMC. Aucune année promise avec le traitement : les essais ne le montrent pas encore.',
     effects: [['Modérée', 'Mortalité', 'HR 1,17 (0,97–1,42)', 'punjabi2009'], ['Sévère', 'Mortalité', 'HR 1,46 (1,14–1,86)', 'punjabi2009'], ['Pression positive, essais seuls', 'Mortalité', 'HR 0,87 (0,65–1,16)', 'benjafield2025']],
     lhr: (v) => (v === 2 ? O(ln(1.46), ln(1.5)) : v === 1 ? O(ln(1.17), ln(1.16)) : O()) });
@@ -263,16 +263,16 @@
     effects: [['Exposition', 'Mortalité', 'RR 1,18 (1,10–1,27)', 'lv2015'], ['Exposition', 'MCV', 'RR 1,23 (1,16–1,31)', 'lv2015']],
     lhr: (v, p) => (v && p.smoke !== 'current' ? O(ln(1.1), ln(1.16), ln(1.1)) : O()) });
 
-  add({ id: 'alcohol', dom: 'subst', need: true, label: 'Alcool', short: 'Alcool', unit: 'verres/sem', min: 0, max: 70, step: 1, def: 5, unc: [1.14, 1.10, 1.17],
+  add({ id: 'alcohol', dom: 'subst', need: true, label: 'Alcool', short: 'Alcool', unit: 'verres/sem', min: 0, max: 70, step: 1, def: 5,
     help: 'Verre standard de ton pays. Au Canada (13,45 g d\'alcool) : 341 ml de bière, 142 ml de vin ou 43 ml de spiritueux. En France : 10 g.', lever: (p) => Math.min(p.alcohol, 2), att: 2, tau: 1, grade: 'A', refs: ['wood2018', 'ccsa2023', 'kassaw2024', 'bagnardi2015', 'floud2023', 'xu2017', 'zarezadeh2024'],
     formula: 'Aucun effet protecteur retenu (randomisation mendélienne). g = verres × grammes par verre du pays (Canada 13,45 ; États-Unis 14 ; Royaume-Uni 8 ; France 10). Mortalité : ln-HR = 0,0011 × max(0, g − 100). Cancer : ln(1,08) par 100 g/sem (hypothèse). Démence : jusqu\'à ln(1,23) au-delà de 120 g/sem. Repère canadien : 2 verres ou moins par semaine, risque faible.',
     effects: [['≤ 100 g/sem', 'Mortalité', 'Risque minimal', 'wood2018'], ['200–350 g/sem', 'Espérance de vie à 40 ans', '−1 à −2 ans', 'wood2018'], ['> 350 g/sem', 'Espérance de vie à 40 ans', '−4 à −5 ans', 'wood2018'], ['+100 g/sem', 'AVC', 'HR 1,14 (1,10–1,17)', 'wood2018'], ['Alcool génétiquement prédit', 'Mortalité', 'relation linéaire, sans protection', 'kassaw2024'], ['+1 verre/j', 'Cancer du sein', 'RR 1,12 (1,10–1,14)', 'floud2023'], ['> 17,5 g/j', 'Démence', 'RR 1,23 (1,09–1,35)', 'zarezadeh2024']],
     lhr: (v, p) => { const g = v * drinkG(p.country); return O(0.0011 * Math.max(0, g - 100), ln(1.05) * (g / 100), ln(1.1) * Math.max(0, g - 200) / 100, ln(1.23) * clamp((g - 120) / 120, 0, 1), ln(1.08) * (g / 100), ln(1.5) * ramp(g, 140, 350)); } });
 
   add({ id: 'cannabis', dom: 'subst', label: 'Cannabis', short: 'Cannabis', kind: 'select', def: 0, options: [[0, 'Jamais'], [1, 'Occasionnel (≤ 1/mois)'], [2, 'Hebdomadaire'], [3, 'Quotidien']],
-    lever: () => 0, att: 2, tau: 1, grade: 'C', refs: ['storck2025', 'vallee2024'], formula: 'Mortalité : quotidien ln(1,20), hypothèse ; les études ne sont pas significatives. MCV : hebdomadaire ln(1,10), quotidien ln(1,29). Occasionnel : rien de compté. Pas de vraie courbe dose-réponse.',
+    lever: () => 0, att: 2, tau: 1, grade: 'C', refs: ['storck2025', 'vallee2024'], formula: 'Mortalité : rien de compté, les études ne sont pas significatives. MCV : hebdomadaire ln(1,10), quotidien ln(1,29). Occasionnel : rien de compté. Pas de vraie courbe dose-réponse.',
     effects: [['Usage', 'Syndrome coronarien aigu', 'RR 1,29 (1,05–1,59)', 'storck2025'], ['Usage', 'AVC', 'RR 1,20 (1,13–1,26)', 'storck2025'], ['Usage', 'Décès CV', 'RR 2,10 (1,29–3,42)', 'storck2025']],
-    lhr: (v) => O([0, 0, 0, ln(1.2)][v], [0, 0, ln(1.1), ln(1.29)][v], 0, 0, 0, [0, 0, ln(1.2), ln(1.5)][v]) });
+    lhr: (v) => O(0, [0, 0, ln(1.1), ln(1.29)][v], 0, 0, 0, [0, 0, ln(1.2), ln(1.5)][v]) });
 
   add({ id: 'stim', dom: 'subst', label: 'Cocaïne / stimulants', short: 'Stimulants', kind: 'select', def: 0, options: [[0, 'Jamais'], [1, 'Occasionnel'], [2, 'Régulier']], unc: [6.13, 4.15, 9.05],
     help: 'Même occasionnel, l\'usage peut provoquer un infarctus ou une surdose : ce risque n\'est pas chiffré ici.', lever: () => 0, att: 2, tau: 0.5, grade: 'C', refs: ['cocaine_smr'], formula: 'Régulier : 2,48, hypothèse prudente (racine de la SMR 6,13, issue de personnes en traitement). Occasionnel : aucun chiffre fiable, donc rien de compté.',
@@ -332,7 +332,7 @@
     lhr: (v0, p) => { const v = clinicSbp(p, v0); return O(K.sbp(v), ln(1.25) * Math.max(0, v - 115) / 10, 0, (age(p) < 70 ? ln(1.15) : ln(1.05)) * Math.max(0, v - 120) / 10, 0, 0); } });
   add({ id: 'sbp_src', dom: 'clin', parent: 'sbp', label: 'Tension mesurée où ?', short: 'Lieu de mesure', kind: 'select', def: 'clinique', adv: true, lever: null, showIf: (p) => p.sbp != null, grade: 'A', refs: ['niiranen2013'],
     options: [['clinique', 'À la clinique'], ['maison', 'À la maison']], help: 'À la maison, la tension est en moyenne 7 mmHg plus basse : l\'app en tient compte.' });
-  function clinicSbp(p, v) { const x = v == null ? p.sbp : v; return p.sbp_src === 'maison' && x > 121.4 ? Math.max(120, x > 145.4 ? 160 + (x - 145.4) * (20 / 12) : K.home(x)) : x; }
+  function clinicSbp(p, v) { const x = v == null ? p.sbp : v; return p.sbp_src === 'maison' && x > 120 ? Math.max(120, x > 145.4 ? 160 + (x - 145.4) * (20 / 12) : K.home(x)) : x; }
 
   add({ id: 'ldl', dom: 'clin', unc: [0.90, 0.87, 0.93], label: 'LDL-cholestérol', short: 'LDL', unit: 'g/L', min: 0.3, max: 3.2, step: 0.05, def: null, opt: true,
     help: 'Bilan lipidique (g/L). 1 g/L = 2,59 mmol/L.', lever: (p) => (p.ldl != null && p.ldl > 1.15 ? 1.0 : null), att: 1, tau: 1, grade: 'A', refs: ['ctt2010', 'ctt2012', 'johannesen2020'],
@@ -352,19 +352,19 @@
     lhr: (v, p) => O(0, (p.ldl != null && p.hdl != null ? 0 : 0.3) * (p.sex === 'F' ? ln(1.76) : ln(1.32)) * Math.max(0, v * TG_MMOL - 1.7), 0, 0, 0, 0) });
 
   add({ id: 'hba1c', dom: 'clin', label: 'HbA1c', short: 'HbA1c', unit: '%', min: 4, max: 13, step: 0.1, def: null, opt: true, unc: [1.59, 1.34, 1.89],
-    help: 'Hémoglobine glyquée. Si inconnue, la glycémie à jeun est utilisée.', lever: (p) => (p.hba1c == null ? null : p.diabetes || p.hba1c >= 6.5 ? (p.hba1c > 7 ? Math.max(7, p.hba1c - 1) : null) : p.hba1c > 5.7 ? 5.5 : null), att: 1, tau: 0.5, grade: 'A', refs: ['selvin2010', 'zhangy2012', 'zoungas2012', 'wan2020', 'cavero2017', 'cheng2011', 'stratton2000', 'erfc2011'],
-    formula: 'Sans diabète (Selvin 2010) : 4,5 → 1,10 ; 5,25 → 1,00 ; 5,75 → 1,18 ; 6,25 → 1,59. Avec diabète, ou dès 6,5 % : 1,60 jusqu\'à 7 %, puis × 1,15 par point (Zhang 2012), sans rétrécissement. Diabète sans HbA1c : ln(1,8). Aucun gain compté sous 7 % en cas de diabète.',
+    help: 'Hémoglobine glyquée. Si inconnue, la glycémie à jeun est utilisée.', lever: (p) => (p.hba1c == null ? null : p.diabetes ? (p.hba1c > 7 && p._age < 75 ? Math.max(7, p.hba1c - 1) : null) : p.hba1c > 5.7 ? Math.max(5.6, +(p.hba1c - 0.5).toFixed(1)) : null), att: 1, tau: 0.5, grade: 'A', refs: ['selvin2010', 'zhangy2012', 'zoungas2012', 'wan2020', 'cavero2017', 'cheng2011', 'stratton2000', 'erfc2011'],
+    formula: 'Sans diagnostic (Selvin 2010) : 5,25 → 1,00 ; 5,75 → 1,18 ; 6,25 → 1,59 ; 7 → 1,65. Sous 5 %, l\'étude trouve 1,48, sans doute lié à d\'autres maladies : l\'app ne retient que 1,10, par prudence. Diabète diagnostiqué : 1,60 jusqu\'à 7 %, puis × 1,15 par point (Zhang 2012), sans rétrécissement. Diabète sans HbA1c : ln(1,8). Aucun gain compté sous 7 % en cas de diabète, ni après 75 ans : la cible se choisit avec le médecin.',
     effects: [['6,0–6,4 % vs 5,0–5,4 %', 'Mortalité', 'HR 1,59 (1,34–1,89)', 'selvin2010'], ['5,5–5,9 %', 'Mortalité', 'HR 1,18 (1,04–1,35)', 'selvin2010'], ['+1 %, diabète', 'Mortalité', 'RR 1,15 (1,11–1,20)', 'zhangy2012'], ['+1 % au-dessus de 7 %, DT2', 'MCV', 'HR 1,21 (1,18–1,23)', 'wan2020'], ['−1 % HbA1c', 'Infarctus', '−14 %', 'stratton2000'], ['5,5–5,9 % vs < 4,5 %', 'DT2 incident', 'OR 4,87', 'cheng2011'], ['Diabète', 'Mortalité', 'HR 1,80 (1,71–1,90)', 'erfc2011']],
     lhr: (v, p) => glyc(p) });
   add({ id: 'glucose', dom: 'clin', label: 'Glycémie à jeun', short: 'Glycémie', unit: 'g/L', min: 0.6, max: 3, step: 0.01, def: null, opt: true, adv: true, lever: (p) => (p.hba1c == null && !p.diabetes && p.glucose != null && p.glucose > 1.0 ? 0.95 : null), att: 1, tau: 0.5, grade: 'A', refs: ['erfc2011'], help: 'Utilisée seulement si l\'HbA1c est inconnue. À partir de 1,26 g/L (7,0 mmol/L), à confirmer avec un médecin.' });
   add({ id: 'diabetes', dom: 'clin', need: true, unc: [1.80, 1.71, 1.90], label: 'Diabète diagnostiqué', short: 'Diabète', kind: 'bool', def: false, lever: null, att: 1, tau: 0, grade: 'A', refs: ['erfc2011'] });
-  // Diabète connu ou HbA1c ≥ 6,5 % : « diagnostic », sans rétrécissement dans le moteur (LS.util.isDiab).
-  const isDiab = (p) => !!p.diabetes || (p.hba1c != null && p.hba1c >= 6.5) || (p.hba1c == null && p.glucose != null && p.glucose >= 1.26);
+  // Seul un diabète diagnostiqué compte comme maladie. Une valeur élevée sans diagnostic suit sa propre courbe, à confirmer avec un médecin.
+  const isDiab = (p) => !!p.diabetes;
   const DM = O(ln(1.8), ln(2.32), 0, ln(1.6), ln(1.25), ln(1.4));
   function glyc(p) {
     const a = p.hba1c;
     if (isDiab(p)) {
-      if (a == null) return Object.assign({}, DM, !p.diabetes ? { m: Math.max(ln(1.6), K.glucose(p.glucose)) } : {});
+      if (a == null) return Object.assign({}, DM);
       const o = O(); Object.keys(K.hba1cDm).forEach((k) => (o[k] = K.hba1cDm[k](a))); return o;
     }
     if (a == null) return p.glucose != null ? O(K.glucose(p.glucose), K.glucose(p.glucose), K.hba1c.t2d(5.25 + clamp((p.glucose - 1) / 0.26, 0, 1) * 1.2), 0, 0, 0) : O();
@@ -400,7 +400,7 @@
     lhr: (v) => { const r = ramp(v, 3, 10); return O(r * ln(1.17), r * ln(1.22), 0, r * ln(1.44), 0, r * ln(2.0)); } });
 
   add({ id: 'phq', dom: 'mind', label: 'Humeur dépressive (PHQ-9)', short: 'Humeur', unit: '/27', min: 0, max: 27, step: 1, def: 4, unc: [1.38, 1.29, 1.47],
-    help: 'Score PHQ-9. ≥ 10 : parles-en à un·e professionnel·le. En détresse : Canada 9-8-8 (appel ou texto), Québec 1 866 277-3553, France 3114.', lever: (p) => Math.min(p.phq, 4), att: 2, tau: 0.5, grade: 'C', refs: ['machado2018', 'russ2012', 'cuijpers2014', 'livingston2020'],
+    help: 'Score PHQ-9. ≥ 10 : parles-en à un·e professionnel·le. En détresse : Canada 9-8-8 (appel ou texto), Québec 1 866 277-3553, France 3114.', lever: null, att: 2, tau: 0.5, grade: 'C', refs: ['machado2018', 'russ2012', 'cuijpers2014', 'livingston2020'],
     formula: 'Rampe de 4 à 14 (prolongée jusqu\'à 1,2×) : mortalité ln(1,38), MCV ln(1,30), démence ln(1,6), DT2 ln(1,3). Lien de cause à effet non prouvé : aucune année promise en soignant l\'humeur, c\'est important pour d\'autres raisons.',
     effects: [['Dépression, ajusté sur les maladies', 'Mortalité', 'HR 1,38 (1,29–1,47)', 'machado2018'], ['Détresse élevée vs aucune', 'Mortalité', 'HR 1,67 ajusté', 'russ2012'], ['Dépression', 'Mortalité', 'RR 1,52 (1,45–1,59), corrigé du biais de publication', 'cuijpers2014'], ['Dépression', 'Démence', 'RR ~1,9', 'livingston2020']],
     lhr: (v) => { const r = clamp((v - 4) / 10, 0, 1.2); return O(r * ln(1.38), r * ln(1.3), r * ln(1.3), r * ln(1.6), 0, ln(3) * ramp(v, 5, 15)); } });
@@ -462,7 +462,8 @@
   LS.VARS = V;
   LS.VAR = Object.fromEntries(V.map((v) => [v.id, v]));
   LS.OUTCOMES = OUTCOMES;
-  LS.util = { clamp, ramp, curve, lin, bmiOf, expectedVO2, expectedGrip, bmiNadir, isDiab, drinkG, clinicSbp };
+  const waistRef = (p) => (p.sex === 'F' ? K.waistF : K.waistM)(bmiOf(p));
+  LS.util = { waistRef, clamp, ramp, curve, lin, bmiOf, expectedVO2, expectedGrip, bmiNadir, isDiab, drinkG, clinicSbp };
 
   /* ---------- Pays (espérance de vie à la naissance, HALE / EV) ---------- */
   const SRC = 'OMS GHO 2021 (EV et HALE à la naissance)';

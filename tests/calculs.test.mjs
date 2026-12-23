@@ -114,3 +114,31 @@ test('tous les pays, âges et extrêmes donnent un nombre fini et une santé plu
   for (const c of Object.keys(LS.COUNTRIES)) { const e = E.core(mk('F', 40, {}, c)); assert.ok(isFinite(e.leTotal) && e.haleTotal <= e.leTotal && e.leTotal > 40, c); }
   for (const v of LS.VARS.filter((x) => x.step)) for (const x of [v.min, v.max]) for (const a of [18, 66, 95]) { const e = E.core(mk('M', a, { [v.id]: x })); assert.ok(isFinite(e.leTotal) && e.leTotal > a && e.leTotal < 116, `${v.id} ${x} ${a}`); }
 });
+
+/* Défauts trouvés à la relecture du 23 déc. */
+test('aucun saut : HbA1c, glycémie, tension, IMC et les autres curseurs varient par petits pas', () => {
+  const EX = new Set(['weight', 'cpd', 'edu']);
+  for (const v of LS.VARS.filter((x) => x.lhr && x.step && !x.kind && !EX.has(x.id))) for (const a of [30, 68]) {
+    let prev = null; const st = v.step;
+    for (let x = v.min; x <= v.max + 1e-9; x += st) { const y = LE('M', a, { [v.id]: +x.toFixed(3), smoke: 'never' }); if (prev != null) assert.ok(Math.abs(y - prev) < 0.75, `${v.id} ${x} ${a} ans : ${prev} → ${y}`); prev = y; }
+  }
+  assert.ok(Math.abs(LE('M', 45, { hba1c: 6.4 }) - LE('M', 45, { hba1c: 6.5 })) < 0.4);
+  assert.ok(Math.abs(LE('M', 45, { glucose: 1.25 }) - LE('M', 45, { glucose: 1.26 })) < 0.2);
+});
+test('humeur : comptée, jamais vendue comme un gain ; HbA1c après 75 ans : pas de levier', () => {
+  assert.ok(LE('F', 45, { phq: 16 }) < LE('F', 45));
+  assert.ok(!E.levers(mk('F', 45, { phq: 16 })).list.some((l) => l.id === 'phq'));
+  assert.ok(!E.levers(mk('M', 85, { diabetes: true, hba1c: 8.5 })).list.some((l) => l.id === 'hba1c'));
+  assert.equal(LS.VAR.cannabis.lhr(3).m, 0, 'aucun chiffre sans étude');
+});
+test('chaque essentielle inconnue élargit la fourchette du côté du risque', () => {
+  const p = mk('M', 50), lo = E.evaluate(p).leLo;
+  for (const v of LS.VARS.filter((x) => x.need)) assert.ok(E.evaluate({ ...p, _unknown: [v.id] }).leLo < lo - 0.02, v.id);
+});
+test('suites d\'un changement : la VO2max suit l\'activité, le tour de taille suit le poids, sauf choix de la personne', () => {
+  const p = mk('M', 45, { vo2max: 33, vo2_src: 'labo', mvpa: 0 }), q = E.follow(p, { ...p, mvpa: 300 });
+  near(E.core(q).leTotal - E.core(p).leTotal, E.levers(p).list.find((l) => l.id === 'mvpa').dLE, 0.01, 'simulateur = levier');
+  assert.equal(E.follow(p, { ...p, mvpa: 300, vo2max: 40 }).vo2max, 40);
+  const f = mk('F', 50, { bmi: 31, waist: 100 }), w = 27 * 1.64 ** 2, g = E.core(E.follow(f, { ...f, weight: w })).leTotal - E.core(f).leTotal;
+  assert.ok(g > 0.5, 'perdre du poids rapporte aussi avec un tour de taille connu : ' + g);
+});

@@ -94,21 +94,21 @@ Haiku et Sonnet ne sont pas offerts comme aides dans cette session : les tâches
 | Humeur, liens | somme × 0,6 | le plus fort + 30 % des autres | recouvrement des échelles (hypothèse) |
 | Café, régularité du sommeil, cadence, « sportif du week-end » | café compté | rien de compté | preuve trop faible ou aucun effet propre |
 
-Avant et après, espérance de vie au Québec (âge atteint), fourchette entre parenthèses. « Moyen » = jamais fumé, 120 min et 6 000 pas.
+Avant et après, espérance de vie au Québec (âge atteint), fourchette entre parenthèses. « Moyen » = jamais fumé, 120 min et 6 000 pas ; VO₂ max d'un test en labo.
 
 | Profil | Avant | Après | Écart | Années sans incapacité |
 |---|---|---|---|---|
 | Homme 40, moyen | 85,8 (84,5–86,9) | 85,7 (84,6–86,7) | −0,1 | 77,1 → 76,9 |
-| Femme 40, moyenne | 88,7 (87,5–89,8) | 88,7 (87,7–89,7) | +0,0 | 78,1 → 78,0 |
+| Femme 40, moyenne | 88,7 (87,5–89,8) | 88,7 (87,7–89,7) | 0,0 | 78,1 → 78,0 |
 | Homme 40, inactif | 83,3 (83,0–83,6) | 83,1 (81,5–84,6) | −0,2 | 74,5 → 74,2 |
 | Homme 40, 225 min cardio | 86,0 (84,6–87,3) | 86,3 (85,2–87,4) | +0,3 | 77,3 → 77,6 |
 | Homme 40, 300 min + muscu 60 | 87,7 (85,7–89,5) | 87,5 (86,1–88,8) | −0,2 | 79,1 → 78,8 |
-| Homme 40, 300 + muscu 200 | 86,8 (85,1–88,3) | 87,4 (86,1–88,7) | +0,6 | 78,1 → 78,7 |
+| Homme 40, 300 + muscu 200 | 86,8 (85,1–88,3) | 87,5 (86,2–88,8) | +0,7 | 78,1 → 78,8 |
 | Homme 40, VO2max 50 | 88,0 (85,9–89,9) | 88,7 (87,4–89,9) | +0,7 | 79,4 → 80,1 |
 | Homme 40, VO2max 30 | 86,1 (84,7–87,4) | 83,2 (82,0–84,4) | −2,9 | 77,3 → 74,4 |
-| Femme 55, VO2max 32 | 91,1 (89,3–92,7) | 91,1 (90,0–92,1) | +0,0 | 80,5 → 80,5 |
+| Femme 55, VO2max 32 | 91,1 (89,3–92,7) | 91,1 (90,0–92,1) | 0,0 | 80,5 → 80,5 |
 | Fumeur 20/j, 45 ans | 77,5 (75,5–79,6) | 76,3 (74,6–77,9) | −1,2 | 68,5 → 67,2 |
-| Fumeuse 5/j, 35 ans | 83,4 (82,7–84,1) | 83,4 (82,2–84,6) | +0,0 | 72,6 → 72,5 |
+| Fumeuse 5/j, 35 ans | 83,4 (82,7–84,1) | 83,4 (82,2–84,6) | 0,0 | 72,6 → 72,5 |
 | Ex-fumeur, arrêt à 40, 50 ans | 84,9 (84,3–85,5) | 84,6 (83,6–85,6) | −0,3 | 76,1 → 75,7 |
 | Femme 45, IMC 34 | 87,1 (86,6–87,6) | 87,0 (85,9–88,1) | −0,1 | 76,3 → 76,1 |
 | Homme 45, IMC 34 | 83,3 (83,1–83,5) | 82,8 (81,6–84,1) | −0,5 | 74,4 → 73,8 |
@@ -116,13 +116,14 @@ Avant et après, espérance de vie au Québec (âge atteint), fourchette entre p
 | Homme 50, diabète | 83,7 (83,6–83,9) | 80,8 (79,0–82,7) | −2,9 | 74,8 → 71,9 |
 | Homme 60, diabète + infarctus | 82,4 (81,5–83,3) | 77,5 (75,8–79,3) | −4,9 | 73,3 → 68,8 |
 | Femme 60, infarctus | 87,3 (87,2–87,4) | 84,1 (82,9–85,3) | −3,2 | 76,6 → 73,5 |
-| Alcool 14 verres, H 40 | 85,4 (84,3–86,4) | 84,8 (83,8–85,9) | −0,6 | 76,7 → 76,1 |
-| Alcool 30 verres, H 40 | 83,8 (83,3–84,4) | 82,7 (81,5–83,9) | −1,1 | 75,1 → 73,9 |
-| Dort 5 h, F 40 | 88,1 (87,1–89,0) | 88,1 (87,0–89,1) | +0,0 | 77,4 → 77,4 |
+| Alcool 14 verres, H 40 | 85,4 (84,3–86,4) | 84,8 (83,7–85,9) | −0,6 | 76,7 → 76,1 |
+| Alcool 30 verres, H 40 | 83,8 (83,3–84,4) | 82,7 (81,2–84,2) | −1,1 | 75,1 → 73,9 |
+| Dort 5 h, F 40 | 88,1 (87,1–89,0) | 88,1 (87,0–89,1) | 0,0 | 77,4 → 77,4 |
 | Femme 70, active | 92,0 (90,8–93,1) | 92,1 (91,1–93,0) | +0,1 | 81,7 → 81,8 |
 
 ## 10. Limites
 - Les études d'activité sont surtout observationnelles. Chez les aînés, les essais donnent RR 0,93 (0,83–1,04) : le gain réel est probablement plus petit, et l'app le dit.
 - Hypothèses de l'app, non tirées d'une étude : 0,2 (pas), 0,3 (combinaisons), × 0,75 (montre), marges de la fourchette, échelles 0–10 (stress, liens, etc.).
-- Aucun effet promis : traiter l'apnée, soigner l'humeur, baisser l'HbA1c sous 7 %.
+- Aucun effet promis : traiter l'apnée, soigner l'humeur, baisser l'HbA1c sous 7 % ou après 75 ans. Cannabis : aucun effet compté sur la vie, faute d'étude concluante.
+- L'entrée rapide suppose une personne jamais fumeuse et sans maladie connue, donc environ 3 ans de plus que la moyenne du pays : l'app le dit.
 - Health Connect : permissions, lecture et moyennes testées avec des données simulées, pas sur un vrai téléphone. Pouls de repos absent de ce que Samsung Health partage ; Garmin ne partage pas sa VO₂ max.

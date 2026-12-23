@@ -48,9 +48,13 @@
     });
     out.steps = steps.top();
     // Sommeil : nuits qui se terminent ce jour-là, phases « éveillé » (1), « hors du lit » (3) et « éveillé au lit » (7) retirées
-    (recs.SleepSession || []).forEach((r) => {
+    const kept = {}; // la même nuit notée deux fois par la même app : la plus longue compte
+    (recs.SleepSession || []).slice().sort((a, z) => (ms(z.endTime) - ms(z.startTime)) - (ms(a.endTime) - ms(a.startTime))).forEach((r) => {
       const s = ms(r.startTime), e = ms(r.endTime);
       if (!isFinite(s) || !isFinite(e) || e <= s || e < b.start || e >= b.end) return;
+      const l = kept[src(r)] || (kept[src(r)] = []);
+      if (l.some(([x, y]) => Math.min(e, y) - Math.max(s, x) > (e - s) / 2)) return;
+      l.push([s, e]);
       let awake = 0;
       (r.stages || []).forEach((st) => { if (st && (st.stage === 1 || st.stage === 3 || st.stage === 7)) { const a = ms(st.startTime), z = ms(st.endTime); if (z > a) awake += Math.min(z, e) - Math.max(a, s); } });
       sleep.add(r, Math.max(0, e - s - Math.max(0, awake)) / 3600e3);
@@ -113,20 +117,23 @@
   // Ce qui changerait dans le profil : [{ id, from, to, set: {…} }]. Rien n'est appliqué sans l'accord de la personne.
   function proposals(sum, values) {
     const v = values || {}, out = [], V = LS.VAR || {};
-    const put = (id, to, set) => { const d = V[id]; if (to == null || !d) return; const x = +(clampN(Math.round(to / d.step) * d.step, d.min, d.max)).toFixed(2); const s = Object.assign({ [id]: x }, set); if (Object.keys(s).some((k) => v[k] !== s[k])) out.push({ id, from: v[id] == null ? null : v[id], to: x, set: s }); };
+    const put = (id, to, set, soft = false) => { const d = V[id]; if (to == null || !d) return; const x = +(clampN(Math.round(to / d.step) * d.step, d.min, d.max)).toFixed(2); const s = Object.assign({ [id]: x }, set); const cur = (k) => (v[k] == null ? (V[k] && V[k].def != null ? V[k].def : null) : v[k]); if (Object.keys(s).some((k) => cur(k) !== s[k])) out.push({ id, from: v[id] == null ? null : v[id], to: x, set: s, soft }); };
     if (!sum) return out;
     put('steps', sum.steps);
-    if (sum.mod != null) put('mvpa', sum.mod + 2 * (sum.vig || 0), { vig: sum.vig || null });
+    if (sum.mod != null) { const vig = Math.min(sum.vig || 0, 450); put('mvpa', sum.mod + 2 * vig, { vig: vig || null }); }
     if (sum.str) put('strength', sum.str); // 0 : beaucoup de gens ne notent pas leur musculation
     put('sleep', sum.sleep, { sleep_src: sum.staged ? 'capteur' : 'dit' });
-    put('vo2max', sum.vo2max, { vo2_src: 'montre' });
-    put('rhr', sum.rhr); put('weight', sum.weight); put('sbp', sum.sbp, { sbp_src: 'maison' });
+    // Un test d'effort ou une tension prise à la clinique ne sont jamais remplacés d'office
+    if (v.vo2max == null || v.vo2_src !== 'labo') put('vo2max', sum.vo2max, { vo2_src: 'montre' }, v.vo2max != null && v.vo2_src === 'terrain');
+    put('rhr', sum.rhr); put('weight', sum.weight); put('sbp', sum.sbp, { sbp_src: 'maison' }, v.sbp != null && v.sbp_src !== 'maison');
     return out;
   }
   const clampN = (x, a, b) => Math.min(b, Math.max(a, x));
   // Minutes actives par semaine à partir des bilans : un jour rempli par le téléphone sans séance vaut 0, un bilan à la main laissé vide ne compte pas
   function weekActive(days) {
-    const l = (days || []).filter((d) => d && !d.today).map((d) => (d.active != null && !isNaN(d.active) ? Number(d.active) : (d.auto || []).length ? 0 : null)).filter((x) => x != null);
+    const past = (days || []).filter((d) => d && !d.today);
+    if (!past.some((d) => d.active != null && !isNaN(d.active))) return null; // aucune séance lue : accès refusé ou jamais notée, on ne touche à rien
+    const l = past.map((d) => (d.active != null && !isNaN(d.active) ? Number(d.active) : (d.auto || []).length ? 0 : null)).filter((x) => x != null);
     return l.length ? mean(l) * 7 : null;
   }
 
@@ -331,12 +338,18 @@
     } while (token && ++n < 60);
     return out;
   }
+  // Types réellement autorisés (noms Android) ; si l'extension ne sait pas répondre, on tente tout
+  const PERM = { Steps: 'READ_STEPS', SleepSession: 'READ_SLEEP', ExerciseSession: 'READ_EXERCISE', Vo2Max: 'READ_VO2_MAX', RestingHeartRate: 'READ_RESTING_HEART_RATE', Weight: 'READ_WEIGHT', BloodPressure: 'READ_BLOOD_PRESSURE' };
+  const allowed = (r, types) => { const l = (r && r.grantedPermissions) || []; return r && r.hasAllPermissions && !l.length ? types.slice() : types.filter((x) => l.some((p) => String(p).endsWith(PERM[x]))); };
+  async function granted(hc, types) { try { return allowed(await hc.checkHealthPermissions({ read: types, write: [] }), types); } catch (e) { return types.slice(); } }
   // Moyennes sur 4 semaines, à la demande. Gardées dans le profil (jamais appliquées seules).
   async function hcAverages(prof, more) {
     const hc = HC(), g = prof.game || (prof.game = {}), hs = g.health; if (!hc || !hs || !hs.on) return null;
-    if (more && !hs.more) { const r = await hc.requestHealthPermissions({ read: HC_TYPES.concat(HC_MORE), write: [] }); hs.more = !!(r && (r.hasAllPermissions || (r.grantedPermissions || []).length > HC_TYPES.length)); }
+    if (more && !hs.more) { const r = await hc.requestHealthPermissions({ read: HC_TYPES.concat(HC_MORE), write: [] }); hs.more = allowed(r, HC_TYPES.concat(HC_MORE)).some((x) => HC_MORE.includes(x)); }
     const keys = lastDays(Date.now(), AVG_DAYS), range = { type: 'between', startTime: new Date(dayBounds(keys[0]).start - 12 * 3600e3).toISOString(), endTime: new Date().toISOString() }, recs = {};
-    await Promise.all(HC_TYPES.concat(hs.more ? HC_MORE : []).map(async (type) => { try { recs[type] = await readAll(hc, type, range); } catch (e) { recs[type] = []; console.warn('Health Connect', type, e); } }));
+    let failed = false;
+    await Promise.all((await granted(hc, HC_TYPES.concat(hs.more ? HC_MORE : []))).map(async (type) => { try { recs[type] = await readAll(hc, type, range); } catch (e) { failed = true; console.warn('Health Connect', type, e); } }));
+    if (failed) return null; // lecture incomplète : l'ancien bilan reste
     hs.sum = Object.assign(averages(recs, Date.now()), { at: new Date().toISOString() });
     save();
     return hs.sum;
@@ -509,7 +522,7 @@
       if (!hs.sum) return '<p class="small muted">Lifespan peut lire tes pas, ton sommeil et tes séances des 4 dernières semaines et te proposer de les mettre dans ton profil. Tu choisis ce que tu gardes.</p>' + btns;
       if (!props.length) return `<p class="small muted">${hs.sum.days >= AVG_MIN ? 'Ton profil correspond déjà à tes moyennes.' : 'Pas encore assez de données : il faut au moins 7 jours.'}</p>` + btns;
       const val = (id, x) => esc(APP.fmtVal(LS.VAR[id], x, Object.assign({}, prof.values, { height: prof.height })));
-      return `<ul class="hl-sum">${props.map((p) => `<li><label><input type="checkbox" checked data-hl-p="${p.id}"><span><b>${esc(LS.VAR[p.id].label)}</b><span class="xs muted">${p.from == null ? '<span>Inconnu</span>' : val(p.id, p.from)} → ${val(p.id, p.to)}</span></span></label></li>`).join('')}</ul>
+      return `<ul class="hl-sum">${props.map((p) => `<li><label><input type="checkbox"${p.soft ? '' : ' checked'} data-hl-p="${p.id}"><span><b>${esc(LS.VAR[p.id].label)}</b><span class="xs muted">${p.from == null ? '<span>Inconnu</span>' : val(p.id, p.from)} → ${val(p.id, p.to)}</span>${p.soft ? '<span class="xs">Remplace une mesure plus précise : à cocher si tu le veux.</span>' : ''}</span></label></li>`).join('')}</ul>
         <div class="hl-acts"><button type="button" class="btn sm primary" data-hl-use>Mettre dans mon profil</button></div>` + btns;
     };
     const hcBlock = !isNat ? '' : `<div class="hl-sec">
@@ -518,7 +531,7 @@
           ? `<p class="small muted">Connecté. Pas, sommeil et minutes actives d'hier et d'aujourd'hui remplissent ton bilan du jour, sans remplacer ce que tu as saisi toi-même.${last ? ` <span>Dernière lecture :</span> <span data-notr>${esc(lastTxt)}</span>` : ''}</p>
              <div class="hl-acts"><button type="button" class="btn sm primary" data-hl-sync>Mettre à jour</button><button type="button" class="btn sm ghost" data-hl-off>Déconnecter</button></div>
              <h4 class="hl-h">Mes moyennes sur 4 semaines</h4>${avgHTML()}`
-          : `<p class="small muted">Facultatif. Avec ton accord, Lifespan lit seulement tes pas, ton sommeil et tes séances (4 dernières semaines) pour remplir ton bilan du jour et te proposer tes moyennes. Rien n'est écrit dans Health Connect et rien n'est envoyé ailleurs : tout reste sur ce téléphone.</p>
+          : `<p class="small muted">Facultatif. Avec ton accord, Lifespan lit seulement tes pas, ton sommeil et tes séances (4 dernières semaines) pour remplir ton bilan du jour et te proposer tes moyennes. Rien n'est écrit dans Health Connect. Les chiffres restent dans ton profil : sur ce téléphone, et chiffrés en ligne si tu as un compte.</p>
              <div class="hl-acts"><button type="button" class="btn sm primary" data-hl-connect>Connecter Health Connect</button></div>`}
         <p class="small hl-msg" role="status" aria-live="polite" data-hl-msg></p>
       </div>`;
@@ -547,8 +560,8 @@
       redraw(); APP.toast && APP.toast(t('Health Connect connecté'));
     });
     on('[data-hl-sync]', async () => { const days = await hcSync(prof, true); redraw(); msg(days.length ? 'Bilan mis à jour.' : 'Rien de nouveau à ajouter.'); });
-    on('[data-hl-avg]', async () => { msg('Lecture en cours…'); const s = await hcAverages(prof); redraw(); if (!s) msg('Action impossible pour le moment.'); });
-    on('[data-hl-more]', async () => { const s = await hcAverages(prof, true); redraw(); if (!s || !hs.more) msg('Accès refusé. Tu peux l\'autoriser plus tard dans Health Connect.'); });
+    on('[data-hl-avg]', async () => { msg('Lecture en cours…'); const s = await hcAverages(prof); redraw(); if (!s) msg('La lecture a échoué. Tes moyennes d\'avant sont gardées, réessaie plus tard.'); });
+    on('[data-hl-more]', async () => { const s = await hcAverages(prof, true); redraw(); if (hs.more && !s) msg('La lecture a échoué. Tes moyennes d\'avant sont gardées, réessaie plus tard.'); if (!hs.more) msg('Accès refusé. Tu peux l\'autoriser plus tard dans Health Connect.'); });
     on('[data-hl-use]', async () => {
       const keep = new Set(Array.from(el.querySelectorAll('[data-hl-p]:checked'), (x) => x.dataset.hlP)), v = Object.assign({}, prof.values), used = props.filter((p) => keep.has(p.id));
       if (!used.length) { msg('Coche au moins une ligne.'); return; }

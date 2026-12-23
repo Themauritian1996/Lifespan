@@ -220,3 +220,14 @@ test('« Utiliser mes 7 derniers jours » : un jour sans séance vaut 0, pas la 
   assert.equal(H.weekActive([d(30), d(null), d(30)]), 210, 'bilan à la main laissé vide : ne compte pas');
   assert.equal(H.weekActive([]), null);
 });
+
+test('relecture : séances jamais notées, test en labo, tension en clinique et ancien profil', () => {
+  assert.equal(H.weekActive([1, 2, 3, 4].map(() => ({ steps: 6000, active: null, auto: ['steps'] }))), null, 'l\'activité saisie n\'est pas mise à 0');
+  const P = loadLS(['sources.js', 'model.js', 'engine.js', 'app/health.js']).healthLogic.proposals;
+  assert.equal(P({ vo2max: 35 }, { vo2max: 48, vo2_src: 'labo' }).length, 0);
+  assert.equal(P({ sbp: 128 }, { sbp: 141, sbp_src: 'clinique' })[0].soft, true);
+  assert.equal(P({ mod: 120, vig: 0, sleep: 7 }, { mvpa: 120, sleep: 7 }).length, 0, 'champs absents d\'un ancien profil');
+  assert.equal(P({ mod: 0, vig: 700 }, {})[0].set.vig, 450);
+  const day = '2026-06-10', n = { metadata: { dataOrigin: 'montre' }, startTime: at('2026-06-09', 23), endTime: at(day, 7) };
+  assert.equal(H.summarize({ SleepSession: [n, { ...n, startTime: at('2026-06-09', 23, 12) }] }, day).sleep, 8, 'même nuit notée deux fois par la même app');
+});

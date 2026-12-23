@@ -49,6 +49,14 @@
     return q;
   }
 
+  // Suites d'un changement : la VO2max connue suit l'activité, le tour de taille connu suit le poids (même écart au seuil),
+  // sauf si la personne a changé elle-même ces valeurs. Modifie q et le renvoie.
+  function follow(base, q) {
+    if (q.vo2max === base.vo2max) q.vo2max = trainVO2(base.vo2max, base.mvpa, q.mvpa);
+    if (q.waist != null && q.waist === base.waist && q.weight !== base.weight) q.waist = base.waist + LS.util.waistRef(q) - LS.util.waistRef(base);
+    return q;
+  }
+
   /* ---------- Log-HR par domaine ---------- */
   const comb = (a, b, w) => (a <= 0 && b <= 0 ? Math.min(a, b) + w * Math.max(a, b) : a >= 0 && b >= 0 ? Math.max(a, b) + w * Math.min(a, b) : a + b);
   const att1 = (x) => 1 - 0.5 * ramp(x, 55, 85);
@@ -113,9 +121,10 @@
     d.body = ['weight', 'waist'].reduce((a, id) => addTo(a, term(q, id)), Z());
     d.body.m *= kn(0.18, 0.1, 0.02); d.body.cvd *= kn(0.4, 0.15, 0.05); if (glycKnown) d.body.t2d *= 0.5;
     // Diagnostics (diabète, maladie cardiaque, reins) : ni rétrécissement ni atténuation avec l'âge.
-    const diab = isDiab(q);
-    const diag = [diab ? 'hba1c' : null, 'cvd_hist', 'egfr', 'acr'].reduce((a, id) => (id ? addTo(a, term(q, id)) : a), Z());
-    d.clin = ['sbp', 'ldl', 'hdl', 'tg', diab ? null : 'hba1c', 'rhr'].reduce((a, id) => (id ? addTo(a, term(q, id)) : a), Z());
+    // Sucre élevé sans diagnostic : on y passe peu à peu (HbA1c 6 → 7 %, glycémie 1,10 → 1,40 g/L), sans saut.
+    const diab = isDiab(q), gt = term(q, 'hba1c'), gw = diab ? 1 : q.hba1c != null ? ramp(q.hba1c, 6, 7) : q.glucose != null ? ramp(q.glucose, 1.1, 1.4) : 0;
+    const diag = ['cvd_hist', 'egfr', 'acr'].reduce((a, id) => addTo(a, term(q, id)), addTo(Z(), gt, gw));
+    d.clin = ['sbp', 'ldl', 'hdl', 'tg', 'rhr'].reduce((a, id) => addTo(a, term(q, id)), addTo(Z(), gt, 1 - gw));
     const mt = MIND.map((id) => term(q, id));
     d.mind = Z();
     OUT.forEach((k) => (d.mind[k] = strongest(mt, k)));
@@ -292,6 +301,8 @@
     return Math.sqrt(rse * rse + c * c);
   }
   const DIAG = ['cvd_hist', 'egfr', 'acr'];
+  // Essentielles que les profils types ne font pas assez varier : [part des adultes, valeur], ordres de grandeur (hypothèse de l'app)
+  const SPREAD = { diabetes: [[0.1, true]], cvd_hist: [[0.08, true]], sleep: [[0.25, 5.5], [0.1, 9.5]] };
   function band(p) {
     const x = p._age, arch = archetypeProfiles(p), avg = arch[1].p, unk = p._unknown || [];
     const val = (q, v) => { const o = Object.assign({}, q, { _age: x }), t = term(o, v.id); return t ? t.m : 0; };
@@ -301,7 +312,10 @@
       const f = DIAG.includes(v.id) || (v.id === 'hba1c' && isDiab(p)) ? 1 : domFactor(v.dom, x) * (v.dom === 'food' ? P.food : 1);
       const w = v.id === 'steps' ? W_STEPS : v.dom === 'mind' ? 0.6 : 1, mine = val(p, v);
       // Jamais répondue : écarts de la population autour de la valeur supposée (ex. « jamais fumé » alors que certains fument)
-      if (unk.includes(v.id)) arch.forEach((a) => { const e = (val(a.p, v) - mine) * f; if (e > 0) up += a.w * e * e; else dn += a.w * e * e; });
+      const gap = (w, m) => { const e = (m - mine) * f; if (e > 0) up += w * e * e; else dn += w * e * e; };
+      if (SPREAD[v.id] && unk.includes(v.id)) SPREAD[v.id].forEach(([w, x0]) => gap(w, val(Object.assign({}, p, { [v.id]: x0 }), v)));
+      else if (unk.includes(v.id)) arch.forEach((a) => gap(a.w, val(a.p, v)));
+      if (v.id === 'hba1c' && unk.includes('diabetes')) { const e = val(Object.assign({}, p, { diabetes: true }), v) - mine; if (e > 0) up += SPREAD.diabetes[0][0] * e * e; }
       const e = (mine - val(avg, v)) * f * w * relErr(v);
       up += e * e; dn += e * e;
     });
@@ -353,7 +367,8 @@
       q[v.id] = t;
       if (v.id === 'smoke' && t === 'former') q.quit_years = 0;
     });
-    q.vo2max = trainVO2(p.vo2max, p.mvpa, q.mvpa);
+    follow(p, q);
+    if (q.waist != null && q.waist !== p.waist && VAR.waist && (!ids || ids.includes('waist'))) q.waist = Math.min(q.waist, LS.util.waistRef(q));
     return q;
   }
   // Ce que valent les preuves : essais au hasard, cause établie (tabac), ou simple association suivie dans le temps.
@@ -435,7 +450,7 @@
           q[id] = eff[id];
         });
         if (base.smoke === 'former') q.quit_years = (base.quit_years || 0) + m / 12;
-        if (g.targets.vo2max == null) q.vo2max = trainVO2(base.vo2max, base.mvpa, q.mvpa);
+        follow(base, q);
         ageFit(q, base._age, q._age);
         if (m % every === 0) goal.push(pt(m, q));
       }
@@ -453,5 +468,5 @@
 
   function survival(p, opts) { return core(p, Object.assign({}, opts || {}, { noHale: true, record: true })).curve; }
 
-  LS.engine = { unknownEssentials, trainVO2, relErr, band, survival, flat, domains, core, evaluate, levers, applyLevers, leverValue, domainImpact, trajectory, historyPoints, ageAt, addMonths, lsPred, stPred, baseParams, popAt };
+  LS.engine = { unknownEssentials, trainVO2, follow, relErr, band, survival, flat, domains, core, evaluate, levers, applyLevers, leverValue, domainImpact, trajectory, historyPoints, ageAt, addMonths, lsPred, stPred, baseParams, popAt };
 })(typeof window !== 'undefined' ? window : globalThis);
