@@ -38,6 +38,10 @@ jobs:
           grep -n "script src" app/index.html
       - name: Synchroniser le site dans l'app
         run: npx cap sync android
+      - name: Signature fixe
+        env:
+          SIGNATURE_PHRASE: ${{ secrets.SIGNATURE_PHRASE }}
+        run: bash android-extra/signature.sh preparer
       - name: Compiler l'APK
         working-directory: android
         run: |
@@ -45,6 +49,20 @@ jobs:
           ./gradlew assembleDebug --no-daemon
       - name: Renommer
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Lifespan.apk
+      - name: Vérifier la signature
+        env:
+          SIGNATURE_PHRASE: ${{ secrets.SIGNATURE_PHRASE }}
+        run: bash android-extra/signature.sh verifier Lifespan.apk
+      - name: Garder la clé chiffrée à la première construction (jamais sur main)
+        if: github.ref != 'refs/heads/main'
+        run: |
+          git add -N android-extra/signature.p12.enc android-extra/signature.sha256 2>/dev/null || exit 0
+          git diff --quiet -- android-extra/signature.p12.enc && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android-extra/signature.p12.enc android-extra/signature.sha256
+          git commit -m "build(android): clé de signature chiffrée" -- android-extra/signature.p12.enc android-extra/signature.sha256
+          git push origin "HEAD:$GITHUB_REF"
       - uses: actions/upload-artifact@v4
         with:
           name: Lifespan-android
