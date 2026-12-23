@@ -136,7 +136,7 @@ Module pur `app/js/wellbeing.js` (`LS.wellbeing`, chargé après `engine.js`). I
 - Score = `100 × Σ wᵢ·fᵢ / Σ wᵢ (données connues)`, `fᵢ ∈ [0 ; 1]` par courbe linéaire par morceaux ancrée sur les cohortes citées ; poids = hypothèses de modélisation (somme 1 par dimension), chaque composante cite au moins une référence de `sources.js`. Détail complet : `LS.wellbeing.DIMS` et `explain(id)`.
 - Fourchette : demi-largeur 4 (A), 7 (B) ou 12 points (C) × (1 + 1,5 × part des poids inconnus), élargie de 12 %/an en projection. Humeur et clarté mentale étant auto-rapportées : grade C, libellé « indicatif ».
 - Projection `{now, m3, y1, y5}` : les valeurs suivent les objectifs (rampe jusqu'à l'échéance, tabac comme §3.7), puis le score rejoint le niveau permis avec la constante τ ci-dessus (sommeil/énergie : semaines ; cardio : mois ; capital actif : années). Dérive d'âge (colonne « Dérive/an ») atténuée par l'activité, jusqu'à −30 % ; sans objectif = maintien des habitudes + vieillissement.
-- Sources ajoutées en `verify: true` (à confirmer) : watson2015, kredlow2015, ebrahim2013, puetz2006, lim2010, northey2018, hawkins2003.
+- Sources confirmées sur PubMed le 23 déc. 2026 (marque `verify` retirée) : watson2015, kredlow2015, ebrahim2013, puetz2006, lim2010, northey2018, hawkins2003.
 - Tests : `node --test tests/wellbeing.test.mjs`.
 
 ---

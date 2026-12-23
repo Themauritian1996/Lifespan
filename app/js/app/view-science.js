@@ -15,19 +15,20 @@
     const EN = LS.i18n.lang === 'en';
     const c = ctxFor(prof), p = c.p;
     const srcIds = Object.keys(LS.SOURCES);
+    const okIds = srcIds.filter((k) => !LS.SOURCES[k].verify);
     const num = {}; srcIds.forEach((k, i) => (num[k] = i + 1));
     const refLinks = (ids) => ids.map((k) => { const s = LS.SOURCES[k]; if (!s) return ''; return s.url ? `<a href="${s.url}" target="_blank" rel="noopener">[${num[k]}]${s.verify ? ' ⚠' : ''}</a>` : `<span>[${num[k]}]${s.verify ? ' ⚠' : ''}</span>`; }).join('');
     const bench = benchmarks();
     view.innerHTML = `
-      <div class="page-head"><div><h1>Science</h1><p class="sub">Chaque chiffre de Lifespan vient d'une étude publiée. Voici les formules, les courbes, les tests et les sources.</p></div></div>
+      <div class="page-head"><div><h1>Science</h1><p class="sub">Les chiffres cités viennent d'études publiées ; ceux marqués ⚠ restent à confirmer. Voici les formules, les courbes, les tests et les sources.</p></div></div>
       <div class="grid">
         <div class="tile span-2 c3 w6"><h2>Ce que Lifespan calcule</h2><div class="prose small">
-          ${EN ? `<p>Lifespan estimates your <strong>life expectancy</strong>, <strong>healthy years</strong>, <strong>risk age</strong> and <strong>disease risks</strong> from ${VARS.filter((v) => v.lhr).length} variables and ${srcIds.length} sources.</p>
+          ${EN ? `<p>Lifespan estimates your <strong>life expectancy</strong>, <strong>healthy years</strong>, <strong>risk age</strong> and <strong>disease risks</strong> from ${VARS.filter((v) => v.lhr).length} variables and ${okIds.length} sources.</p>
           <p>Effects mostly come from <strong>observational studies</strong>: they are associations. When randomized trials exist (blood pressure, LDL), the model uses them first.</p>
           <p>The "Happiness" and "Stress" figures are <strong>indicative</strong> (grade C): they show a trend, not a measurement.</p></div></div>
         <div class="tile span-2 c3 w6"><h2>What Lifespan is not</h2><div class="prose small">
           <p>It is <strong>not a medical device</strong> nor a diagnosis. Two people with the same values will not live the same life: the model describes averages.</p>
-          <p>Without an account, your data stays <strong>on your device</strong>. With an account, it is <strong>end-to-end encrypted</strong> before being saved online. No tracker.</p>` : `<p>Lifespan estime ton <strong>espérance de vie</strong>, tes <strong>années en bonne santé</strong>, ton <strong>âge de risque</strong> et tes <strong>risques de maladie</strong> à partir de ${VARS.filter((v) => v.lhr).length} variables et de ${srcIds.length} sources.</p>
+          <p>Without an account, your data stays <strong>on your device</strong>. With an account, it is <strong>end-to-end encrypted</strong> before being saved online. No tracker.</p>` : `<p>Lifespan estime ton <strong>espérance de vie</strong>, tes <strong>années en bonne santé</strong>, ton <strong>âge de risque</strong> et tes <strong>risques de maladie</strong> à partir de ${VARS.filter((v) => v.lhr).length} variables et de ${okIds.length} sources.</p>
           <p>Les effets viennent surtout d'<strong>études observationnelles</strong> : ce sont des associations. Quand des essais randomisés existent (tension, LDL), le modèle les privilégie.</p>
           <p>Les chiffres « Bonheur » et « Stress » sont <strong>indicatifs</strong> (grade C) : ils montrent une tendance, pas une mesure.</p></div></div>
         <div class="tile span-2 c3 w6"><h2>Ce que Lifespan n'est pas</h2><div class="prose small">
