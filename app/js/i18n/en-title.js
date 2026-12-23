@@ -4,8 +4,9 @@
   Object.assign((LS.I18N_EN = LS.I18N_EN || {}), {
     "Page d’entrée": "Title screen",
     "Commencer": "Start",
-    "Fondé sur les données": "Built on data",
-    "108 sources scientifiques. Espérance de vie de 174 pays : OMS et instituts nationaux.": "108 scientific sources. Life expectancy for 174 countries: WHO and national institutes.",
+    "Change tes habitudes, un geste par jour, pour ta santé et ta longévité.": "Change your habits, one small action a day, for your health and longevity.",
+    "Fondé sur les données probantes (evidence-based)": "Evidence-based",
+    "108 sources scientifiques, 174 pays": "108 scientific sources, 174 countries",
     "J'ai déjà un compte": "I already have an account",
     "Musique activée": "Music on",
     "Musique coupée": "Music off",
