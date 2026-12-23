@@ -17,7 +17,7 @@
     if (!back) return; const box = back.querySelector('.sc-pick'), view = box.querySelector('.sc-view'); box.querySelector('[data-sc-t]').textContent = it.label || '';
     const show = () => { if (reel) reel.destroy(); view.querySelector('img').src = S.image(id, g()); reel = LS.Reel && !APP.reducedMotion() ? LS.Reel.mount(view, S.plan(id, g()), { onReady: (p) => p.play('go') }) : null; };
     const end = (v) => { S.set(prof, it.key, v); APP.store.save(); if (reel) reel.destroy(); APP.closeSheet(); APP.render(); };
-    bind(box, (n, v) => { id = v; show(); }); box.querySelector('[data-sc-ok]').addEventListener('click', () => end(id)); box.querySelector('[data-sc-auto]').addEventListener('click', () => end('')); show();
+    bind(box, (n, v) => { id = v; show(); if (LS.Sfx) LS.Sfx.play('sc-' + id); }); box.querySelector('[data-sc-ok]').addEventListener('click', () => end(id)); box.querySelector('[data-sc-auto]').addEventListener('click', () => end('')); show();
   }
   Object.assign(APP, { sceneStrip: strip, bindScenes: bind, pickScene: pick });
 })();

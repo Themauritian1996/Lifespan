@@ -72,7 +72,7 @@
   function badgesHTML(prof) {
     const list = APP.BADGES || [], got = list.filter((b) => prof.badges[b.id]).length;
     return `<details class="tile pth-fold" data-fold-k="badges" ${open.badges ? 'open' : ''}><summary><h2>Badges</h2><span class="label" data-notr>${got} / ${list.length}</span></summary>
-      <ul class="pth-badges">${list.map((b) => `<li class="${prof.badges[b.id] ? 'got' : ''}">${APP.badgeImage ? `<img class="bdg" alt="" loading="lazy" src="${esc(APP.badgeImage(b.id))}">` : ''}<span>${esc(T(b.name))}</span>${prof.badges[b.id] ? '<span class="sr-only">Obtenu</span>' : '<span class="sr-only">À débloquer</span>'}</li>`).join('')}</ul></details>`;
+      <ul class="pth-badges">${list.map((b) => `<li class="${prof.badges[b.id] ? 'got' : ''}"><button type="button" data-badge="${esc(b.id)}">${APP.medal ? APP.medal(b.id, !!prof.badges[b.id]) : ''}<span>${esc(T(b.name))}</span>${prof.badges[b.id] ? '<span class="sr-only">Obtenu</span>' : '<span class="sr-only">À débloquer</span>'}</button></li>`).join('')}</ul></details>`;
   }
   function viewPath(view, prof) {
     view.innerHTML = `<div class="pth">

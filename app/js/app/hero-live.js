@@ -10,12 +10,12 @@
   // Scène d'un coup : celle choisie pour cet objectif, sinon devinée
   function sceneOf(h) { if (!S()) return ''; if (h && S().has(h.scene)) return h.scene; const prof = APP.active && APP.active(), it = h && h.key && prof ? itemOf(prof, h.key) : null; return S().of(prof, Object.assign({ stat: h && h.stat }, it || { key: h && h.key })); }
   // Les plans des objectifs du jour sont préparés d'avance, un à la fois
-  function prepare(items) { if (!R() || !S() || off()) return; const prof = APP.active && APP.active(); (items || []).slice(0, 4).forEach((it) => { const p = S().plan(S().of(prof, it), g()); if (p) R().warm(p.src); }); }
+  function prepare(items) { if (!R() || !S() || off()) return; const prof = APP.active && APP.active(); (items || []).slice(0, 4).forEach((it) => { const p = S().plan(S().of(prof, it), g()); if (p) R().warm(p.src); if (LS.Sfx) LS.Sfx.warm(['sc-' + S().of(prof, it)]); }); }
 
   const BEFORE = 1000, LAST = 1900; let cut = null;
   function enter(stage, h, then) {
     const id = sceneOf(h), plan = id && S().plan(id, g()), stat = (S() && S().get(id) && S().get(id).stat) || 'vigueur'; if (!stage || !plan || off()) return false;
-    if (cut) cut.end(); const el = document.createElement('div'), m = {}; el.className = 'hc hc-' + stat; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<div class="hc-in"><img alt=""><i></i></div>'; el.querySelector('img').src = plan.still; stage.appendChild(el);
+    if (cut) cut.end(); if (LS.Sfx) LS.Sfx.play('sc-' + id, { vol: 0.7 }); const el = document.createElement('div'), m = {}; el.className = 'hc hc-' + stat; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<div class="hc-in"><img alt=""><i></i></div>'; el.querySelector('img').src = plan.still; stage.appendChild(el);
     const reel = R() ? R().mount(el.querySelector('.hc-in'), plan, { onReady: (p) => { if (cut === m) p.play('go'); } }) : null; // le film manque : l'image peinte suffit
     // Coup suivant pendant l'entrée : le premier est porté tout de suite, rien n'est perdu
     let hit = false; const land = () => { if (!hit) { hit = true; if (stage.isConnected) then(); } }, t1 = setTimeout(land, BEFORE), t2 = setTimeout(() => m.end(), LAST);
@@ -35,8 +35,8 @@
     el.querySelector('b').textContent = plate ? T(h.name) : T(S().get(id).name); el.querySelector('span').textContent = plate ? '−' + h.dmg + ' ' + T('PV') : T(h.text || 'Ton geste compte.'); img.src = plate && !still ? plate.poster : plan.still; pop = me;
     const scale = (v) => { if (bar) bar.style.transform = `scaleX(${Math.max(0, Math.min(1, v / (h.max || 1)))})`; }; scale(h.before); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
     if (still) scale(h.after);
-    else if (plate) { const reel = me.reel = R() ? R().mount(stage, R().monster(h.mon), {}) : null; enter(stage, h, () => { scale(h.after); if (reel) reel.hit(h.grade < 2 ? 0.45 : 1); const n = document.createElement('b'); n.className = 'tdy-dmg'; n.textContent = '−' + h.dmg; stage.appendChild(n); if (LS.FX && LS.FX.cue) LS.FX.cue('hit'); }); }
-    else { me.reel = R() ? R().mount(stage, plan, { onReady: (p) => { if (pop === me) p.play('go'); } }) : null; if (LS.FX && LS.FX.cue) LS.FX.cue('hit'); }
+    else if (plate) { const reel = me.reel = R() ? R().mount(stage, R().monster(h.mon), {}) : null; enter(stage, h, () => { scale(h.after); if (reel) reel.hit(h.grade < 2 ? 0.45 : 1); if (LS.Sfx) LS.Sfx.play(h.mon + (h.grade < 2 ? '-touche' : '-coup')); const n = document.createElement('b'); n.className = 'tdy-dmg'; n.textContent = '−' + h.dmg; stage.appendChild(n); if (LS.FX && LS.FX.cue) LS.FX.cue('hit'); }); }
+    else { me.reel = R() ? R().mount(stage, plan, { onReady: (p) => { if (pop === me) p.play('go'); } }) : null; if (LS.Sfx) LS.Sfx.play('sc-' + id); if (LS.FX && LS.FX.cue) LS.FX.cue('hit'); }
     me.tm.push(setTimeout(() => { if (pop === me) closePop(); }, still ? 2200 : plate ? 3900 : 2700)); return true;
   }
   // La page change : la carte finit son geste, sauf si une feuille s'ouvre par-dessus

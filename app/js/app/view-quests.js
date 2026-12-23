@@ -89,7 +89,7 @@
       let prog = '';
       if (!got && b.prog) { const [cur, goal] = b.prog(prof); prog = `<div class="prog"><i style="width:${clamp(cur / goal, 0, 1) * 100}%"></i></div><span class="xs muted">${f0(Math.min(cur, goal))} / ${goal}</span>`; }
       const fresh = got && (Date.now() - new Date(prof.badges[b.id]) < 3 * 864e5);
-      return `<div class="badge ${got ? '' : 'locked'} ${fresh ? 'new' : ''}" title="${got ? 'Obtenu le ' + new Date(prof.badges[b.id]).toLocaleDateString(LOC) : 'À débloquer'}">${APP.badgeImage ? `<img class="bdg" alt="" loading="lazy" src="${esc(APP.badgeImage(b.id))}">` : glyphSvg(b.glyph, got)}<span>${esc(b.name)}</span>${b.tier ? `<span class="tier">${b.tier}</span>` : ''}${prog}</div>`;
+      return `<button type="button" data-badge="${esc(b.id)}" class="badge ${got ? '' : 'locked'} ${fresh ? 'new' : ''}" title="${got ? 'Obtenu le ' + new Date(prof.badges[b.id]).toLocaleDateString(LOC) : 'À débloquer'}">${APP.medal ? APP.medal(b.id, got) : glyphSvg(b.glyph, got)}<span>${esc(b.name)}</span>${b.tier ? `<span class="tier">${b.tier}</span>` : ''}${prog}</button>`;
     };
     view.innerHTML = `
       <div class="page-head"><div><h1>Quêtes</h1><p class="sub">Crée tes propres quêtes, note ta journée, gagne de l'XP et débloque des badges. Chaque petite action compte.</p></div>

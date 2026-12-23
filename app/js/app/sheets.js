@@ -118,7 +118,7 @@
     const tabs = setTab === 'menu' ? '' : `<button type="button" class="btn sm set-back" data-settab="menu">${icon('left')}<span>Réglages</span></button><h3 class="set-title">${SUBS[setTab] ? SUBS[setTab][0] : ''}</h3>`;
     let body = '';
     if (setTab === 'menu') {
-      body = `<div class="set-list set-quicks">${quick('<span data-notr>Langue · Language</span>', 'lang', P.lang === 'en' ? 'en' : 'fr', [['fr', 'Français'], ['en', 'English']]).replace(/aria-label="[^"]*"/, 'aria-label="Langue"')}${quick('Animations', 'motion', P.motion, [['auto', 'Activées'], ['reduce', 'Réduites']])}${quick('Sons et vibrations', 'sound', P.sound || 'off', [['off', 'Non'], ['on', 'Oui']])}</div>
+      body = `<div class="set-list set-quicks">${quick('<span data-notr>Langue · Language</span>', 'lang', P.lang === 'en' ? 'en' : 'fr', [['fr', 'Français'], ['en', 'English']]).replace(/aria-label="[^"]*"/, 'aria-label="Langue"')}${quick('Animations', 'motion', P.motion, [['auto', 'Activées'], ['reduce', 'Réduites']])}${quick('Bruitages et vibrations', 'sound', P.sound || 'on', [['off', 'Non'], ['on', 'Oui']])}</div>
         ${group('Toi', ['profiles', 'account'])}${group('L’application', ['prefs', 'musique', 'rem', 'univ'])}${group('Santé et données', ['sante', 'ia', 'data'])}
         <p class="xs muted set-about"><span>Lifespan 3.0 · outil d'éducation à la santé, pas un dispositif médical.</span> <a href="https://github.com/Themauritian1996/Lifespan" target="_blank" rel="noopener">Code source</a></p>`;
     } else if (setTab === 'profiles') {

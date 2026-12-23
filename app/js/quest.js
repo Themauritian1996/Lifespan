@@ -514,7 +514,7 @@
   LS.Quest = {
     MONSTERS, goals, propose, replaces, start, today, battle, settle, advance, projection,
     // Aides du pont et des tests
-    read, sync, setPart, gestures, planned, adherence, damageOf, planKey, statOfKey, isActive: active, seedExample, dk, shift,
+    read, sync, setPart, gestures, gestureDays, planned, adherence, damageOf, planKey, statOfKey, isActive: active, seedExample, dk, shift,
     BALANCE: Object.freeze({ DMG, WEAK, OFF_DMG, OFF_MAX, FIRST_DAYS, DAYS, T0, T_FIRST, T_MIN, T_MAX, IDLE, THIEF_HP, ENOUGH, COINS, COINS_FIRST, COINS_THIEF })
   };
 })(typeof window !== 'undefined' ? window : globalThis);

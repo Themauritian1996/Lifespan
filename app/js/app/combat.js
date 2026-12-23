@@ -182,7 +182,7 @@
     const land = () => {
     if (small) small(); const cv = doc.createElement('canvas'), n = doc.createElement('b'); let on = true, tm = 0; cv.className = 'cb-ink'; n.className = 'tdy-dmg'; n.textContent = '−' + hit.dmg; [cv, n].forEach((x) => { x.setAttribute('aria-hidden', 'true'); st.appendChild(x); });
       const stop = paint(cv, hit.stat, hit.grade < 3 ? 'lite' : clean(hit), () => on && cv.isConnected), cam = st.querySelector('.tdy-cam'); small = () => { if (!on) return; on = false; small = null; clearTimeout(tm); stop(); cv.remove(); n.remove(); }; tm = setTimeout(small, 1750);
-    const live = still() || !APP.liveMonster ? null : APP.liveMonster(); if (live) live.hit(hit.grade < 2 ? 0.45 : 1);
+    const live = still() || !APP.liveMonster ? null : APP.liveMonster(); if (live) live.hit(hit.grade < 2 ? 0.45 : 1); if (LS.Sfx && hit.mon) LS.Sfx.play(hit.mon + (hit.grade < 2 ? '-touche' : '-coup'));
     if (cam && cam.animate) cam.animate(live || hit.grade < 3 ? SHAKE.slice(3) : SHAKE, { duration: live || hit.grade < 3 ? 280 : 480 }); if (LS.FX && LS.FX.cue) LS.FX.cue('hit'); const say = doc.querySelector('[data-tdy-live]'); if (say) say.textContent = T(hit.name) + ' : −' + hit.dmg + ' ' + PV() + ', ' + hit.after + ' / ' + hit.max; };
     // Le geste choisi pour cet objectif entre d'abord en scène
     if (small) small(); if (still() || !(APP.heroEnter && APP.heroEnter(st, hit, land))) { if (APP.heroFlush) APP.heroFlush(); land(); } return true;
@@ -213,7 +213,7 @@
     const o = {
       now: () => Date.now(), later: (f, ms) => setTimeout(f, ms), clear: (t) => clearTimeout(t), win: hit.win, one: tl.one, at: L.impactOf(atk), lead: tl.lead, hold: tl.hold,
       impact() { if (!o.one) toB(); strike(line(hit)); ink(o.one ? 'lite' : clean(hit)); cue('hit'); if (cam.animate) cam.animate(SHAKE, { duration: 580 }); },
-      peace(done) { toB(); if (done) $('.cb-say').textContent = $('[data-live]').textContent = peaceText(hit); else strike(peaceText(hit)); ink('peace'); cue('chest'); if (cam.animate) cam.animate([{ transform: 'scale(1.09)' }, { transform: 'scale(1)' }], { duration: 2600, easing: 'cubic-bezier(.2,.7,.2,1)' }); },
+      peace(done) { toB(); if (LS.Sfx && hit.mon) LS.Sfx.play(hit.mon + '-paix'); if (done) $('.cb-say').textContent = $('[data-live]').textContent = peaceText(hit); else strike(peaceText(hit)); ink('peace'); cue('chest'); if (cam.animate) cam.animate([{ transform: 'scale(1.09)' }, { transform: 'scale(1)' }], { duration: 2600, easing: 'cubic-bezier(.2,.7,.2,1)' }); },
       close(seen) {
         if (!mine()) return; const p = open; open = null; doc.removeEventListener('keydown', key, true); stopInk(); if (fa) fa.destroy(); if (fb) fb.destroy(); if (LS.FX && LS.FX.clearGains) LS.FX.clearGains();
         const b = p.back && p.back.isConnected ? p.back : p.k ? Array.from(doc.querySelectorAll('[data-k]')).find((x) => x.dataset.k === p.k) : null; if (b && (el.contains(doc.activeElement) || doc.activeElement === doc.body)) b.focus({ preventScroll: true });
@@ -333,7 +333,7 @@
     const p = host && keys.length ? pick(...keys) : null; if (!p) return false; const old = Array.from(host.querySelectorAll('.film-plate')), film = lay(host, p, { still: still() }); if (!film) return false;
     film.node.addEventListener(film.node.tagName === 'VIDEO' ? 'loadeddata' : 'load', () => old.forEach((n) => { if (n.pause) n.pause(); n.remove(); }), { once: true }); return true;
   }
-  const fin = (host, result) => { const k = L.finKey(result); return !!k && swap(host, k); }, chest = (host, rarity) => swap(host, ...L.chestKeys(rarity));
+  const fin = (host, result) => { const k = L.finKey(result); return !!k && swap(host, k); }, chest = (host, rarity) => { if (LS.Sfx) LS.Sfx.play('coffre-' + (rarity === 'epique' ? 'rare' : rarity)); return swap(host, ...L.chestKeys(rarity)); };
 
   /* ---------- Humeur de l'accueil et carrure ---------- */
   function mood(st) {
