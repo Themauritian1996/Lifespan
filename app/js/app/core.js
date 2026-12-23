@@ -385,6 +385,7 @@
     const p = E.flat(prof, values);
     const ex = excludedOf(prof);
     if (!ex.length) return p;
+    p._unknown = Array.from(new Set(p._unknown.concat(ex.filter((id) => own(VAR, id) && VAR[id].need)))); // retirée = inconnue : fourchette plus large
     const def = LS.defaultValues();
     if (ex.includes('height')) p.height = POP_HEIGHT[prof.sex] || 170;
     ex.forEach((id) => {
@@ -396,7 +397,7 @@
   }
   function ctxFor(prof) {
     const ex = excludedOf(prof);
-    const key = prof.id + todayKey() + prof.country + prof.sex + prof.height + prof.birth + JSON.stringify(prof.values) + '|' + JSON.stringify(ex);
+    const key = prof.id + todayKey() + prof.country + prof.sex + prof.height + prof.birth + JSON.stringify(prof.values) + '|' + JSON.stringify(ex) + E.unknownEssentials(prof).join();
     if (cache.key === key) return cache;
     const p = flatFor(prof);
     const ev = E.evaluate(p);

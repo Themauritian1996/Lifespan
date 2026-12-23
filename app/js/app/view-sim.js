@@ -34,7 +34,7 @@
     { id: 'sport', label: '150 min de sport', apply: (v) => { v.mvpa = Math.max(v.mvpa, 150); v.strength = Math.max(v.strength, 60); } },
     { id: 'med', label: 'Assiette méditerranéenne', apply: (v) => { v.fv = Math.max(v.fv, 5); v.wg = Math.max(v.wg, 3); v.nuts = Math.max(v.nuts, 5); v.meat = Math.min(v.meat, 3); v.ssb = 0; v.upf = Math.min(v.upf, 15); v.fish = Math.max(v.fish, 2); } },
     { id: 'sleep', label: 'Dormir 7 h 30', apply: (v) => { v.sleep = 7.5; v.insomnia = 0; } },
-    { id: 'alc', label: 'Moins d\'alcool', when: (p) => p.alcohol > 3, apply: (v) => { v.alcohol = Math.min(v.alcohol, 3); } },
+    { id: 'alc', label: 'Moins d\'alcool', when: (p) => p.alcohol > 2, apply: (v) => { v.alcohol = Math.min(v.alcohol, 2); } },
     { id: 'zen', label: 'Moins de stress', apply: (v) => { v.stress = Math.min(v.stress, 3); v.meditation = Math.max(v.meditation, 70); v.nature = Math.max(v.nature, 120); } },
     { id: 'all', label: 'Tout optimiser', apply: (v, p) => { const q = E.applyLevers(p); LS.VARS.forEach((x) => { if (q[x.id] !== p[x.id]) v[x.id] = q[x.id]; }); if (v.smoke === 'former' && p.smoke === 'current') v.quit_years = 0; } }
   ];
@@ -56,13 +56,14 @@
 
   function ctlHTML(v, val, base, opts) {
     opts = opts || {};
+    if (v.info) return ''; // valeur d'information, réglée ailleurs
     const p = opts.p || {};
     if (v.showIf && !v.showIf(Object.assign({}, p, opts.values || {}))) return '';
     const pre = opts.pre || '';
     const help = v.help ? `<div class="ctl-help">${esc(v.help)}</div>` : '';
     const excluded = (opts.excluded || []).includes(v.id);
     const included = !excluded && !(v.opt && val == null);
-    const incl = includeHTML(v.id, v.label, included, pre);
+    const incl = opts.plain ? '' : includeHTML(v.id, v.label, included, pre);
     if (!included) {
       return `<div class="ctl off" data-ctl="${v.id}"><div class="ctl-top"><span class="ctl-name">${esc(v.label)}</span><span class="ctl-val"><b data-out="${v.id}">non renseignée</b></span></div>
         ${incl}<p class="xs muted">Retirée : le calcul utilise la moyenne de la population, sans levier ni objectif.</p>${help}</div>`;
@@ -127,7 +128,7 @@
   }
 
   // Valeur de départ quand une variable inconnue est incluse : défaut du modèle, sinon milieu de l'échelle (sur la grille du pas)
-  const defOf = (v) => (v.def != null ? v.def : +(Math.round(((v.min + v.max) / 2) / v.step) * v.step).toFixed(decOf(v.step)));
+  const defOf = (v) => (v.def != null ? v.def : v.kind === 'select' ? v.options[0][0] : +(Math.round(((v.min + v.max) / 2) / v.step) * v.step).toFixed(decOf(v.step)));
 
   // Nouveau dessin de l'écran sans passer par render() : le Voyage en cours est gardé tel quel, les autres emplacements sont remplis.
   function redraw(view, prof) {
@@ -253,7 +254,7 @@
         // Inclure / retirer : enregistré dans le profil (prof.excluded), prof.values reste intact
         const id = inc.dataset.include, v = VAR[id];
         let list = APP.excludedOf(prof).filter((x) => x !== id);
-        if (inc.checked) { if (simState.values[id] == null && v.kind !== 'bool' && v.kind !== 'select') simState.values[id] = prof.values[id] != null ? prof.values[id] : defOf(v); }
+        if (inc.checked) { if (simState.values[id] == null && v.kind !== 'bool') simState.values[id] = prof.values[id] != null ? prof.values[id] : defOf(v); }
         else if (prof.values[id] != null) { list.push(id); simState.values[id] = prof.values[id]; }
         else simState.values[id] = null;
         if (list.length) prof.excluded = list; else delete prof.excluded;

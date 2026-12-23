@@ -107,7 +107,7 @@
     steps: {
       unit: 'pas/j', lo: 2000, hi: 12000, step: 250, rate: [500, 1000, 1500], maxWeek: () => 1500,
       cur: (v) => num0(v, 'steps', 5500),
-      goal: (v) => (v.steps < 7500 ? 8500 : null),
+      goal: (v, p) => { const old = p && p.birth && (Date.now() - new Date(p.birth)) / 315569e5 >= 60; return v.steps < (old ? 6500 : 7500) ? (old ? 7000 : 9000) : null; },
       mission: (x) => { const n = clamp(Math.round(x / 500) * 500, 2000, 12000); return { title: n + ' pas aujourd\'hui', amount: n, unit: 'pas', xp: 15, mini: 'Marcher 2 min (environ 200 pas)' }; }
     },
     strength: {
@@ -164,10 +164,10 @@
       mission: (x) => ({ title: 'Journée sans viande rouge', amount: null, unit: null, days: spread(Math.max(1, 7 - Math.round(x))), xp: 10, mini: 'Remplacer la viande par des légumineuses à un repas' })
     },
     alcohol: {
-      // Réduction progressive : −1 verre par semaine en douceur, jusqu'à 3 verres par semaine au plus
+      // Réduction progressive : −1 verre par semaine en douceur, jusqu'à 2 verres par semaine au plus (repères canadiens 2023)
       unit: 'verres/sem', lo: 0, hi: 70, step: 1, rate: [1, 2, 3], maxWeek: () => 4,
       cur: (v) => num0(v, 'alcohol', 5),
-      goal: (v) => (v.alcohol > 3 ? 3 : null),
+      goal: (v) => (v.alcohol > 2 ? 2 : null),
       mission: (x) => { const drink = clamp(Math.ceil(Math.round(x) / 2), 0, 6); return { title: 'Journée sans alcool', amount: null, unit: null, days: spread(7 - drink), xp: 15, mini: 'Choisir une boisson sans alcool ce soir' }; }
     },
     smoke: {

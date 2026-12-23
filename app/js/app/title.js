@@ -16,7 +16,7 @@
       const app = document.getElementById('app'), el = document.createElement('section');
       el.className = 'ttl'; el.tabIndex = -1; el.setAttribute('aria-label', T('Page d’entrée'));
       el.innerHTML = `<picture class="ttl-art"><source media="(min-aspect-ratio: 1/1)" srcset="assets/film/titre-h.webp"><img src="assets/film/titre-v.webp" alt="" decoding="async"></picture>
-        <div class="ttl-top"><h1 class="ttl-name"><img src="assets/film/titre-lifespan.webp" alt="Lifespan" width="1100" height="373"></h1><p class="ttl-tag">Change tes habitudes, un geste par jour, pour ta santé et ta longévité.</p><p class="ttl-sci"><b>Fondé sur les données probantes (evidence-based)</b><span>124 sources scientifiques, 174 pays</span></p></div>
+        <div class="ttl-top"><h1 class="ttl-name"><img src="assets/film/titre-lifespan.webp" alt="Lifespan" width="1100" height="373"></h1><p class="ttl-tag">Change tes habitudes, un geste par jour, pour ta santé et ta longévité.</p><p class="ttl-sci"><b>Fondé sur les données probantes (evidence-based)</b><span>174 sources scientifiques, 174 pays</span></p></div>
         <div class="ttl-act"><button type="button" class="ttl-go" data-ttl="go">${back ? 'Continuer' : 'Commencer'}</button>
           ${!back && LS.Cloud && LS.Cloud.enabled ? '<button type="button" class="ttl-alt" data-ttl="signin">J\'ai déjà un compte</button>' : ''}
           ${LS.Music ? `<button type="button" class="ttl-alt ttl-mu" data-ttl="music">${NOTE}<span></span></button>` : ''}</div>`;

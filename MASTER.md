@@ -66,21 +66,24 @@ profil ─► log-HR par variable ─► domaines (combinaison + rétrécissemen
 
 ### 3.3 Combinaison et anti-double comptage
 - Base : **additif sur l'échelle log-HR** (= produit des HR), comme dans la matrice.
-- Recouvrements gérés **par domaine** :
-  - Aérobie : `fort + 0,4 × faible` entre AP modérée-vigoureuse et pas/jour (le plus protecteur
-    compte en entier). Si VO2max connue : `fort + 0,3 × faible` entre forme et activité.
-  - Pas/jour : log-HR × 0,85 (causalité inverse, fragilité).
-  - Force : `fort + 0,3 × faible` entre musculation et force de préhension.
-  - Sédentarité : atténuée par la MVPA (−60 % à 35 min/j, −90 % à 70 min/j ; Ekelund 2016).
-  - Activité (domaine) × 0,85 si aérobie et force sont toutes deux protectrices.
-  - Nutrition : somme × 0,6, bornée à [−0,45 ; +0,45].
-  - Psychosocial : somme × 0,6 (fortes corrélations entre stress, dépression, solitude…).
+- Recouvrements gérés **par domaine** (relu le 23 déc. 2026, voir `docs/SPEC-CALCULS-SANTE.md`) :
+  - Aérobie : `fort + 0,2 × faible` entre minutes d'activité et pas (corrélation 0,82, Hamaya 2024 ; 0,2 = hypothèse).
+    Zéro des pas à 4 000 pas/j, le quotidien d'une personne sans séance. Pas/jour : log-HR × 0,74 (suivis ≥ 6 ans, Paluch 2022).
+  - VO₂ max connue : écart de forme + 0,3 × écart d'activité avec l'adulte moyen (120 min, 6 000 pas). Montre ou test de marche : × 0,75.
+    L'écart à la médiane de l'âge (VO₂ max, préhension) est gardé en vieillissant. Bouger plus fait monter la VO₂ max connue (DREW) : jamais l'inverse.
+  - Force : `fort + 0,3 × faible` entre musculation et préhension ; s'ajoute au cardio.
+  - Vitesse de marche (≥ 65 ans) : combinée à 30 % avec le reste du mouvement ; jamais un levier.
+  - Sédentarité : atténuée par l'activité (−60 % à 35 min/j, −83 % à 70 min/j ; Ekelund 2016).
+  - Nutrition : somme × 0,5, bornée à ±0,35. Café non compté.
+  - Esprit : facteur le plus fort + 0,3 × autres, borné à [−0,20 ; +0,50] (décès, cœur).
   - Contexte (éducation, revenu) : somme × 0,7.
-- **Médiation IMC** : le coefficient de l'IMC (et du tour de taille) est réduit jusqu'à 50 % selon
-  le nombre de biomarqueurs connus parmi PAS, LDL, HbA1c (46–76 % du surrisque IMC passe par eux).
-- **Globale** : chaque domaine × `k` (général 0,70 ; substances 0,92 ; corps 0,85), somme, puis plafond doux
+- **Médiation IMC** : effet du poids réduit de 18 % si la tension est connue, 10 % si la glycémie, 2 % si le LDL (décès) ; 40/15/5 % (cœur).
+- **Diagnostics** (diabète, HbA1c ≥ 6,5 %, maladie cardiaque, reins) : ni rétrécissement ni atténuation avec l'âge (ERFC 2011, 2015).
+- **Globale** : chaque domaine × `k` (général 0,70 ; substances 0,92 ; corps 0,80), somme, puis plafond doux
   `C·tanh(L/C)` avec `C = 2,3`. Les substances (tabac surtout) sont peu rétrécies : c'est le facteur le plus
   robuste (HR quasi constants 25–79 ans, Jha 2013).
+- **Obligatoires** : âge, sexe, pays. **Essentielles** (`need`) : tabac, activité, poids, sommeil, alcool, diabète, antécédent cardiaque.
+  Jamais répondues (`prof.asked`) : valeur courante utilisée, dite à l'écran, fourchette élargie. Tout le reste est facultatif et neutre si inconnu.
 
 ### 3.4 Relatif à la population
 La mortalité nationale inclut déjà la distribution des facteurs de risque. On compare donc
@@ -104,7 +107,7 @@ Test de contrôle : le profil « moyen » doit retrouver ±1 an l'EV nationale.
 | Sortie | Méthode |
 |---|---|
 | Espérance de vie (EV) | ∫ S(x) dx, pas de 0,25 an jusqu'à 115 ans ; log-HR évalué tous les 2,5 ans puis interpolé |
-| Fourchette | R(x) × 0,6 et × 1,4 |
+| Fourchette | 80 % sur la moyenne des personnes semblables : Σ (effet × √(erreur publiée² + marge²))² + dispersion des essentielles inconnues + 0,08² ; marge A 0,10, B 0,30, C 0,50 (hypothèse) ; jamais nulle |
 | EV en bonne santé (EVBS) | Sullivan : prévalence d'incapacité logistique π(x + Δ), calibrée sur HALE OMS (France 2021 : H 71,3 / F 74,4) ; Δ = âge de risque morbidité |
 | Mortalité à 10 ans | 1 − S(a+10)/S(a) |
 | Âge de risque | a + R(a)/b |
@@ -156,6 +159,9 @@ après **toute** modification de coefficient.
 | B6 | Alcool > 350 g/sem à 40 ans (Wood 2018) | −4 à −5 ans | ±1,5 |
 | B7 | IMC 35 vs 23 à 40 ans (Peeters 2003) | −3 à −7 ans | dans la zone |
 | B8 | Arrêt du tabac à 35 ans (Jha 2013) | ~ +9–10 ans | ±2,5 |
+| B9 | Diabète à 50 ans ; diabète + infarctus à 60 ans (ERFC 2011, 2015) | −6 ; −12 ans | 4–7 ; 8,5–13,5 |
+| B10 | Arrêt du tabac à 50 ans (Jha 2013) | ~ +6 ans | 4–8 |
+| B11 | Années sans incapacité gagnées / années gagnées | hypothèse prudente | 0,95–1,4 |
 
 ---
 
@@ -332,3 +338,7 @@ Scripts classiques (pas de modules ES) pour que l'app s'ouvre aussi en `file://`
 | 2026-12-12 | Dimensions de bien-être : 6 scores 0–100 avec fourchette et projections à 3 mois / 1 an / 5 ans (module `wellbeing.js`, §3.8) ; humeur et clarté mentale en grade C « indicatif » | Demande utilisateur (T4) ; moteur d'EV inchangé, benchmarks §4 intacts |
 | 2026-12-12 | Univers (T6) : 5 univers prêts à l'emploi + créateur libre ; palette d'un univers créé dérivée de 2 couleurs et corrigée automatiquement à 4,5:1 ; aucune saisie exécutée (pas de CSS ni de code libre) | Demande utilisateur (« liquid coding ») ; lisibilité AA garantie et sécurité (§6, §6 ter) |
 | 2026-09-27 | Arrêt du tabac dans une projection : à l'échéance de l'objectif | L'objectif s'exprime « non-fumeur d'ici telle date » ; la baisse de risque suit ensuite le modèle Jha |
+| 2026-12-23 | Calculs relus à la source (231 fiches) : pas, activité par sexe, musculation, VO₂ max, sommeil mesuré, tabac, alcool par pays, poids, tension, HbA1c, humeur ; diagnostics sans rétrécissement ; kBody 0,85 → 0,80 ; fourchette fondée sur les intervalles publiés | Demande de Chris ; 21 repères sur 21 dans leur zone |
+| 2026-12-23 | Drogues en usage occasionnel : plus rien de compté, avertissement de surdose affiché | Aucun chiffre fiable ; remplace « × 0,2 » |
+| 2026-12-23 | Verre standard selon le pays (Canada 13,45 g), cible 2 verres/sem | Repères canadiens 2023 ; remplace « 10 g » partout |
+| 2026-12-23 | Health Connect : moyennes sur 4 semaines proposées, jamais appliquées seules | Pas de saisie écrasée, pas de double compte |

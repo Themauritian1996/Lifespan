@@ -16,6 +16,9 @@
   const WIDGET_KEY = 'lifespan.widget';
   const REMINDER_ID = 9001; // identifiants réservés 9000–9099
   const HC_TYPES = ['Steps', 'SleepSession', 'ExerciseSession'];
+  // Demandés à part, quand la personne veut aussi remplir ces mesures
+  const HC_MORE = ['Vo2Max', 'RestingHeartRate', 'Weight', 'BloodPressure'];
+  const AVG_DAYS = 28, AVG_MIN = 7; // moyennes sur 4 semaines complètes, au moins 7 jours de données
   const FIELDS = ['steps', 'sleep', 'active'];
   const dk = (d) => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
   const parseDay = (k) => { const [y, m, d] = String(k).split('-').map(Number); return new Date(y, m - 1, d, 0, 0, 0, 0); };
@@ -44,12 +47,12 @@
       if (share > 0) steps.add(r, n * share);
     });
     out.steps = steps.top();
-    // Sommeil : nuits qui se terminent ce jour-là, phases « éveillé » (1) et « hors du lit » (3) retirées
+    // Sommeil : nuits qui se terminent ce jour-là, phases « éveillé » (1), « hors du lit » (3) et « éveillé au lit » (7) retirées
     (recs.SleepSession || []).forEach((r) => {
       const s = ms(r.startTime), e = ms(r.endTime);
       if (!isFinite(s) || !isFinite(e) || e <= s || e < b.start || e >= b.end) return;
       let awake = 0;
-      (r.stages || []).forEach((st) => { if (st && (st.stage === 1 || st.stage === 3)) { const a = ms(st.startTime), z = ms(st.endTime); if (z > a) awake += Math.min(z, e) - Math.max(a, s); } });
+      (r.stages || []).forEach((st) => { if (st && (st.stage === 1 || st.stage === 3 || st.stage === 7)) { const a = ms(st.startTime), z = ms(st.endTime); if (z > a) awake += Math.min(z, e) - Math.max(a, s); } });
       sleep.add(r, Math.max(0, e - s - Math.max(0, awake)) / 3600e3);
     });
     out.sleep = sleep.top();
@@ -64,6 +67,67 @@
     if (out.sleep != null) out.sleep = Math.min(16, Math.round(out.sleep * 10) / 10);
     if (out.active != null) out.active = Math.min(1440, Math.round(out.active));
     return out;
+  }
+
+  // Codes de séance Android (androidx.health.connect.client.records.ExerciseSessionRecord)
+  // vigoureux : au moins 6 fois la dépense de repos dans le Compendium des activités physiques ; le doute va à « modéré ».
+  const VIG = new Set([10, 11, 36, 38, 44, 50, 51, 52, 55, 56, 57, 64, 66, 68, 69, 80]);
+  const STR = new Set([13, 70, 81]); // poids du corps, musculation, haltérophilie
+  const NONE = new Set([33, 47, 48, 58, 71, 83]); // respiration, parapente, Pilates, voile, étirements, yoga : pas de l'aérobie
+  const kindOf = (code) => { const c = Number(code); return VIG.has(c) ? 'vig' : STR.has(c) ? 'str' : NONE.has(c) ? null : 'mod'; };
+  // Jours complets avant aujourd'hui, du plus ancien au plus récent
+  function lastDays(now, n) { const out = []; for (let i = n; i >= 1; i--) { const d = new Date(now || Date.now()); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); out.push(dk(d)); } return out; }
+  const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
+  /* Moyennes proposées au profil : { days, steps, sleep, staged, mod, vig, str (min/sem), vo2max, rhr, weight, sbp, bp }.
+     - pas et sommeil : moyenne des jours qui ont des données (un jour sans téléphone n'est pas un jour à 0 pas) ;
+     - séances : total ramené à la semaine sur toute la période couverte, jours sans séance compris ;
+     - séances qui se chevauchent : chaque minute compte une fois, au titre de la première commencée ;
+     - VO2max, poids : dernière mesure ; pouls : moyenne ; tension : moyenne d'au moins 3 mesures. */
+  function averages(recs, now) {
+    const keys = lastDays(now, AVG_DAYS), by = keys.map((k) => summarize(recs, k)), t0 = dayBounds(keys[0]).start, t1 = dayBounds(keys[keys.length - 1]).end;
+    const st = by.map((d) => d.steps).filter((x) => x != null && x > 0), sl = by.map((d) => d.sleep).filter((x) => x != null && x > 0);
+    const out = { days: 0, steps: null, sleep: null, staged: false, mod: null, vig: null, str: null, vo2max: null, rhr: null, weight: null, sbp: null, bp: 0 };
+    if (st.length >= AVG_MIN) out.steps = Math.round(mean(st));
+    if (sl.length >= AVG_MIN) out.sleep = Math.round(mean(sl) * 10) / 10;
+    // Phases connues la plupart des nuits : la durée est un temps endormi, pas un temps au lit
+    const nights = (recs.SleepSession || []).filter((r) => { const e = ms(r.endTime); return e >= t0 && e < t1; });
+    out.staged = nights.length > 0 && nights.filter((r) => (r.stages || []).some((x) => x && [4, 5, 6].includes(x.stage))).length * 2 > nights.length;
+    const first = by.findIndex((d) => d.steps != null || d.sleep != null || d.active != null);
+    out.days = first < 0 ? 0 : keys.length - first;
+    if (out.days >= AVG_MIN && (recs.ExerciseSession || []).length) {
+      const a0 = dayBounds(keys[first]).start, tot = { mod: 0, vig: 0, str: 0 }; let end = 0;
+      (recs.ExerciseSession || []).map((r) => [Math.max(ms(r.startTime), a0), Math.min(ms(r.endTime), t1), kindOf(r.exerciseType)]).filter(([s, e]) => isFinite(s) && isFinite(e) && e > s).sort((x, y) => x[0] - y[0])
+        .forEach(([s, e, k]) => { const m = (e - Math.max(s, end)) / 60e3; if (m > 0) { if (k) tot[k] += m; end = e; } });
+      Object.keys(tot).forEach((k) => { out[k] = Math.round((tot[k] / out.days) * 7); });
+    }
+    const inWin = (type) => (recs[type] || []).filter((r) => { const x = ms(r.time); return x >= t0 && x <= new Date(now || Date.now()).getTime(); }).sort((x, y) => ms(x.time) - ms(y.time));
+    const ok = (x, a, b) => { const n = Number(x); return isFinite(n) && n >= a && n <= b ? n : null; };
+    const lastOf = (type, f) => { const l = inWin(type).map(f).filter((x) => x != null); return l.length ? l[l.length - 1] : null; };
+    out.vo2max = lastOf('Vo2Max', (r) => ok(r.vo2MillilitersPerMinuteKilogram, 12, 75));
+    const kg = (w) => (w ? ok(w.unit === 'pound' ? w.value * 0.45359 : w.unit === 'gram' ? w.value / 1000 : w.unit === 'ounce' ? w.value * 0.02835 : w.unit && w.unit !== 'kilogram' ? NaN : w.value, 30, 250) : null);
+    out.weight = lastOf('Weight', (r) => kg(r.weight));
+    const hr = inWin('RestingHeartRate').map((r) => ok(r.beatsPerMinute, 38, 120)).filter((x) => x != null); if (hr.length >= 3) out.rhr = Math.round(mean(hr));
+    const bp = inWin('BloodPressure').map((r) => ok(r.systolic && r.systolic.value, 85, 210)).filter((x) => x != null); out.bp = bp.length; if (bp.length >= 3) out.sbp = Math.round(mean(bp));
+    return out;
+  }
+  // Ce qui changerait dans le profil : [{ id, from, to, set: {…} }]. Rien n'est appliqué sans l'accord de la personne.
+  function proposals(sum, values) {
+    const v = values || {}, out = [], V = LS.VAR || {};
+    const put = (id, to, set) => { const d = V[id]; if (to == null || !d) return; const x = +(clampN(Math.round(to / d.step) * d.step, d.min, d.max)).toFixed(2); const s = Object.assign({ [id]: x }, set); if (Object.keys(s).some((k) => v[k] !== s[k])) out.push({ id, from: v[id] == null ? null : v[id], to: x, set: s }); };
+    if (!sum) return out;
+    put('steps', sum.steps);
+    if (sum.mod != null) put('mvpa', sum.mod + 2 * (sum.vig || 0), { vig: sum.vig || null });
+    if (sum.str) put('strength', sum.str); // 0 : beaucoup de gens ne notent pas leur musculation
+    put('sleep', sum.sleep, { sleep_src: sum.staged ? 'capteur' : 'dit' });
+    put('vo2max', sum.vo2max, { vo2_src: 'montre' });
+    put('rhr', sum.rhr); put('weight', sum.weight); put('sbp', sum.sbp, { sbp_src: 'maison' });
+    return out;
+  }
+  const clampN = (x, a, b) => Math.min(b, Math.max(a, x));
+  // Minutes actives par semaine à partir des bilans : un jour rempli par le téléphone sans séance vaut 0, un bilan à la main laissé vide ne compte pas
+  function weekActive(days) {
+    const l = (days || []).filter((d) => d && !d.today).map((d) => (d.active != null && !isNaN(d.active) ? Number(d.active) : (d.auto || []).length ? 0 : null)).filter((x) => x != null);
+    return l.length ? mean(l) * 7 : null;
   }
 
   // Fusion dans le bilan du jour : un champ n'est rempli que s'il est vide ou déjà rempli automatiquement
@@ -222,7 +286,7 @@
     }).slice(0, NOTIF_IDS[1] - NOTIF_IDS[0] + 1).map((n, i) => Object.assign({}, n, { id: NOTIF_IDS[0] + i, at: n.at.getTime() }));
   }
 
-  LS.healthLogic = { QUEUE_KEY, QUEUE_MAX, queueParse, queueToggle, queuePlan, queueAck, widgetGoal, NOTIF_IDS, notifPrefs, lastActiveDay, planNotifs, WIDGET_KEY, REMINDER_ID, HC_TYPES, dayBounds, syncDays, queryRange, summarize, mergeCheckin, applyDays, recordHour, bestHour, hourText, widgetData };
+  LS.healthLogic = { QUEUE_KEY, QUEUE_MAX, queueParse, queueToggle, queuePlan, queueAck, widgetGoal, NOTIF_IDS, notifPrefs, lastActiveDay, planNotifs, WIDGET_KEY, REMINDER_ID, HC_TYPES, HC_MORE, AVG_DAYS, kindOf, lastDays, averages, proposals, weekActive, dayBounds, syncDays, queryRange, summarize, mergeCheckin, applyDays, recordHour, bestHour, hourText, widgetData };
 
   /* ---------- Application (navigateur / Android) ---------- */
   if (typeof APP.on !== 'function') return;
@@ -258,6 +322,25 @@
     if (ok) { await hcSync(prof, true); autoCheck(prof); }
     return ok;
   }
+  // Lit toutes les pages (l'extension en rend 1 000 enregistrements au plus à la fois)
+  async function readAll(hc, type, range) {
+    const out = []; let token, n = 0;
+    do {
+      const r = (await hc.readRecords(Object.assign({ type, timeRangeFilter: range, pageSize: 1000 }, token ? { pageToken: token } : {}))) || {};
+      out.push(...(r.records || [])); token = r.pageToken || null;
+    } while (token && ++n < 60);
+    return out;
+  }
+  // Moyennes sur 4 semaines, à la demande. Gardées dans le profil (jamais appliquées seules).
+  async function hcAverages(prof, more) {
+    const hc = HC(), g = prof.game || (prof.game = {}), hs = g.health; if (!hc || !hs || !hs.on) return null;
+    if (more && !hs.more) { const r = await hc.requestHealthPermissions({ read: HC_TYPES.concat(HC_MORE), write: [] }); hs.more = !!(r && (r.hasAllPermissions || (r.grantedPermissions || []).length > HC_TYPES.length)); }
+    const keys = lastDays(Date.now(), AVG_DAYS), range = { type: 'between', startTime: new Date(dayBounds(keys[0]).start - 12 * 3600e3).toISOString(), endTime: new Date().toISOString() }, recs = {};
+    await Promise.all(HC_TYPES.concat(hs.more ? HC_MORE : []).map(async (type) => { try { recs[type] = await readAll(hc, type, range); } catch (e) { recs[type] = []; console.warn('Health Connect', type, e); } }));
+    hs.sum = Object.assign(averages(recs, Date.now()), { at: new Date().toISOString() });
+    save();
+    return hs.sum;
+  }
   let syncing = null;
   async function hcSync(prof, force) {
     const g = prof && prof.game, hs = g && g.health, hc = HC();
@@ -269,7 +352,7 @@
       for (const k of syncDays()) {
         const recs = {};
         for (const type of HC_TYPES) {
-          try { recs[type] = ((await hc.readRecords({ type, timeRangeFilter: queryRange(k) })) || {}).records || []; } catch (e) { recs[type] = []; console.warn('Health Connect', type, e); }
+          try { recs[type] = await readAll(hc, type, queryRange(k)); } catch (e) { recs[type] = []; console.warn('Health Connect', type, e); }
         }
         byDay[k] = summarize(recs, k);
       }
@@ -420,12 +503,22 @@
     const hs = g.health || {}, sr = g.smartRem || {}, h = smartReminder(prof);
     const last = hs.at ? new Date(hs.at) : null;
     const lastTxt = last ? last.toLocaleString(LS.i18n && LS.i18n.locale || 'fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    const props = hs.sum ? proposals(hs.sum, prof.values) : [];
+    const avgHTML = () => {
+      const btns = `<div class="hl-acts"><button type="button" class="btn sm${props.length ? ' ghost' : ' primary'}" data-hl-avg>${hs.sum ? 'Recalculer' : 'Calculer mes moyennes'}</button>${hs.more ? '' : '<button type="button" class="btn sm ghost" data-hl-more>Ajouter VO2max, pouls, poids et tension</button>'}</div>`;
+      if (!hs.sum) return '<p class="small muted">Lifespan peut lire tes pas, ton sommeil et tes séances des 4 dernières semaines et te proposer de les mettre dans ton profil. Tu choisis ce que tu gardes.</p>' + btns;
+      if (!props.length) return `<p class="small muted">${hs.sum.days >= AVG_MIN ? 'Ton profil correspond déjà à tes moyennes.' : 'Pas encore assez de données : il faut au moins 7 jours.'}</p>` + btns;
+      const val = (id, x) => esc(APP.fmtVal(LS.VAR[id], x, Object.assign({}, prof.values, { height: prof.height })));
+      return `<ul class="hl-sum">${props.map((p) => `<li><label><input type="checkbox" checked data-hl-p="${p.id}"><span><b>${esc(LS.VAR[p.id].label)}</b><span class="xs muted">${p.from == null ? '<span>Inconnu</span>' : val(p.id, p.from)} → ${val(p.id, p.to)}</span></span></label></li>`).join('')}</ul>
+        <div class="hl-acts"><button type="button" class="btn sm primary" data-hl-use>Mettre dans mon profil</button></div>` + btns;
+    };
     const hcBlock = !isNat ? '' : `<div class="hl-sec">
         <h3 class="hl-h" id="hl-h-hc">Health Connect</h3>
         ${hs.on
           ? `<p class="small muted">Connecté. Pas, sommeil et minutes actives d'hier et d'aujourd'hui remplissent ton bilan du jour, sans remplacer ce que tu as saisi toi-même.${last ? ` <span>Dernière lecture :</span> <span data-notr>${esc(lastTxt)}</span>` : ''}</p>
-             <div class="hl-acts"><button type="button" class="btn sm primary" data-hl-sync>Mettre à jour</button><button type="button" class="btn sm ghost" data-hl-off>Déconnecter</button></div>`
-          : `<p class="small muted">Facultatif. Avec ton accord, Lifespan lit seulement tes pas, ton sommeil et tes minutes actives (hier et aujourd'hui) pour remplir ton bilan du jour. Rien n'est écrit dans Health Connect et rien n'est envoyé ailleurs : tout reste sur ce téléphone.</p>
+             <div class="hl-acts"><button type="button" class="btn sm primary" data-hl-sync>Mettre à jour</button><button type="button" class="btn sm ghost" data-hl-off>Déconnecter</button></div>
+             <h4 class="hl-h">Mes moyennes sur 4 semaines</h4>${avgHTML()}`
+          : `<p class="small muted">Facultatif. Avec ton accord, Lifespan lit seulement tes pas, ton sommeil et tes séances (4 dernières semaines) pour remplir ton bilan du jour et te proposer tes moyennes. Rien n'est écrit dans Health Connect et rien n'est envoyé ailleurs : tout reste sur ce téléphone.</p>
              <div class="hl-acts"><button type="button" class="btn sm primary" data-hl-connect>Connecter Health Connect</button></div>`}
         <p class="small hl-msg" role="status" aria-live="polite" data-hl-msg></p>
       </div>`;
@@ -454,6 +547,17 @@
       redraw(); APP.toast && APP.toast(t('Health Connect connecté'));
     });
     on('[data-hl-sync]', async () => { const days = await hcSync(prof, true); redraw(); msg(days.length ? 'Bilan mis à jour.' : 'Rien de nouveau à ajouter.'); });
+    on('[data-hl-avg]', async () => { msg('Lecture en cours…'); const s = await hcAverages(prof); redraw(); if (!s) msg('Action impossible pour le moment.'); });
+    on('[data-hl-more]', async () => { const s = await hcAverages(prof, true); redraw(); if (!s || !hs.more) msg('Accès refusé. Tu peux l\'autoriser plus tard dans Health Connect.'); });
+    on('[data-hl-use]', async () => {
+      const keep = new Set(Array.from(el.querySelectorAll('[data-hl-p]:checked'), (x) => x.dataset.hlP)), v = Object.assign({}, prof.values), used = props.filter((p) => keep.has(p.id));
+      if (!used.length) { msg('Coche au moins une ligne.'); return; }
+      used.forEach((p) => Object.assign(v, p.set));
+      // Mesurées et acceptées : ces réponses sont connues, même si la valeur ne change pas ; une variable retirée revient dans le calcul
+      const unk = LS.engine.unknownEssentials(prof); if (unk.length) { prof.asked = Object.assign({}, prof.asked); LS.VARS.forEach((x) => { if (x.need && (!unk.includes(x.id) || keep.has(x.id))) prof.asked[x.id] = 1; }); }
+      if (Array.isArray(prof.excluded)) { prof.excluded = prof.excluded.filter((id) => !keep.has(id)); if (!prof.excluded.length) delete prof.excluded; }
+      APP.saveValues(prof, v); redraw(); APP.toast && APP.toast(t('Profil mis à jour avec tes moyennes'));
+    });
     on('[data-hl-off]', async () => { await hcDisconnect(prof); redraw(); });
     on('[data-hl-rem]', async (b) => {
       g.smartRem = { on: true, hour: Number(b.dataset.hlRem) }; save();
@@ -490,5 +594,5 @@
     });
   }
   APP.slot('health', (el, prof) => healthPanel(el, prof));
-  Object.assign(APP, { smartReminder, healthPanel, healthConnect: hcConnect, healthSync: (prof) => hcSync(prof || APP.active(), true), widgetDrain: (prof) => widgetDrain(prof || APP.active()), widgetRefresh: (prof) => widgetWrite(prof || APP.active()) });
+  Object.assign(APP, { smartReminder, healthPanel, healthConnect: hcConnect, healthAverages: hcAverages, healthSync: (prof) => hcSync(prof || APP.active(), true), widgetDrain: (prof) => widgetDrain(prof || APP.active()), widgetRefresh: (prof) => widgetWrite(prof || APP.active()) });
 })();

@@ -295,25 +295,23 @@
   function band(p) {
     const x = p._age, arch = archetypeProfiles(p), avg = arch[1].p, unk = p._unknown || [];
     const val = (q, v) => { const o = Object.assign({}, q, { _age: x }), t = term(o, v.id); return t ? t.m : 0; };
-    let s2 = P.sd0 * P.sd0;
+    let up = P.sd0 * P.sd0, dn = up; // plus de risque, moins de risque
     LS.VARS.forEach((v) => {
       if (!v.lhr && v.id !== 'hba1c') return;
       const f = DIAG.includes(v.id) || (v.id === 'hba1c' && isDiab(p)) ? 1 : domFactor(v.dom, x) * (v.dom === 'food' ? P.food : 1);
-      const w = v.id === 'steps' ? W_STEPS : v.dom === 'mind' ? 0.6 : 1;
-      if (unk.includes(v.id)) { // jamais demandée : dispersion de la population
-        const vs = arch.map((a) => ({ w: a.w, m: val(a.p, v) })), mu = vs.reduce((s, a) => s + a.w * a.m, 0);
-        s2 += f * f * vs.reduce((s, a) => s + a.w * (a.m - mu) * (a.m - mu), 0);
-      }
-      const e = (val(p, v) - val(avg, v)) * f * w * relErr(v);
-      s2 += e * e;
+      const w = v.id === 'steps' ? W_STEPS : v.dom === 'mind' ? 0.6 : 1, mine = val(p, v);
+      // Jamais répondue : écarts de la population autour de la valeur supposée (ex. « jamais fumé » alors que certains fument)
+      if (unk.includes(v.id)) arch.forEach((a) => { const e = (val(a.p, v) - mine) * f; if (e > 0) up += a.w * e * e; else dn += a.w * e * e; });
+      const e = (mine - val(avg, v)) * f * w * relErr(v);
+      up += e * e; dn += e * e;
     });
-    return P.z * Math.sqrt(s2);
+    return { up: P.z * Math.sqrt(up), dn: P.z * Math.sqrt(dn) };
   }
 
   function evaluate(p, opts) {
     opts = opts || {};
     const c = core(p);
-    const u = band(p), lo = core(p, { shift: u, noHale: true }), hi = core(p, { shift: -u, noHale: true });
+    const u = band(p), lo = core(p, { shift: u.up, noHale: true }), hi = core(p, { shift: -u.dn, noHale: true });
     const popE = core(Object.assign({}, p), { scale: 0, noHale: false });
     // Risques par maladie
     const di = domains(p, p._age), pop = popAt(p, p._age);
