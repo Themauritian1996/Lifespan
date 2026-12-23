@@ -13,7 +13,7 @@
   // 'none' pas de but · 'rest' Repos · 'won' monstre apaisé, suite à lancer · 'fight' combat en cours
   const modeOf = (b, resting, hunting) => (!hunting ? 'none' : resting ? 'rest' : !b ? 'none' : b.won || b.settled ? 'won' : 'fight');
   // Tant que la signature ne change pas, la page n'est pas reconstruite
-  const signature = (o) => [o.day || '', o.id, o.mode, o.mon || '', o.lvl || 0, (o.main || []).map((i) => i.key).join(','), (o.more || []).map((i) => i.key).join(',')].join('|');
+  const signature = (o) => [o.day || '', o.id, o.mode, o.mon || '', o.lvl || 0, (o.main || []).map((i) => i.key).join(','), (o.more || []).map((i) => i.key).join(','), o.look || ''].join('|');
   // Une phrase d'estimation, jamais une promesse : { kind:'gain', years } · 'smoke' tabac non précisé · 'quit' seul l'arrêt complet est chiffré · 'plain' rien de chiffré
   function projLine(p) { if (p && p.unsaid) return { kind: 'smoke' }; const h = p && p.hale, g = h && isFinite(h.now) && isFinite(h.kept) ? h.kept - h.now : 0; return g >= 0.05 ? { kind: 'gain', years: Math.round(g * 10) / 10 } : p && p.goal === 'smoke' && p.quit && p.quit.hale >= 0.05 ? { kind: 'quit', years: Math.round(p.quit.hale * 10) / 10 } : { kind: 'plain' }; }
   // Saisie du jour : seules les valeurs remplies et plausibles sont écrites, le reste du bilan est gardé
@@ -44,7 +44,8 @@
     const has = hunting(prof) && !!APP.quest, b = has ? safe(() => APP.quest.battle(), null) : null, rest = resting(prof); // battle() répare aussi un état abîmé
     let t = APP.quest && APP.quest.today ? safe(() => APP.quest.today(), null) : null; if (!t) t = { main: [], more: safe(() => APP.todayItems(prof), []) };
     const mode = L.modeOf(b, rest, has), all = mode === 'none' ? { main: [], more: (t.main || []).concat(t.more || []) } : { main: (t.main || []).slice(0, 3), more: t.more || [] };
-    const mon = b ? b.mon : ''; return Object.assign({ day: APP.todayKey(), id: prof.id, mode, b, mon, lvl: b ? b.lvl : 1 }, all);
+    const mon = b ? b.mon : ''; const look = LS.Scenes && LS.Film ? LS.Film.genre() + all.main.map((i) => LS.Scenes.of(prof, i)).join('.') : ''; // images affichées : héros et scènes choisies
+    return Object.assign({ day: APP.todayKey(), id: prof.id, mode, b, mon, lvl: b ? b.lvl : 1, look }, all);
   }
 
   /* ---------- Scène : film qui boucle sur sa fin, sinon portrait dessiné ---------- */
@@ -55,7 +56,7 @@
   function hold(on) { const f = stage && stage.film; if (!f || !f.node || f.node.tagName !== 'VIDEO') return; if (on) { f.off = true; f.node.pause(); } else { f.off = false; if (!document.hidden && f.node.isConnected) { const p = f.node.play(); if (p && p.catch) p.catch(() => {}); } } }
   function drawStage(root, st) {
     const cam = root.querySelector('.tdy-cam'); if (!cam) return; const pct = L.pctOf(st.b), asleep = st.mode === 'won' || st.mode === 'rest', key = [st.mode, st.mon, asleep ? 0 : Math.ceil(pct * 4), APP.reducedMotion()].join('|');
-    const film = [st.mode, st.mon, APP.reducedMotion()].join('|'); if (st.mode === 'fight' && APP.heroPrepare) APP.heroPrepare(); if (stage && stage.el === cam && (stage.key === key || (stage.film && stage.filmKey === film))) return; dropStage(); cam.textContent = '';
+    const film = [st.mode, st.mon, APP.reducedMotion()].join('|'); if (APP.heroPrepare) APP.heroPrepare(st.main); if (stage && stage.el === cam && (stage.key === key || (stage.film && stage.filmKey === film))) return; dropStage(); cam.textContent = '';
     const off = safe(() => LS.Prefs.get().film === 'off', false), brume = st.mon === 'brume', keys = st.mode === 'none' ? ['home'] : st.mode === 'won' ? ['mon/' + st.mon + '/defaite', brume ? 'adv/paix' : ''] : st.mode === 'rest' ? [] : ['mon/' + st.mon + '/rencontre', brume ? 'adv/gardien' : ''];
     const portrait = () => { if (!LS.Anime || !LS.Anime.monsterCanvas) return; if (st.mode === 'none') { ['golem', 'hibou', 'tempete'].forEach((m) => { const p = LS.FilmPlates && LS.FilmPlates['mon/' + m + '/rencontre']; if (p && p.poster) { const i = document.createElement('img'); i.src = p.poster; i.alt = ''; cam.appendChild(i); } else cam.appendChild(LS.Anime.monsterCanvas(m, { w: 360, h: 480 })); }); cam.classList.add('trio'); } else { const h = 480, w = Math.round(Math.max(480, Math.min(1500, (h * cam.clientWidth) / Math.max(1, cam.clientHeight)))); cam.appendChild(LS.Anime.monsterCanvas(st.mon, { w, h, ratio: pct, asleep })); } };
     cam.classList.remove('trio'); stage = { el: cam, film: null, key, filmKey: film }; const mine = stage, p = LS.Film ? LS.Film.pick(...keys.filter(Boolean)) : null; if (!p) { portrait(); return; }
@@ -80,7 +81,7 @@
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
   function goalHtml(it, i, mini) {
     const s = statOf(it), id = (mini ? 'tdm' : 'tdg') + i, b = (g, txt, cls) => `<button type="button" class="tdy-b ${cls}" id="${id}-${g}" data-g="${g}" ${g === 3 ? `data-k="${esc(it.key)}"` : ''} aria-pressed="false" aria-labelledby="${id}-${g} ${id}">${g === 3 ? '<span class="tdy-chk" aria-hidden="true">' + APP.icon('check') + '</span>' : ''}<span>${txt}</span></button>`;
-    return `<li class="tdy-goal${mini ? ' mini' : ''}" data-key="${esc(it.key)}" data-stat="${s}"><p class="tdy-name"><span class="tdy-ico">${svg(s)}</span><span id="${id}">${esc(it.label)}</span></p>${mini ? '' : `<p class="tdy-kind"><span class="sr-only">${STAT[s]}</span>${it.weak ? '<span class="tdy-weak">Point faible</span>' : ''}</p>`}
+    return `<li class="tdy-goal${mini ? ' mini' : ''}" data-key="${esc(it.key)}" data-stat="${s}">${mini || !LS.Scenes ? '' : `<button type="button" class="tdy-pic" data-pic aria-label="${esc(T('Changer l’animation'))}"><img alt="" src="${LS.Scenes.image(LS.Scenes.of(APP.active(), it), LS.Film ? LS.Film.genre() : 'x')}"></button>`}<p class="tdy-name">${mini || !LS.Scenes ? `<span class="tdy-ico">${svg(s)}</span>` : ''}<span id="${id}">${esc(it.label)}</span></p>${mini ? '' : `<p class="tdy-kind"><span class="sr-only">${STAT[s]}</span>${it.weak ? '<span class="tdy-weak">Point faible</span>' : ''}</p>`}
       <div class="tdy-btns" role="group" aria-labelledby="${id}">${b(3, 'Fait', 'main')}${mini ? '' : b(1, 'Un peu', 'part') + b(2, 'À moitié', 'part')}</div></li>`;
   }
   function headHtml(st) {
@@ -102,6 +103,7 @@
       <section class="tdy-hunt gf" aria-label="Combat du jour"><div class="tdy-stage"><div class="tdy-cam"></div><button type="button" class="tdy-play" aria-label="Animer la scène" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button></div>${headHtml(st)}</section>
       ${st.main.length ? `<section aria-label="Objectifs du jour"><h2 class="sr-only">Objectifs du jour</h2><ul class="tdy-goals">${st.main.map((x, i) => goalHtml(x, i)).join('')}</ul></section>` : ''}
       <div class="tdy-line"><span class="tdy-streak" data-notr></span><span class="tdy-lvl" data-notr></span><div class="meter accent" role="progressbar" aria-label="Progression du niveau" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+      ${APP.coach ? '<button type="button" class="tdy-proj tdy-coach" data-t="coach"><span><b>Coach</b> <span data-notr data-coach></span></span>' + APP.icon('right') + '</button>' : ''}
       ${st.mode === 'none' ? '' : '<a class="tdy-proj" href="#longevity"><span data-notr></span>' + APP.icon('right') + '</a>'}
       ${st.more.length ? `<details class="tdy-fold" data-f="more"><summary><span>${st.mode === 'none' ? 'Habitudes du jour' : 'Autres habitudes'}</span><span class="tdy-count" data-notr></span></summary><ul class="tdy-goals mini">${st.more.map((x, i) => goalHtml(x, i, true)).join('')}</ul></details>` : ''}
       ${entryHtml(prof)}
@@ -129,12 +131,14 @@
     const c = root.querySelector('.tdy-count'); if (c) c.textContent = st.more.filter((i) => L.gradeOf(i) === 3).length + ' / ' + st.more.length; drawStage(root, st);
   }
   let pjT = 0; function projection(root) { // calcul plus long : après l'affichage
-    clearTimeout(pjT); const el = root.querySelector('.tdy-proj span'); if (!el) return;
+    clearTimeout(pjT); const el = root.querySelector('a.tdy-proj span'); if (!el) return;
     pjT = setTimeout(() => { if (!el.isConnected || !APP.quest || !APP.quest.projection) return; const p = L.projLine(safe(() => APP.quest.projection(), null)); const y = { y: APP.f1(p.years || 0) }, avg = p.kind === 'gain' && APP.active().game.quick; put(el, p.kind === 'gain' ? fill('Si tu gardes ces habitudes : environ +{y} an(s) en bonne santé (estimation)', y) + (avg ? ' · ' + T('à partir de valeurs moyennes') : '') : p.kind === 'quit' ? fill('Avec un arrêt complet du tabac : environ +{y} an(s) en bonne santé (estimation)', y) : p.kind === 'smoke' ? T('Précise ton tabac pour voir ce qu’un arrêt changerait.') : T('Ce but compte pour ton quotidien ; le modèle ne le chiffre pas en années.')); }, el.dataset.v ? 250 : 40);
   }
+  // Mot du coach : phrase locale tout de suite, version IA seulement si la personne l'a demandée
+  function coach(root, prof) { const el = root.querySelector('[data-coach]'); if (!el || !APP.coach) return; const say = (s) => { if (s && el.isConnected) put(el, s); }; if (!el.dataset.v) say(safe(() => APP.coach.line(prof), '')); const p = safe(() => APP.coach.dayLine(prof), null); if (p && p.then) p.then(say, () => {}); }
   function viewToday(view, prof) {
     const st = read(prof), old = view.firstElementChild, same = old && old.classList.contains('tdy') && old.dataset.sig === L.signature(st), root = same ? old : build(view, prof, st);
-    bind(view); patch(root, prof, st); projection(root);
+    bind(view); patch(root, prof, st); projection(root); coach(root, prof);
   }
   // Rafraîchit l'écran s'il est affiché ; plusieurs événements d'affilée = une seule passe
   let rt = 0; function refresh() { clearTimeout(rt); rt = setTimeout(() => { const v = document.getElementById('view'), p = APP.active(); if (v && p && v.querySelector(':scope > .tdy')) viewToday(v, p); }, 0); }
@@ -157,7 +161,7 @@
   }
   function bind(view) {
     if (view._tdy) return; view._tdy = true;
-    view.addEventListener('click', (e) => { const b = e.target.closest('.tdy .tdy-b'); if (b) { tap(b); return; } const t = e.target.closest('.tdy [data-t]'); if (!t || t.disabled) return; if (t.dataset.t === 'goal') { if (APP.pickGoal) APP.pickGoal(); else if (APP.openGoalSheet) APP.openGoalSheet(APP.active()); } if (t.dataset.t === 'next') { t.disabled = true; if (APP.combat) APP.combat.advance(); refresh(); setTimeout(() => { t.disabled = false; }, 600); } });
+    view.addEventListener('click', (e) => { const b = e.target.closest('.tdy .tdy-b'); if (b) { tap(b); return; } const pic = e.target.closest('.tdy [data-pic]'); if (pic) { const k = pic.closest('.tdy-goal').dataset.key, p = APP.active(), it = (APP.todayItems(p) || []).find((x) => x.key === k); if (it && APP.pickScene) APP.pickScene(p, it); return; } const t = e.target.closest('.tdy [data-t]'); if (!t || t.disabled) return; if (t.dataset.t === 'coach') { APP.coach.open(); return; } if (t.dataset.t === 'goal') { if (APP.pickGoal) APP.pickGoal(); else if (APP.openGoalSheet) APP.openGoalSheet(APP.active()); } if (t.dataset.t === 'next') { t.disabled = true; if (APP.combat) APP.combat.advance(); refresh(); setTimeout(() => { t.disabled = false; }, 600); } });
     view.addEventListener('submit', (e) => { const f = e.target.closest('.tdy-form'); if (f) { e.preventDefault(); saveEntry(f); } });
   }
   ['hunt', 'hunt-win', 'hunt-start', 'habit-done', 'quest-done', 'checkin', 'missions', 'rewards', 'xp'].forEach((ev) => APP.on(ev, refresh));

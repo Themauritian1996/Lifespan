@@ -6,7 +6,6 @@
     'Un épisode t\'attend': 'An episode is waiting', 'Relire ton histoire': 'Reread your story', 'Ta semaine en récit': 'Your week as a story', 'Nouveau': 'New',
     'Un nouvel épisode de ta Chronique est prêt': 'A new episode of your Chronicle is ready',
     'Un nouvel épisode t\'attend': 'A new episode is waiting', 'Envoyé à': 'Sent to',
-    ' : seulement des faits de jeu de cette semaine (objectifs faits par statistique, étapes, trésors, esprit, univers). Jamais ton nom, ton âge ni tes données de santé.': ': only game facts from this week (goals done per stat, stages, treasures, spirit, universe). Never your name, your age or your health data.',
     'Voir les données exactes': 'See the exact data', 'Écrire avec l\'IA': 'Write with AI', 'Sans IA': 'Without AI', 'La plume réfléchit…': 'The quill is thinking…',
     'L\'IA n\'a pas pu écrire cette fois : voici le récit de l\'app.': 'The AI could not write this time: here is the app\'s own story.',
     'Album': 'Album', 'Album des épisodes': 'Episode album',

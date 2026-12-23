@@ -1,19 +1,17 @@
 /* Lifespan — réactions en vrais plans dessinés. Un film court est garé, invisible, sur l'image fixe ; une réaction y joue un passage
    puis rend la main à l'image, qui est exactement la dernière image du film. Rien ne tourne au repos, rien n'est déformé.
    LS.Reel.mount(el, plan, { onReady, onFail }) → { node, hit(force), poke(), play(nom), busy(), ready(), destroy() } ou null.
-   plan : { src, segs: { nom: [début, fin ?, vitesse ?] }, park } ; LS.Reel.monster(id) et LS.Reel.hero(id) donnent ceux du jeu. */
+   plan : { src, segs: { nom: [début, fin ?, vitesse ?] }, park } ; LS.Reel.monster(id), LS.Reel.face(id) et LS.Scenes.plan(id, genre) donnent ceux du jeu. */
 (function (root) {
-  const LS = (root.LS = root.LS || {}), A = 'assets/film/', STATS = ['vigueur', 'force', 'vitalite', 'esprit', 'calme', 'lien'], CUT = 32 / 24;
+  const LS = (root.LS = root.LS || {}), A = 'assets/film/';
   /* ---------- Plans ---------- */
   // Monstres : « hit » et « poke » sont notés dans film-plates.js, à côté du film de rencontre
   function monster(id) { const k = 'mon/' + id + '/rencontre', P = LS.FilmPlates || {}, p = Object.prototype.hasOwnProperty.call(P, k) ? P[k] : null; return p && Array.isArray(p.hit) && Array.isArray(p.poke) ? { src: p.src, segs: { hit: p.hit, poke: p.poke }, park: 'hit' } : null; }
-  // Héros : six gestes de 32 images bout à bout. Secondes utiles et vitesse quand le geste est plus court.
-  const LEN = { heros: { force: [1.04, 0.85] }, heroine: { vigueur: [0.9, 0.8], vitalite: [1.17, 0.95], calme: [0.62, 0.6] } };
-  function hero(id) { if (!Object.prototype.hasOwnProperty.call(LEN, id)) return null; const segs = {}; STATS.forEach((s, i) => { const l = LEN[id][s] || [1.25, 1]; segs[s] = [i * CUT + 0.01, i * CUT + l[0], l[1], true]; }); return { src: A + 'hero-' + id + '-gestes.mp4', segs, park: 'vigueur' }; }
-  function face(id) { return Object.prototype.hasOwnProperty.call(LEN, id) ? { src: A + 'hero-' + id + '-portrait.mp4', still: A + 'hero-' + id + '-portrait.webp', segs: id === 'heroine' ? { a: [2.1], b: [4.05] } : { a: [0], b: [1.6] }, park: 'a' } : null; }
+  const HERO = ['heros', 'heroine'];
+  function face(id) { return HERO.includes(id) ? { src: A + 'hero-' + id + '-visage.mp4', still: A + 'hero-' + id + '-visage.webp', segs: id === 'heroine' ? { a: [2.1], b: [4.05] } : { a: [0], b: [1.6] }, park: 'a' } : null; }
 
   /* ---------- Films gardés en mémoire : le passage part sans attente ---------- */
-  const mem = new Map(), KEEP = 3; // src → { url, n, job }
+  const mem = new Map(), KEEP = 7; // src → { url, n, job }
   function warm(src) {
     let m = mem.get(src); if (m) { mem.delete(src); mem.set(src, m); return m.job; } m = { url: '', n: 0, job: null }; mem.set(src, m);
     m.job = root.fetch(src).then((q) => { if (!q.ok) throw new Error(String(q.status)); return q.blob(); }).then((b) => { m.url = root.URL.createObjectURL(b); trim(); return m; }); m.job.catch(() => { if (mem.get(src) === m) mem.delete(src); }); return m.job;
@@ -48,5 +46,5 @@
     v.addEventListener('error', fail); v.addEventListener('loadedmetadata', () => { if (!alive || ready) return; ready = true; park(); if (op.onReady) op.onReady(api); });
     el.appendChild(v); warm(plan.src).then((m) => { if (!alive) return; held = m; m.n++; v.src = m.url; }, fail); return api;
   }
-  LS.Reel = { mount, monster, hero, face, warm: (src) => { if (!refused()) warm(src).catch(() => {}); }, isWarm, rateAt, STATS };
+  LS.Reel = { mount, monster, face, warm: (src) => { if (!refused()) warm(src).catch(() => {}); }, isWarm, rateAt };
 })(typeof window !== 'undefined' ? window : globalThis);

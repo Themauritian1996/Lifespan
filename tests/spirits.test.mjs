@@ -1,61 +1,15 @@
-// Carnet des esprits et Défi du vent (logique pure). Usage : node --test tests/spirits.test.mjs
+// Carnet de route et Défi du vent (logique pure). Usage : node --test tests/spirits.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadLS, makeProfile } from './helpers/load.mjs';
 
-const LS = loadLS(['sources.js', 'model.js', 'engine.js', 'app/spirits.js']);
+const LS = loadLS(['sources.js', 'model.js', 'engine.js', 'scenes.js', 'app/spirits.js']);
 const L = LS.spiritsLogic, E = LS.engine;
 const NOW = new Date('2026-06-30T12:00:00');
-const day = (i) => { const d = new Date(NOW); d.setDate(d.getDate() - i); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-const found = (p) => L.list(p, NOW).filter((s) => s.found).map((s) => s.id);
-const full = () => {
-  const days = {}, checkins = {};
-  for (let i = 0; i < 60; i++) { days[day(i)] = ['lv:steps', 'm:g:fv', 'm:p:social']; checkins[day(i)] = { sleep: 7, mood: 5 }; }
-  return { id: 'p', checkins, quests: [], badges: { first_sim: 'x', scientist: 'x' }, goal: { created: day(30) + 'T12:00:00' }, game: { days } };
-};
 
-test('profil vide : 12 esprits, aucun découvert, sans erreur', () => {
-  for (const p of [{}, { id: 'a', checkins: {}, quests: [], badges: {}, history: [], xp: 0 }, null]) {
-    const l = L.list(p, NOW);
-    assert.equal(l.length, 12);
-    assert.ok(l.every((s) => !s.found && s.cur === 0 && s.target >= 1 && s.target <= 60));
-  }
-});
-
-test('chaque esprit est atteignable', () => assert.equal(found(full()).length, 12));
-
-test('quêtes personnelles : mouvement, sommeil, liens et calme reconnus', () => {
-  const q = (dom, title) => ({ dom, title, kind: 'check', log: { [day(1)]: 1, [day(2)]: 1, [day(3)]: 1 } });
-  const a = L.activity({ quests: [q('move', 'x'), q('sleep', 'y'), q('mind', 'Appeler un proche'), q('mind', 'Méditer'), q('food', 'z')] }, NOW);
-  assert.deepEqual([a.move.size, a.sleep.size, a.links.size, a.calm.size, a.food.size], [3, 3, 3, 3, 3]);
-});
-
-test('les valeurs de santé ne comptent pas, les champs automatiques non plus', () => {
-  const p = (c) => ({ checkins: { [day(1)]: c } });
-  assert.deepEqual(found(p({ sleep: 3, stress: 10 })), found(p({ sleep: 8, stress: 0 })));
-  assert.equal(L.activity(p({ steps: 9000, auto: ['steps'] }), NOW).all.size, 0);
-});
-
-test('profil abîmé toléré', () => {
-  const bad = { id: 7, checkins: 'x', quests: { a: 1 }, badges: null, goal: 'oui', game: { days: { [day(1)]: 'lv', oops: [null, 3] }, missions: { custom: 'n' }, spiritsSeen: 'brise', defi: 4 } };
-  assert.equal(L.list(bad, NOW).length, 12);
-  assert.equal(L.list({ quests: [null, 3], checkins: { [day(1)]: null }, game: 'x' }, NOW).length, 12);
-  assert.ok(L.claim(bad, '2026-06-29'));
-});
-
-test('découvertes annoncées une seule fois, et gardées', () => {
-  const p = full();
-  const a = L.discover(p, NOW);
-  assert.ok(a.first && a.fresh.length === 12);
-  assert.equal(L.discover(p, NOW).fresh.length, 0);
-  p.game.days = {}; p.checkins = {};
-  assert.equal(found(p).length, 12);
-  const n = {};
-  assert.equal(L.discover(n, NOW).fresh.length, 0);
-  n.badges = { first_sim: 'x' };
-  const b = L.discover(n, NOW);
-  assert.ok(!b.first);
-  assert.deepEqual(Array.from(b.fresh, (s) => s.id), ['nuage']);
+test('carnet de route : 16 gestes, comptes lus dans sceneLog, valeurs abîmées tolérées', () => {
+  for (const p of [null, {}, { game: 'x' }, { game: { sceneLog: [1] } }, { game: { sceneLog: { marche: 'oui', eau: -2, constructor: 5 } } }]) { const l = L.lived(p); assert.equal(l.length, 16); assert.ok(l.every((s) => s.n === 0 && s.name)); }
+  const l = L.lived({ game: { sceneLog: { marche: 3, sommeil: 1.9 } } }); assert.equal(l.find((s) => s.id === 'marche').n, 3); assert.equal(l.find((s) => s.id === 'sommeil').n, 1);
 });
 
 const PROFILES = [

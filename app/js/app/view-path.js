@@ -52,11 +52,10 @@
     if (!h) return `<section class="tile pth-goal"><h2>Ton but</h2><p class="small muted">Un but, trois petits gestes par jour, et un monstre à apaiser.</p><button type="button" class="btn primary" data-pick>Choisis ton but</button></section>`;
     const g = APP.goalList().find((x) => x.id === h.goal);
     const plan = prof.game.plan && APP.openPlan;
-    const ai = APP.aiReady && APP.aiReady().ready && APP.planAi;
     return `<section class="tile pth-goal"><div class="tile-head"><h2>${esc(T(g ? g.title : h.goal))}</h2><span class="chip">${esc(h.weeks)} semaines</span></div>
       <div class="pth-actions">${plan ? '<button type="button" class="btn" data-plan>Voir mon plan</button>' : ''}
       <button type="button" class="btn" data-pick="${esc(h.goal)}">Ajuster</button>
-      ${ai ? `<button type="button" class="btn" data-pick="${esc(h.goal)}">Ajuster avec l'IA</button>` : ''}
+      ${APP.coach ? '<button type="button" class="btn" data-coach-week>Bilan avec le coach</button>' : ''}
       <button type="button" class="btn ghost" data-pick>Changer de but</button></div></section>`;
   }
   function galleryHTML(prof) {
@@ -73,7 +72,7 @@
   function badgesHTML(prof) {
     const list = APP.BADGES || [], got = list.filter((b) => prof.badges[b.id]).length;
     return `<details class="tile pth-fold" data-fold-k="badges" ${open.badges ? 'open' : ''}><summary><h2>Badges</h2><span class="label" data-notr>${got} / ${list.length}</span></summary>
-      <ul class="pth-badges">${list.map((b) => `<li class="${prof.badges[b.id] ? 'got' : ''}">${APP.glyphSvg ? APP.glyphSvg(b.glyph, !!prof.badges[b.id]) : ''}<span>${esc(T(b.name))}</span>${prof.badges[b.id] ? '<span class="sr-only">Obtenu</span>' : '<span class="sr-only">À débloquer</span>'}</li>`).join('')}</ul></details>`;
+      <ul class="pth-badges">${list.map((b) => `<li class="${prof.badges[b.id] ? 'got' : ''}">${APP.badgeImage ? `<img class="bdg" alt="" loading="lazy" src="${esc(APP.badgeImage(b.id))}">` : ''}<span>${esc(T(b.name))}</span>${prof.badges[b.id] ? '<span class="sr-only">Obtenu</span>' : '<span class="sr-only">À débloquer</span>'}</li>`).join('')}</ul></details>`;
   }
   function viewPath(view, prof) {
     view.innerHTML = `<div class="pth">
@@ -88,6 +87,7 @@
     </div>`;
     view.querySelectorAll('[data-fold-k]').forEach((d) => d.addEventListener('toggle', () => { open[d.dataset.foldK] = d.open; }));
     view.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => APP.pickGoal({ goal: b.dataset.pick || null })));
+    const cw = view.querySelector('[data-coach-week]'); if (cw) cw.addEventListener('click', () => APP.coach.open({ tab: 'week' }));
     const pl = view.querySelector('[data-plan]');
     if (pl) pl.addEventListener('click', () => APP.openPlan(prof));
   }

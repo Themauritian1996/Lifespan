@@ -11,17 +11,17 @@
   // per : objectifs par personne pour les 7 jours ; pace : rythme d'un compagnon imaginaire ; rest : ce que compte un jour de repos
   const DIFF = [{ id: 'douce', name: 'Douce', per: 13, pace: 2, rest: 1, hint: 'environ 2 objectifs par jour' }, { id: 'normale', name: 'Normale', per: 20, pace: 3, rest: 2, hint: 'environ 3 objectifs par jour' }];
   const G = [
-    { name: 'Grondelune', line: 'Ce géant de brume a oublié comment dormir.', tint: '#5b57b8', deco: 'moon',
+    { name: 'Grondelune', line: 'Ce géant de brume a oublié comment dormir.', mon: 'brume',
       story: ['Grondelune bâille pour la première fois depuis des semaines.', 'La lune revient se poser sur son front.', 'Ses paupières deviennent lourdes : encore un peu de douceur.'], win: 'Grondelune dort enfin. La vallée chuchote merci.' },
-    { name: 'Vieux Moussu', line: 'Une forêt pousse sur son dos, et elle a soif.', tint: '#3f8f55', deco: 'leaves',
+    { name: 'Vieux Moussu', line: 'Une forêt pousse sur son dos, et elle a soif.', mon: 'golem',
       story: ['Une première pousse reverdit sur son épaule.', 'Des oiseaux osent revenir dans son feuillage.', 'La mousse est douce à nouveau : il sourit sous sa barbe.'], win: 'Le Vieux Moussu s\'étire, tout en fleurs.' },
-    { name: 'Braisecœur', line: 'Ses braises crépitent dès que l\'inquiétude monte.', tint: '#e0662f', deco: 'flames',
+    { name: 'Braisecœur', line: 'Ses braises crépitent dès que l\'inquiétude monte.', mon: 'dragon',
       story: ['Les étincelles retombent un peu moins fort.', 'La colère devient une bonne chaleur de foyer.', 'Il ne reste qu\'une petite flamme qui tremble.'], win: 'Braisecœur réchauffe maintenant tout le campement.' },
-    { name: 'Dame Givrine', line: 'Elle gèle tout ce qu\'elle frôle, sans le vouloir.', tint: '#5fb6dd', deco: 'crystals',
-      story: ['Une goutte d\'eau tombe de son manteau.', 'Un ruisseau recommence à chanter à ses pieds.', 'Ses mains sont tièdes : elle n\'en revient pas.'], win: 'Dame Givrine rit, et le printemps arrive.' },
-    { name: 'Tournevent', line: 'Il tourne si vite qu\'il ne s\'entend plus penser.', tint: '#2f9c96', deco: 'rings',
+    { name: 'Dame Héronne', line: 'Elle garde une lanterne éteinte et redoute la nuit.', mon: 'ombre',
+      story: ['Une première étincelle revient dans sa lanterne.', 'Elle replie doucement ses grandes ailes.', 'Des barques s\'approchent : elle n\'est plus seule.'], win: 'Dame Héronne éclaire tout le lac.' },
+    { name: 'Tournevent', line: 'Il tourne si vite qu\'il ne s\'entend plus penser.', mon: 'tempete',
       story: ['Le vent ralentit d\'un tour.', 'On peut enfin se parler sans crier.', 'Il s\'assoit presque, tout étonné du silence.'], win: 'Tournevent souffle doucement, juste assez pour les cerfs-volants.' },
-    { name: 'La Grande Carapace', line: 'Cette tortue de pierre se cache depuis mille nuits.', tint: '#a98a5c', deco: 'shell',
+    { name: 'La Grande Carapace', line: 'Cette tortue de pierre se cache depuis mille nuits.', mon: 'rouille',
       story: ['Le bout d\'un nez sort de la pierre.', 'Deux yeux curieux vous observent.', 'Une patte avance, puis une autre.'], win: 'La Grande Carapace repart se promener au soleil.' }
   ];
   const AWAY = 'Le gardien s\'éloigne dans la brume, un peu moins lourd qu\'avant. Rien n\'est perdu : vous pourrez repartir.';
@@ -219,64 +219,17 @@
     ended: 'Cette expédition est terminée. Lancez-en une nouvelle !', busy: 'Une expédition est déjà en cours : termine-la ou quitte-la d\'abord.'
   };
   const state = { screen: 'home', form: { size: 2, g: 0, d: 1 }, msg: '', ok: true, out: null, film: false, sure: false };
-  let back = null, film = null, raf = 0;
+  let back = null, film = null;
   const now = () => new Date();
 
-  /* ----- Le gardien, peint : la brume teintée et son signe distinctif ----- */
-  let buf = null;
-  function paint(cv, gi, calm, t) {
-    const g = cv.getContext && cv.getContext('2d'), D = LS.Anime; if (!g || !D || !D.brume) return;
-    const w = cv.clientWidth || 300, h = cv.clientHeight || 170, r = Math.min(2, window.devicePixelRatio || 1), W = Math.round(w * r), H = Math.round(h * r), K = G[gi];
-    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, calm > 0.7 ? '#7fc4ea' : '#3b3f6e'); sky.addColorStop(1, calm > 0.7 ? '#ffe7bd' : '#b9a7c9'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    g.fillStyle = K.tint; g.globalAlpha = 0.35; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
-    g.fillStyle = '#2f4a3a'; g.beginPath(); g.moveTo(0, H); g.lineTo(0, H * 0.84); g.quadraticCurveTo(W * 0.5, H * 0.72, W, H * 0.86); g.lineTo(W, H); g.fill();
-    const s = Math.min(H * 0.8, W * 0.62), x = W / 2, y = H * 0.88;
-    if (!buf) buf = document.createElement('canvas'); if (buf.width !== W || buf.height !== H) { buf.width = W; buf.height = H; }
-    const b = buf.getContext('2d'); b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, W, H);
-    D.brume(b, x, y, s, t, 1 - calm * 0.85); b.globalCompositeOperation = 'source-atop'; b.globalAlpha = 0.55; b.fillStyle = K.tint; b.fillRect(0, 0, W, H); b.globalAlpha = 1;
-    if (calm >= 1) peace(b, x, y, s);
-    g.drawImage(buf, 0, 0);
-    deco(g, K.deco, x, y, s, t);
-  }
-  // Apaisé : le visage soucieux de la brume laisse place à des yeux clos et un sourire
-  function peace(b, x, y, s) {
-    const c = b.getImageData(Math.round(x + s * 0.12), Math.round(y - s * 0.62), 1, 1).data, rgb = `${c[0]},${c[1]},${c[2]}`;
-    b.save(); b.globalCompositeOperation = 'source-atop'; b.translate(x - s * 0.1, y - s * 0.43); b.scale(1.35, 1);
-    const soft = b.createRadialGradient(0, 0, s * 0.14, 0, 0, s * 0.23); soft.addColorStop(0, `rgb(${rgb})`); soft.addColorStop(1, `rgba(${rgb},0)`); b.fillStyle = soft; b.fillRect(-s * 0.3, -s * 0.3, s * 0.6, s * 0.6); b.restore();
-    b.save(); b.translate(x - s * 0.1, y - s * 0.45); b.strokeStyle = '#352b52'; b.lineWidth = s * 0.026; b.lineCap = 'round';
-    [-1, 1].forEach((d) => { b.beginPath(); b.arc(d * s * 0.14, s * 0.02, s * 0.055, Math.PI * 1.12, Math.PI * 1.88); b.stroke(); });
-    b.beginPath(); b.arc(0, s * 0.07, s * 0.08, Math.PI * 0.18, Math.PI * 0.82); b.stroke(); b.restore();
-  }
-  function deco(g, kind, x, y, s, t) {
-    g.save(); g.translate(x, y); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#2d2440'; g.lineWidth = s * 0.018;
-    const shape = (fill, pts) => { g.fillStyle = fill; g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a * s, b * s) : g.moveTo(a * s, b * s))); g.closePath(); g.fill(); g.stroke(); };
-    const bob = Math.sin(t * 1.3) * 0.012;
-    if (kind === 'moon') { g.fillStyle = '#ffe9a0'; g.beginPath(); g.arc(0, (-0.83 + bob) * s, s * 0.12, 0.5, 4.4); g.quadraticCurveTo(-s * 0.02, (-0.82 + bob) * s, Math.cos(0.5) * s * 0.12, (-0.83 + bob) * s + Math.sin(0.5) * s * 0.12); g.fill(); g.stroke(); }
-    if (kind === 'leaves') [[-0.3, -0.7, -0.6], [-0.1, -0.82, -0.2], [0.1, -0.83, 0.3], [0.29, -0.72, 0.7]].forEach(([a, b, rot]) => { g.save(); g.translate(a * s, (b + bob) * s); g.rotate(rot); g.fillStyle = '#86c45c'; g.beginPath(); g.ellipse(0, -s * 0.07, s * 0.055, s * 0.11, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.restore(); });
-    if (kind === 'flames') [[-0.26, -0.68, 0.14], [0, -0.77, 0.22], [0.26, -0.68, 0.14]].forEach(([a, b, k], i) => { const f = Math.sin(t * 6 + i) * 0.02; shape('#ffb13d', [[a - 0.07, b], [a - 0.04, b - k * 0.55], [a + f, b - k], [a + 0.05, b - k * 0.5], [a + 0.07, b]]); });
-    if (kind === 'crystals') [[-0.28, -0.68, 0.17], [-0.09, -0.78, 0.23], [0.12, -0.77, 0.18], [0.29, -0.67, 0.13]].forEach(([a, b, k]) => shape('#d8f4ff', [[a - 0.05, b], [a - 0.05, b - k * 0.6], [a, b - k], [a + 0.05, b - k * 0.6], [a + 0.05, b]]));
-    if (kind === 'rings') { g.strokeStyle = '#eafffb'; [[0.58, -0.22, 0], [0.5, -0.42, 2], [0.38, -0.68, 4]].forEach(([rx, cy, p]) => { g.lineWidth = s * 0.026; g.beginPath(); g.ellipse(0, cy * s, rx * s, rx * s * 0.2, 0, t * 1.6 + p, t * 1.6 + p + 3.9); g.stroke(); }); }
-    if (kind === 'shell') { g.fillStyle = '#b79766'; g.beginPath(); g.ellipse(0, (-0.64 + bob) * s, s * 0.42, s * 0.28, 0, Math.PI, Math.PI * 2); g.fill(); g.stroke(); [-0.2, 0, 0.2].forEach((a) => shape('#d9bd87', [[a - 0.07, -0.7 + bob], [a, -0.82 + bob], [a + 0.07, -0.7 + bob], [a, -0.66 + bob]])); }
-    g.restore();
-  }
-  function animate() {
-    cancelAnimationFrame(raf); if (!back) return;
-    const all = Array.from(back.querySelectorAll('canvas[data-g]')), one = (cv, t) => paint(cv, Number(cv.dataset.g), Number(cv.dataset.calm) || 0, t);
-    all.forEach((cv) => one(cv, 2));
-    const big = back.querySelector('.ex-stage canvas'); if (!big || APP.reducedMotion()) return;
-    let last = 0;
-    const step = (ms) => { if (!big.isConnected) return; raf = requestAnimationFrame(step); if (film || ms - last < 66) return; last = ms; one(big, ms / 1000); };
-    raf = requestAnimationFrame(step);
-  }
-  const stage = (gi, calm, label) => `<div class="ex-stage"><canvas data-g="${gi}" data-calm="${calm}" role="img" aria-label="${esc(T(G[gi].name))}"></canvas>${label || ''}</div>`;
+  /* ----- Le gardien : son image peinte, éveillé puis apaisé ----- */
+  const guardian = (gi, calm) => APP.pic(calm && G[gi].mon === 'brume' ? 'assets/film/adv-paix.webp' : `assets/film/mon-${G[gi].mon}-${calm ? 'defaite' : 'scene'}.webp`);
+  const stage = (gi, calm) => `<div class="ex-stage" role="img" aria-label="${esc(T(G[gi].name))}">${guardian(gi, calm)}</div>`;
   function playFilm(keys) {
-    const host = back.querySelector('.ex-stage'), F = LS.Film; if (!host || !F || APP.reducedMotion() || (LS.Prefs && LS.Prefs.get().film === 'off')) return;
+    const host = back.querySelector('.ex-stage'), F = LS.Film; if (!host || !F || APP.calm()) return;
     const plate = F.pick(...keys); if (!plate) return;
-    const drop = () => { if (film) { film.destroy(); film = null; } host.classList.remove('filming'); const s = host.querySelector('.ex-skip'); if (s) s.remove(); };
+    const drop = () => { if (film) { film.destroy(); film = null; } const s = host.querySelector('.ex-skip'); if (s) s.remove(); };
     film = F.mount(host, Object.assign({}, plate, { loop: false, loopFrom: 0 }), { onEnd: drop, onFail: drop }); if (!film) return;
-    host.classList.add('filming');
     const skip = document.createElement('button'); skip.type = 'button'; skip.className = 'ex-skip'; skip.textContent = T('Passer'); skip.addEventListener('click', drop); host.appendChild(skip);
   }
 
@@ -290,7 +243,7 @@
 
   /* ----- Écrans ----- */
   function homeHtml(x) {
-    return `<div class="gf"><h3 class="gf-title">Un géant a besoin d'aide</h3>${stage(0, 0.1)}
+    return `<div class="gf"><h3 class="gf-title">Un géant a besoin d'aide</h3>${stage(0, false)}
       <p>Pendant 7 jours, chaque objectif que tu accomplis pour de vrai l'apaise un peu. Seul ou entre amis : personne n'est jugé, chaque geste compte.</p>
       <button type="button" class="gf-btn" data-go="new">Partir en expédition</button>
       <form data-join class="ex-join"><label for="ex-join">On t'a envoyé un code ? Rejoins le groupe</label>
@@ -299,7 +252,7 @@
   }
   function histHtml(x) {
     if (!x.hist.length) return '';
-    return `<div class="gf"><h3 class="gf-title">Souvenirs</h3><ul class="ex-hist">${x.hist.slice().reverse().map((h) => `<li><canvas data-g="${h.g}" data-calm="${h.won ? 1 : 0.4}" aria-hidden="true"></canvas><div><b>${esc(T(G[h.g].name))}</b><span>${h.won ? 'Apaisé ensemble' : 'Parti dans la brume'}</span><span class="ex-dim" data-notr>${esc(noon(h.from).toLocaleDateString(LS.i18n && LS.i18n.locale || 'fr-FR', { day: 'numeric', month: 'long' }))}</span></div></li>`).join('')}</ul></div>`;
+    return `<div class="gf"><h3 class="gf-title">Souvenirs</h3><ul class="ex-hist">${x.hist.slice().reverse().map((h) => `<li><span class="ex-pic">${guardian(h.g, h.won)}</span><div><b>${esc(T(G[h.g].name))}</b><span>${h.won ? 'Apaisé ensemble' : 'Parti dans la brume'}</span><span class="ex-dim" data-notr>${esc(noon(h.from).toLocaleDateString(LS.i18n && LS.i18n.locale || 'fr-FR', { day: 'numeric', month: 'long' }))}</span></div></li>`).join('')}</ul></div>`;
   }
   function newHtml() {
     const f = state.form, goal = goalOf({ size: f.size, d: f.d });
@@ -307,7 +260,7 @@
     return `<div class="gf"><h3 class="gf-title">Préparer le départ</h3>
       <fieldset><legend>Combien de personnes ?</legend><div class="ex-chips six">${[1, 2, 3, 4, 5, 6].map((n) => chip('size', n, n === 1 ? 'Solo' : `<span data-notr>${n}</span>`, f.size === n)).join('')}</div>
         <p class="ex-dim">${f.size === 1 ? 'Noisette et Galet, deux compagnons imaginaires, marchent avec toi à un rythme régulier.' : 'Toi compris. Chaque personne utilise son propre téléphone.'}</p></fieldset>
-      <fieldset><legend>Quel gardien ?</legend><div class="ex-guards">${G.map((k, i) => `<button type="button" class="ex-guard" data-set="g" data-v="${i}" aria-pressed="${f.g === i}"><canvas data-g="${i}" data-calm="0.15" aria-hidden="true"></canvas><span>${esc(T(k.name))}</span></button>`).join('')}</div>
+      <fieldset><legend>Quel gardien ?</legend><div class="ex-guards">${G.map((k, i) => `<button type="button" class="ex-guard" data-set="g" data-v="${i}" aria-pressed="${f.g === i}"><span class="ex-pic">${guardian(i, false)}</span><span class="ex-gname">${esc(T(k.name))}</span></button>`).join('')}</div>
         <p class="ex-line">${esc(T(G[f.g].line))}</p></fieldset>
       <fieldset><legend>Difficulté</legend><div class="ex-chips">${DIFF.map((d, i) => chip('d', i, `<span>${d.name}</span><small>${d.hint}</small>`, f.d === i)).join('')}</div></fieldset>
       <p class="ex-goal"><span>Objectif commun en 7 jours :</span> ${nbr(goal)} <span>efforts</span></p>${msgLine()}
@@ -334,7 +287,7 @@
     const c = v.cur, K = G[c.g], solo = c.size === 1, rest = resting(prof, dk(now())), last = v.phase === 'last';
     const alone = !solo && v.members.length === 1;
     const invite = solo ? '' : shareBox('invite', 'Invite tes proches avec ce message', inviteText(c), alone);
-    return `<div class="gf"><h3 class="gf-title">${esc(T(K.name))}</h3>${stage(c.g, v.pct / 100)}
+    return `<div class="gf"><h3 class="gf-title">${esc(T(K.name))}</h3>${stage(c.g, false)}
       <p class="ex-days">${last ? '<span>Les 7 jours sont passés. Rassemblez vos derniers codes d\'effort !</span>' : `<span>Jour</span> ${nbr(v.day + 1)} <span>sur 7</span> · <span>Jours restants après aujourd'hui :</span> ${nbr(v.left)}`}</p>
       ${gaugeHtml(v)}<p class="ex-line">${esc(T(v.step ? K.story[v.step - 1] : K.line))}</p>
       ${rest ? '<p class="ex-note">Tu es en mode Repos. Aucune pression : tes compagnons portent une partie de ton sac.</p>' : ''}</div>
@@ -353,7 +306,7 @@
   }
   function endHtml(prof, v) {
     const c = v.cur, K = G[c.g], won = c.end === 'won', it = won && c.item && LS.Adventure && LS.Adventure.ITEM[c.item], solo = c.size === 1;
-    return `<div class="gf"><h3 class="gf-title">${won ? 'Gardien apaisé !' : 'Il s\'éloigne doucement'}</h3>${stage(c.g, won ? 1 : v.pct / 100)}
+    return `<div class="gf"><h3 class="gf-title">${won ? 'Gardien apaisé !' : 'Il s\'éloigne doucement'}</h3>${stage(c.g, won)}
       <p class="ex-line">${esc(T(won ? K.win : AWAY))}</p>${gaugeHtml(v)}
       ${it ? `<div class="ex-loot"><p class="ex-dim">Votre récompense</p><p><b>${esc(T(it.name))}</b></p><p>${esc(T(it.text))}</p><p class="ex-dim">Rangée dans le sac de L'Aventure.</p>${c.coins ? `<p><span>Pièces gagnées :</span> ${nbr(c.coins)}</p>` : ''}</div>` : ''}</div>
       ${solo ? '' : `<div class="gf"><h3 class="gf-title">${won ? 'Fêtez ça ensemble' : 'Un dernier message ?'}</h3>
@@ -374,9 +327,8 @@
     if (focus && focus !== 'top') { const n = box.querySelector(focus); if (n) n.focus({ preventScroll: true }); }
     // Le bouton touché n'existe plus : le focus va au message, sinon au titre, jamais hors de la feuille
     if (had && !box.contains(document.activeElement)) { const n = box.querySelector('.ex-msg:not(:empty)') || box.querySelector('h3'); if (n) { n.tabIndex = -1; n.focus({ preventScroll: true }); } }
-    animate();
-    if (v && state.film && v.cur.end === 'won') { state.film = false; setSeen(prof); save(prof); playFilm(['adv/paix', 'act/lien']); }
-    else if (v && state.film === 'start') { state.film = false; playFilm(['adv/gardien']); }
+    if (v && state.film && v.cur.end === 'won') { state.film = false; setSeen(prof); save(prof); playFilm(['mon/' + G[v.cur.g].mon + '/defaite']); }
+    else if (v && state.film === 'start') { state.film = false; playFilm(['mon/' + G[v.cur.g].mon + '/rencontre']); }
     if (ended && before && sc) sc.scrollTop = 0;
   }
   const say = (msg, ok) => { state.msg = msg; state.ok = ok !== false; };
@@ -427,7 +379,7 @@
   }
 
   APP.camp.add({
-    id: 'expedition', order: 30, title: 'Expédition', icon: 'M3 20h18M5 20l7-13 7 13M12 7V3l5 1.5L12 6',
+    id: 'expedition', order: 30, title: 'Expédition', img: (prof) => { const v = view(prof, now()); return v ? `assets/film/mon-${G[v.cur.g].mon}-scene.webp` : (LS.Npc && LS.Npc.extra ? LS.Npc.extra('camp') : APP.sceneImage('ami')); },
     sub: (prof) => { const v = view(prof, now()); return !v ? T('Apaiser un géant à plusieurs') : v.cur.end ? T('Un souvenir t\'attend') : `${T(G[v.cur.g].name)} · ${v.pct} %`; },
     badge: (prof) => { const v = view(prof, now()); if (!v || resting(prof, dk(now()))) return ''; if (v.phase === 'reached' || (v.phase === 'won' && !v.cur.seen)) return 'Victoire !'; return v.phase === 'active' ? `${v.day + 1}/7` : ''; },
     open: openSheet

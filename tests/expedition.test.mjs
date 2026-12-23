@@ -1,7 +1,7 @@
 // Tests de l'Expédition (codes, fusion, bornes, dates, récompense unique). Usage : node --test tests/expedition.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { loadLS, readApp, APP_JS } from './helpers/load.mjs';
 
 const LS = loadLS(['sources.js', 'model.js', 'engine.js', 'rewards.js', 'adventure.js', 'app/expedition.js']);
@@ -207,11 +207,12 @@ test('identifiants importés d\'un mauvais type : écartés, le code d\'effort n
   assert.equal(X.effortCode(p, at(0)), null);
 });
 
-test('écran : focus gardé dans la feuille, double toucher sans quitter, rien de peint sous le film', () => {
+test('écran : focus gardé dans la feuille, double toucher sans quitter, gardiens en images peintes', () => {
   const src = readApp('app/expedition.js');
   assert.match(src, /if \(had && !box\.contains\(document\.activeElement\)\)/);
   assert.match(src, /if \(Date\.now\(\) - state\.sure < 700\) return;/);
-  assert.match(src, /if \(film \|\| ms - last < 66\) return;/);
+  assert.doesNotMatch(src, /getContext|<canvas/);
+  for (const g of X.GUARDIANS) for (const f of [`mon-${g.mon}-scene`, g.mon === 'brume' ? 'adv-paix' : `mon-${g.mon}-defaite`]) assert.ok(existsSync(APP_JS + '/../assets/film/' + f + '.webp'), f);
 });
 
 test('code d\'effort daté du futur : refusé, ne gagne pas d\'avance et ne bloque pas les vrais codes', () => {

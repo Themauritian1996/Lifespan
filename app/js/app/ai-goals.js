@@ -62,6 +62,7 @@
     if (!el) return;
     if (!prof) { el.innerHTML = ''; return; }
     const prog = read(prof), today = dk();
+    if (!prog && APP.coach) { el.innerHTML = ''; return; } // sans programme, l'entrée unique est la feuille Coach
     let body, acts;
     if (!prog) {
       const ai = APP.aiReady().ready;
@@ -263,4 +264,6 @@
   }
 
   APP.slot('ai-goals', (el, prof) => card(el, prof));
+  // Depuis la feuille Coach : le programme en cours, sinon les choix pour en créer un
+  APP.aiGoals = { open(prof) { const p = prof || APP.active(); if (p) (read(p) ? viewSheet : formSheet)(p); } };
 })();

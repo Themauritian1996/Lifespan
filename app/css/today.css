@@ -83,7 +83,7 @@
 
 @media (min-width: 720px) {
   .tdy-stage { height: 340px; }
-  .tdy-goal:not(.mini) { grid-template-columns: 1fr auto 380px; align-items: center; padding: 14px 16px; }
+  .tdy-goal:not(.mini) { grid-template-columns: auto 1fr auto 340px; align-items: center; padding: 12px 16px 12px 12px; }
   .tdy-goal:not(.mini) .tdy-btns { grid-column: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .tdy-dmg { animation: none; } }

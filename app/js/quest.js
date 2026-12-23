@@ -393,6 +393,8 @@
       const title = m.title.trim().slice(0, 80); custom.push({ id: missionId(guessStat(title), title), title, days: days(m.days), xp: clamp(Math.round(num(m.xp, 10)), 5, 50) });
     });
     if (!plain(prof.game)) prof.game = {};
+    // Animation choisie avec l'objectif (LS.Scenes)
+    if (LS.Scenes) items.forEach((i) => { if (!LS.Scenes.has(i.scene)) return; const title = i.title.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80); LS.Scenes.set(prof, i.varId && own(plan.steps, i.varId) ? 'm:p:' + i.varId : missionId(STATS.includes(i.stat) ? i.stat : guessStat(title), title), i.scene); });
     dropMissions(prof);
     custom.filter((c, i) => custom.findIndex((x) => x.id === c.id) === i).forEach((c) => addMission(prof, c));
     const before = LS.Plan.planOf(prof);

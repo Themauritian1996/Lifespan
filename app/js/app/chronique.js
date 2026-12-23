@@ -22,9 +22,8 @@
     const o = obj(f), st = {}; STATS.forEach((s) => { st[s] = int(obj(o.st)[s], 0, 99); });
     const A = LS.Adventure;
     return { meta: METAS.includes(o.meta) ? o.meta : 'classic', r: int(o.r, 0, 4), st, days: int(o.days, 0, 7), steps: int(o.steps, 0, 99), boss: o.boss === true,
-      items: arr(o.items).filter((id) => A && own(A.ITEM, id)).slice(0, 5), spirit: typeof o.spirit === 'string' && /^[a-z]{1,12}$/.test(o.spirit) ? o.spirit : null, rest: o.rest === true, quests: int(o.quests, 0, 7) };
+      items: arr(o.items).filter((id) => A && own(A.ITEM, id)).slice(0, 5), rest: o.rest === true, quests: int(o.quests, 0, 7) };
   }
-  const spiritsOf = (prof, day) => { try { return LS.spiritsLogic ? LS.spiritsLogic.list(prof, new Date(day + 'T12:00:00')).filter((s) => s.found) : []; } catch (e) { return []; } };
   function facts(prof, w) {
     const p = obj(prof), g = obj(p.game), A = LS.Adventure, adv = obj(g.adv), end = shift(w, 6), inWeek = (d) => isDay(d) && d >= w && d <= end;
     const meta = A ? A.metaOf(p) : 'classic', st = {}, active = new Set(); STATS.forEach((s) => { st[s] = 0; });
@@ -39,8 +38,8 @@
     });
     const at = /^([0-4])-/.exec(String(obj(obj(adv.maps)[meta]).at || '')), done = obj(obj(adv.maps)[meta]).done;
     let rest = 0; if (A) for (let i = 0; i < 7; i++) if (A.isResting(p, new Date(shift(w, i) + 'T12:00:00'))) rest++;
-    const sp = spiritsOf(p, end), quests = arr(obj(g.gm).hist).filter((h) => plain(h) && inWeek(h.d)).length;
-    return cleanFacts({ meta, r: at ? +at[1] : Object.keys(obj(done)).length >= 30 ? 4 : 0, st, days: active.size, steps, boss, items, spirit: sp.length ? sp[weekNo(w) % sp.length].id : null, rest: rest >= 3, quests });
+    const quests = arr(obj(g.gm).hist).filter((h) => plain(h) && inWeek(h.d)).length;
+    return cleanFacts({ meta, r: at ? +at[1] : Object.keys(obj(done)).length >= 30 ? 4 : 0, st, days: active.size, steps, boss, items, rest: rest >= 3, quests });
   }
   // Première trace de jeu : pas d'épisode pour une semaine d'avant l'arrivée
   function firstDay(prof) {
@@ -197,8 +196,6 @@
     if (reg && f.boss) out.push(i ? `${tx(reg.boss)} finally settled down, and everyone has breathed easier since.` : `${reg.boss} a enfin trouvé la paix, et tout le monde respire mieux depuis.`);
     if (f.items.length && LS.Adventure) { const it = tx(LS.Adventure.ITEM[f.items[0]].name); out.push(i ? `Your pack also holds a new find: ${it}.` : `Ton sac garde une nouvelle trouvaille : « ${it} ».`); }
     if (f.quests) out.push(i ? (f.quests > 1 ? `The Game Master sent you on ${f.quests} little errands, all memorable.` : 'The Game Master sent you on one little errand, a memorable one.') : (f.quests > 1 ? `Le Maître du jeu t\'a confié ${f.quests} petites quêtes, toutes mémorables.` : 'Le Maître du jeu t\'a confié une petite quête, très mémorable.'));
-    const sp = f.spirit && LS.spiritsLogic && LS.spiritsLogic.SPIRITS.find((s) => s.id === f.spirit);
-    if (sp) out.push(i ? `${tx(sp.name)}, your spirit companion, stayed close by.` : `${sp.name}, ton esprit compagnon, n\'est jamais resté loin.`);
     const paras = [at(OPEN[f.meta])[i], [body, second].filter(Boolean).join(' '), out.join(' '), at(CLOSE)[i]].filter(Boolean);
     const little = [], total = () => words(paras.concat(little).join(' '));
     for (let k = 0; k < 5 && total() < 150; k++) { const s = LITTLE[(n + k * 3) % LITTLE.length][i]; if (total() + words(s) <= 178) little.push(s); }
@@ -216,8 +213,7 @@
   // Ce qui part vers l'IA (noms du jeu en français : le modèle écrit dans la langue demandée)
   function aiData(prof, w) {
     const f = facts(prof, w), u = LS.AdventureData && LS.AdventureData[f.meta], reg = u && u.regions[f.r], A = LS.Adventure;
-    const sp = f.spirit && LS.spiritsLogic && LS.spiritsLogic.SPIRITS.find((s) => s.id === f.spirit);
-    return LS.AI.storyData({ universe: u && u.title, region: reg && reg.name, goals: f.st, activeDays: f.days, steps: f.steps, boss: f.boss && reg ? reg.boss : '', treasures: f.items.map((id) => A.ITEM[id].name), spirit: sp ? sp.name : '', quests: f.quests, rest: f.rest });
+    return LS.AI.storyData({ universe: u && u.title, region: reg && reg.name, goals: f.st, activeDays: f.days, steps: f.steps, boss: f.boss && reg ? reg.boss : '', treasures: f.items.map((id) => A.ITEM[id].name), quests: f.quests, rest: f.rest });
   }
   LS.Chronique = { MAX, STATS, read, pending, add, facts, compose, story, plates, aiData, firstDay, lastWeek, monday, shift, weekNo };
 
@@ -226,13 +222,12 @@
   if (!APP || !APP.camp) return;
   const esc = (s) => APP.esc(s);
   const lang = () => (LS.i18n && LS.i18n.lang === 'en' ? 'en' : 'fr');
-  const still = () => !!(APP.reducedMotion && APP.reducedMotion());
   const date = (k, o) => new Date(k + 'T12:00:00').toLocaleDateString(APP.LOC, o);
   const span = (w) => (lang() === 'en' ? `Week of ${date(w, { month: 'long', day: 'numeric' })} to ${date(shift(w, 6), { month: 'long', day: 'numeric' })}` : `Semaine du ${date(w, w.slice(5, 7) === shift(w, 6).slice(5, 7) ? { day: 'numeric' } : { day: 'numeric', month: 'long' })} au ${date(shift(w, 6), { day: 'numeric', month: 'long' })}`);
-  // Image d'en-tête : plan rendu, sinon le paysage dessiné en CSS reste visible
+  // Image d'en-tête : premier plan rendu qui convient au personnage
   function mountPlate(host, keys) {
     if (!host || !LS.Film) return;
-    try { const p = LS.Film.pick(...keys); if (p) LS.Film.mount(host, p, { still: still() }); } catch (e) { console.error('plate', e); }
+    try { const p = LS.Film.pick(...keys); if (p) LS.Film.mount(host, p, { still: APP.calm() }); } catch (e) { console.error('plate', e); }
   }
   LS.Chronique.mountPlate = mountPlate;
 
@@ -247,7 +242,7 @@
     if (w && !ai.ready) { add(prof, w); APP.store.save(); APP.emit('camp'); sel = w; w = null; }
     const c = read(prof), eps = c.eps.slice().reverse(), ep = eps.find((e) => e.w === sel) || eps[0];
     const offer = w ? `<section class="rc-offer"><h3 class="rc-h">Un nouvel épisode t'attend</h3><p data-notr class="rc-date">${esc(span(w))}</p>
-      <p class="rc-sent"><span>Envoyé à</span> <span data-notr>${esc(ai.provider)}</span><span> : seulement des faits de jeu de cette semaine (objectifs faits par statistique, étapes, trésors, esprit, univers). Jamais ton nom, ton âge ni tes données de santé.</span></p>
+      <p class="rc-sent"><span>Envoyé à</span> <span data-notr>${esc(ai.provider)}</span><span> : seulement des faits de jeu de cette semaine (objectifs faits par statistique, étapes, trésors, univers). Jamais ton nom, ton âge ni tes données de santé.</span></p>
       <details class="rc-data"><summary>Voir les données exactes</summary><pre data-notr>${esc(JSON.stringify(aiData(prof, w), null, 2))}</pre></details>
       <p class="rc-msg" role="alert"></p><div class="rc-acts"><button type="button" class="gf-btn" data-write="ai">Écrire avec l'IA</button><button type="button" class="gf-btn alt" data-write="app">Sans IA</button></div></section>` : '';
     const album = eps.length > 1 ? `<nav class="rc-album" aria-label="Album des épisodes"><h3 class="rc-h">Album</h3><ul>${eps.map((e) => `<li><button type="button" data-ep="${e.w}"${ep && e.w === ep.w ? ' aria-current="true"' : ''}><span class="rc-date" data-notr>${esc(span(e.w))}</span><b data-notr>${esc(story(e, lang()).title)}</b></button></li>`).join('')}</ul></nav>` : '';
@@ -274,7 +269,7 @@
   }
 
   APP.camp.add({
-    id: 'chron', order: 10, title: 'La Chronique', icon: 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14',
+    id: 'chron', order: 10, title: 'La Chronique', img: () => APP.sceneImage('journal'),
     sub: (p) => (pending(p) ? 'Un épisode t\'attend' : read(p).eps.length ? 'Relire ton histoire' : 'Ta semaine en récit'),
     badge: (p) => (pending(p) ? 'Nouveau' : ''),
     open: (p) => open(p)

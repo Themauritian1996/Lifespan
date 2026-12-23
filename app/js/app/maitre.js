@@ -161,17 +161,14 @@
   if (!APP || !APP.camp) return;
   const esc = (s) => APP.esc(s);
   const lang = () => (LS.i18n && LS.i18n.lang === 'en' ? 'en' : 'fr');
-  const still = () => !!(APP.reducedMotion && APP.reducedMotion());
   const STAT = { vigueur: 'Vigueur', force: 'Force', vitalite: 'Vitalité', esprit: 'Esprit', calme: 'Calme', lien: 'Lien' };
   const RES = { crit: 'Réussite éclatante !', win: 'Réussi !', fail: 'Raté, mais en douceur', fumble: 'Complication…' };
-  const D20 = '<svg viewBox="0 0 100 100" aria-hidden="true"><path class="rc-face" d="M50 4 91 27v46L50 96 9 73V27z"/><path d="M50 22 76 68H24zM50 4v18M91 27 76 68 91 73M9 27l15 41L9 73M24 68l26 28 26-28M9 27l41-5 41 5"/></svg>';
-  const die = (n, result) => `<div class="rc-die" data-r="${result || ''}" data-notr>${D20}<b>${n}</b></div>`;
   let idea = '', ideaOf = null; // idée en cours, jamais montrée à un autre profil
 
   function resultHtml(v, d) {
     const c = v.choices[d.i] || v.choices[0], it = d.item && LS.Adventure.ITEM[d.item], win = d.result === 'win' || d.result === 'crit';
-    return `<div class="rc-result" data-r="${d.result}">${die(d.die, d.result)}<h3 class="rc-h" tabindex="-1">${RES[d.result]}</h3>
-      <p class="rc-sum"><span>Total</span> <b data-notr>${d.total}</b> · <span>il fallait</span> <b data-notr>${d.dc}</b></p>
+    return `<div class="rc-result" data-r="${d.result}"><h3 class="rc-h" tabindex="-1">${RES[d.result]}</h3>
+      <p class="rc-sum"><span>Dé :</span> <b data-notr>${d.die}</b> · <span>Total</span> <b data-notr>${d.total}</b> · <span>il fallait</span> <b data-notr>${d.dc}</b></p>
       <p class="rc-story" data-notr>${esc(win ? c.win : c.fail)}</p>${it ? `<div class="rc-item"><span class="small">Dans ton sac :</span> <b>${it.name}</b> <span class="small">${it.text}</span></div>` : ''}
       <p class="rc-note">Une nouvelle quête t'attendra demain.</p></div>`;
   }
@@ -197,7 +194,7 @@
         <div data-zone>${t.done ? resultHtml(v, t.done) : `<div class="rc-choices">${v.choices.map(choice).join('')}</div><p class="rc-cost">${st.actions ? `<span>Coûte 1 action.</span> <span>Il t'en reste</span> <b data-notr>${st.actions}</b>` : `<span>Pas d'action pour le moment : un objectif réel t'en redonnera.</span> <b data-notr>${st.xpToNext} XP</b>`}</p>`}</div><p class="sr-only" aria-live="assertive" data-live></p></div></div>`;
     }
     const back = APP.sheet('Le Maître du jeu', `<div class="gf rc">${body}</div>`), box = back.querySelector('.rc'), q = (s) => back.querySelector(s);
-    if (t.q) LS.Chronique.mountPlate(q('[data-plate]'), ['adv/' + t.q.meta + '/0', 'adv/rencontre', 'garden', 'tower']);
+    const sc = t.q && APP.adventure ? APP.adventure.stage(q('[data-plate]'), prof, { type: 'epreuve', stat: view(t.q, 'fr').choices[0].stat }) : null; // le geste de la première idée
     const C = APP.combat, resume = C && t.q && !t.done && st.actions ? C.hold(q('[data-plate]')) : () => {}; // arrêt sur image pendant le choix
     if (!back.contains(document.activeElement)) { const h = q('.rc-h, .rc-title, .rc-story'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
     const preview = () => { const pre = q('.rc-data pre'); if (pre && !t.q) pre.textContent = JSON.stringify(aiData(prof, idea), null, 2); };
@@ -226,28 +223,19 @@
       const r = play(prof, Number(b.dataset.c));
       if (!r.ok) { open(prof); return; }
       busy = true; APP.store.save(); APP.emit('adv', { prof }); resume(); // enregistré avant l'animation
-      roll(q('[data-zone]'), r, () => {
+      q('[data-zone]').innerHTML = '<p class="rc-note">Le dé roule… touche l\'image pour passer.</p>'; if (sc) q('[data-plate]').scrollIntoView({ block: 'nearest' });
+      const done = () => {
         if (!back.isConnected) return;
         const v = view(today(prof).q || t.q, lang()), zone = q('[data-zone]');
-        zone.innerHTML = resultHtml(v, r); const film = !!C && C.fin(q('[data-plate]'), r.result);
+        zone.innerHTML = resultHtml(v, r); const film = !!C && C.fin(q('[data-plate]'), r.result); if (film && sc) sc.clear();
         q('[data-live]').textContent = (LS.i18n ? LS.i18n.t(RES[r.result]) : RES[r.result]) + ' ' + (r.result === 'win' || r.result === 'crit' ? v.choices[r.i].win : v.choices[r.i].fail);
         const h = zone.querySelector('h3'); h.focus({ preventScroll: true }); (film ? q('[data-plate]') : zone).scrollIntoView({ block: film ? 'start' : 'nearest' }); // plan de fin : on le montre
-      });
+      };
+      if (sc) sc.roll(r.die, r.result, A.state(prof).fast, done); else done();
     });
   }
-  function roll(zone, r, end) {
-    if (still()) { end(); return; }
-    zone.innerHTML = `<div class="rc-rolling">${die(r.die)}<p>Le dé roule…</p></div>`;
-    const box = zone.firstChild, n = box.querySelector('b');
-    let i = 0, over = false;
-    const stop = () => { if (over) return; over = true; clearInterval(tm); end(); };
-    const tm = setInterval(() => { if (!box.isConnected) { clearInterval(tm); return; } n.textContent = 1 + Math.floor(Math.random() * 20); if (++i >= 14) stop(); }, 85);
-    box.addEventListener('click', stop);
-    box.scrollIntoView({ block: 'nearest' });
-  }
-
   APP.camp.add({
-    id: 'gm', order: 20, title: 'Le Maître du jeu', icon: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 8l4 7H8z',
+    id: 'gm', order: 20, title: 'Le Maître du jeu', img: () => (LS.Npc && LS.Npc.extra ? LS.Npc.extra('conteuse') : 'assets/film/adv-de.webp'),
     sub: (p) => (today(p).done ? 'Reviens demain' : 'Une quête du jour'),
     badge: (p) => (!today(p).done && LS.Adventure.state(p).actions > 0 ? 'Prête' : ''),
     open: (p) => open(p)
