@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lifespan : animations à refaire</title>
+<meta name="claude:search" content="Huit prompts de vidéo prêts à copier pour refaire les animations d'objectifs ratées du jeu Lifespan dans Gemini : le défaut vu, l'image de départ à joindre, le texte à coller et le nom du fichier. Storyboard bleu et blanc avec un bouton Copier et une case Fait par plan.">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&family=Berkshire+Swash&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e2029);--ink:light-dark(#12303c,#eaf3f4);--soft:light-dark(#4d6873,#a9c1c9);--band:#17495c;--line:light-dark(#c9dbe1,#2b4a57);--box:light-dark(#eaf4f7,#163240);--hot:#ffd25e;--bad:light-dark(#a8321d,#ff9d86);--ok:light-dark(#1f6b3f,#8fdcaa)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Zen Maru Gothic',ui-rounded,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol,ul{margin:0}
+.w{max-width:1160px;margin:auto;padding:0 18px}
+header{background:var(--band);color:#fff;padding:44px 0 40px}
+header .w{display:grid;gap:26px;align-items:center}
+h1{font:400 clamp(34px,6vw,52px)/1.08 'Berkshire Swash',Georgia,serif;text-wrap:balance}
+header p{margin-top:14px;max-width:56ch;color:#dcebef}
+header img{width:100%;border-radius:18px;display:block}
+header figure{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+figcaption{font-size:14px;margin-top:6px}
+.how{padding:38px 0 8px}h2{font-size:28px;line-height:1.2}
+.how ol{margin-top:14px;padding-left:1.3em;display:grid;gap:8px;max-width:72ch}
+.p{padding:34px 0;border-top:1px solid var(--line)}
+.p .g{display:grid;gap:20px;margin-top:16px}
+.p h3{font-size:25px;line-height:1.2;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.p h3 small{font-size:15px;font-weight:500;color:var(--soft)}
+.bad{color:var(--bad);font-weight:500;margin-top:6px;max-width:70ch}
+.im{display:grid;gap:12px;align-content:start}
+.im img{width:100%;display:block;border-radius:14px}
+.im figure{margin:0}.im figcaption{color:var(--soft)}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--box);border-radius:16px;padding:18px;font:15px/1.6 'Zen Maru Gothic',ui-rounded,system-ui,sans-serif}
+.act{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+button{min-height:48px;padding:10px 24px;border:0;border-radius:99px;background:var(--hot);color:#2a2100;font:700 17px 'Zen Maru Gothic',sans-serif;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ok);outline-offset:3px}
+label{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 8px;cursor:pointer}
+input{width:24px;height:24px;accent-color:#17495c}
+.done h3{color:var(--ok)}
+footer{background:var(--box);padding:38px 0 48px;margin-top:20px}
+footer .w{display:grid;gap:28px}footer ul{padding-left:1.2em;display:grid;gap:6px;margin-top:10px}
+@media(min-width:860px){header .w{grid-template-columns:1fr 1.05fr}.p .g{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}footer .w{grid-template-columns:1.1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><div><h1>Animations à refaire</h1><p>J'ai regardé les 42 animations d'objectifs et d'attaques image par image. Sept sont à refaire et une est facultative. Le prompt de chacune est prêt à coller dans Gemini.</p></div>
+<figure><div><img src="img/legumes-debut.jpg" alt="Le couteau entier au début du plan"><figcaption>Au début : la lame est entière.</figcaption></div><div><img src="img/legumes-defaut.jpg" alt="Le couteau raccourci à la fin du plan"><figcaption>1,8 s plus tard : elle a fondu dans le concombre.</figcaption></div></figure></div></header>
+<main class="w">
+<section class="how"><h2>Comment faire</h2><ol>
+<li>Dans Gemini, choisis la création de vidéo, format paysage 16:9, 8 secondes.</li>
+<li>Si le plan a une image de départ : clic droit, « Copier l'image », puis colle-la dans Gemini. Sur téléphone, appuie longtemps dessus.</li>
+<li>Copie le prompt, colle-le et lance.</li>
+<li>Regarde la vidéo au ralenti. Si un objet change de forme ou disparaît, relance le même prompt.</li>
+<li>Dépose la vidéo dans ton dossier Drive « Lifespan », avec le nom indiqué (par exemple 01-eau.mp4). Je la coupe et je la monte dans l'app.</li></ol></section>
+<div id="list"></div>
+</main>
+<footer><div class="w"><div><h2>Déjà réparé par moi</h2><ul>
+<li><b>Méditation, son :</b> une voix coupée s'entendait à la fin. Je l'ai remplacée par un bol chantant et une brise.</li>
+<li><b>Méditation, héroïne :</b> elle se mettait à rire en pleine méditation. Le plan s'arrête maintenant avant.</li>
+<li><b>Méditation, héros :</b> une bouche de monstre flottait au-dessus de sa tête. Il médite maintenant au bord du lac.</li>
+<li><b>Voir un proche, son :</b> des paroles sans sens, remplacées par deux notes douces.</li>
+<li><b>Sommeil :</b> deux lunes se superposaient à la fin. Fin coupée.</li>
+<li><b>Force, héros :</b> l'image se figeait en plein lancer. Fin coupée.</li>
+<li><b>Les plans 01 à 06 :</b> ils s'arrêtent maintenant avant le défaut, en attendant tes nouvelles versions.</li></ul></div>
+<div><h2>À garder</h2><ul><li>Marcher et être dehors, héros et héroïne</li><li>Vélo, étirement, voir un proche, héros et héroïne</li><li>Courir, héros</li><li>Force, héroïne</li><li>Bien manger, héros</li><li>Dormir, héros et héroïne</li><li>Toutes les attaques contre la Brume</li></ul></div></div></footer>
+<script>
+{
+const S="Hand-drawn 2D animated feature film shot, thin clean ink outlines, flat colours with one hard-edged shadow tone, gouache painted background, warm light. ";
+const C=" Locked camera, one single continuous shot, no cut, no dissolve, no morphing. Every object keeps the same shape, size and colour from the first frame to the last. Hands have five fingers and stay attached to the same arms. No new object appears and none disappears. The action is finished by second 4, then everything holds almost still until the end. No text, no letters, no numbers, no logo. ";
+const V=" No voice, no speech, no humming, no breathing, no music.";
+const P=[
+["01","eau","Boire de l'eau","de 1,2 à 1,6 s, le verre devient transparent et se change en couteau.",0,
+ "Close-up on a sunlit wooden kitchen table. A single plain glass stands in the centre. One hand in a teal jacket sleeve with a light cuff holds a clear glass jug and pours water into the glass: the water level rises smoothly to three quarters, then the hand tilts the jug back up and the pouring stops. The full glass stays in the centre, water gently settling, small light reflections on the table. On the table there is only the glass and the hand with the jug. No knife, no food, no cutting board.",
+ "Audio: only water pouring into a glass, then quiet."],
+["02","legumes","Cuisiner frais","dès 1,2 s, la lame s'enfonce dans le concombre et raccourcit, et des tranches poussent toutes seules.",1,
+ "Start from the attached image and keep its framing, hands, sleeves, board, vegetables and kettle. The right hand holds one kitchen knife with a long straight blade, always fully visible from handle to tip, in front of the vegetables. The left hand holds one cucumber still with curled fingers. The knife makes three slow, clean downward cuts, and after each cut one round slice falls flat onto the board. Then the knife is lifted slightly and stays still above the board, whole and unchanged. The carrots, tomatoes, lemon and herbs never move.",
+ "Audio: only three soft knife taps on a wooden board."],
+["03","tabac","Sans tabac","de 0,6 à 1,5 s, des mégots apparaissent, flottent et se dédoublent.",0,
+ "Close-up in a sunny garden, a clean metal bucket stands beside a green potted plant. One hand in a teal jacket sleeve with a light cuff holds a single small crumpled plain white cardboard packet, closed, without any marking. The hand moves over the bucket and opens: the packet drops straight down into the bucket and disappears behind the rim. The open empty hand stays above the bucket for a moment, then moves gently aside to touch a leaf of the plant. The bucket is empty before the packet falls. No cigarette, no smoke, no ash anywhere.",
+ "Audio: only a light tap in a metal bucket and soft leaves."],
+["04","ecran","Poser l'écran, lire","à partir de 1,3 s, le téléphone traverse le bois du tiroir et disparaît.",0,
+ "Warm evening light from a lamp, seen slightly from above: a wooden desk with one open book lying flat on the right. One hand in a teal jacket sleeve with a light cuff holds a dark smartphone, screen off. The hand lays the phone face down flat on the empty left side of the desk and lets go. The phone stays there, fully visible and motionless, until the end. The same hand then slides to the right and rests on the page of the open book. There is no drawer. The pages show only blurred grey lines, unreadable.",
+ "Audio: only a soft tap on wood, then a paper page rustle."],
+["05","journal","Écrire","à partir de 1,2 s, la plume n'écrit rien et une tache blanche grandit sur la page.",1,
+ "Start from the attached image and keep its framing, hand, sleeve, pen, notebook, cup and window. The hand writes slowly from left to right along one line of the notebook. The nib always touches the paper and leaves a thin dark blue ink line of loose unreadable handwriting exactly behind it. The ink stays on the page once written. At the end of the line the hand lifts the pen two centimetres and stops. The paper stays clean: no stain, no hole, no white shape. Only the steam of the cup moves in the background.",
+ "Audio: only a fountain pen scratching softly on paper."],
+["06","tension","Suivre ma santé","dès 1,9 s, le brassard se couvre de taches qui bougent, et l'écran reste blanc et vide.",1,
+ "Start from the attached image and keep its framing, arm, cuff, tubes, device and table. The grey cuff has a smooth, plain, even fabric surface that never changes pattern. It swells slightly and evenly, holds, then relaxes back to its first shape. On the screen of the device, one simple soft green heart symbol fades in and gently pulses twice, then stays lit. The arm, the hand and the tubes do not move. No digits on the screen.",
+ "Audio: only a soft air pump, then a small air release and one gentle beep."],
+["07","course","Courir, héroïne","de 0,5 à 0,7 s, une main fantôme apparaît dans les fleurs et les bras changent de côté. Le décor ne défile pas.",2,
+ "Side view, full body in frame. The young woman from the attached image (dark brown braid, rust-red scarf, teal jacket, brown shoulder bag, dark trousers, brown boots) runs from left to right on a country path through a flowering meadow. A steady, natural running cycle: the left arm swings forward with the right leg, the right arm with the left leg, elbows bent, both arms always attached and clearly readable. She stays in the centre while the camera tracks sideways at her speed, so the path, flowers, hills and clouds slide backwards at different speeds. She keeps the same face, clothes and bag throughout. She has exactly two arms and two legs.",
+ "Audio: only light footsteps on a dirt path and a soft wind."],
+["08","pomme","Bien manger, héroïne (facultatif)","elle porte la pomme à sa bouche mais ne la croque jamais, puis l'image se fige.",1,
+ "Start from the attached image and keep the same young woman, scarf, jacket, sky and hills. She brings the red apple to her mouth, takes one clear bite, then lowers the apple to chest height. The apple now shows one single bite mark, white inside, that stays the same until the end. She chews with her mouth closed, eyes open, and smiles. Her fingers stay around the apple the whole time.",
+ "Audio: only one crisp apple bite."]
+];
+const mem={get(){try{return JSON.parse(localStorage.getItem('plans-faits')||'{}')}catch(e){return{}}},set(o){try{localStorage.setItem('plans-faits',JSON.stringify(o))}catch(e){}}};
+const cam=n=>n==="07"?C.replace(" Locked camera, one"," One").replace("The action is finished by second 4, then everything holds almost still until the end.","The run stays steady and unchanged from the first to the last second."):C;
+const text=p=>S+p[5]+cam(p[0])+p[6]+V;
+const l=document.getElementById('list');
+l.innerHTML=P.map((p,i)=>`<section class="p" id="plan-${p[0]}"><h3>${p[0]} · ${p[2]} <small>fichier : ${p[0]}-${p[1]}.mp4</small></h3><p class="bad">Défaut : ${p[3]}</p>
+<div class="g"><div class="im"><figure><img src="img/${p[1]}-defaut.jpg" alt="Image du défaut, ${p[2]}" loading="lazy"><figcaption>Le défaut${p[4]?'':'. Ne joins aucune image pour ce plan.'}</figcaption></figure>${p[4]?`<figure><img src="img/${p[1]}-debut.jpg" alt="Image à joindre, ${p[2]}" loading="lazy"><figcaption><b>À joindre dans Gemini</b> ${p[4]===2?'comme référence du personnage':'comme image de départ'}</figcaption></figure>`:''}</div>
+<div><pre id="t${i}"></pre><div class="act"><button type="button" data-i="${i}">Copier le prompt</button><label><input type="checkbox" id="f${p[0]}">Fait</label></div></div></div></section>`).join('');
+const m=mem.get();
+P.forEach((p,i)=>{document.getElementById('t'+i).textContent=text(p);const c=document.getElementById('f'+p[0]),s=document.getElementById('plan-'+p[0]);c.checked=!!m[p[0]];s.classList.toggle('done',c.checked);c.onchange=()=>{const o=mem.get();o[p[0]]=c.checked;mem.set(o);s.classList.toggle('done',c.checked)}});
+l.onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const t=document.getElementById('t'+b.dataset.i),back=()=>setTimeout(()=>{b.textContent='Copier le prompt'},1800);
+const pick=()=>{const r=document.createRange();r.selectNodeContents(t);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Texte sélectionné : copie-le';back()};
+try{navigator.clipboard.writeText(t.textContent).then(()=>{b.textContent='Copié';back()},pick)}catch(x){pick()}};
+}
+</script>
+</body>
+</html>
