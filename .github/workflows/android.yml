@@ -23,15 +23,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Créer le projet Android
         run: npx cap add android
-      - name: Icône de l'application
-        continue-on-error: true
-        run: |
-          mkdir -p assets
-          npx --yes sharp-cli -i app/assets/icon-maskable.svg -o assets/icon-only.png resize 1024 1024
-          cp assets/icon-only.png assets/icon-foreground.png
-          npx --yes sharp-cli -i app/assets/icon-maskable.svg -o assets/icon-background.png resize 1024 1024
-          npx --yes @capacitor/assets generate --android --iconBackgroundColor '#0a0a0b' --splashBackgroundColor '#0a0a0b'
-      - name: Widget, Health Connect et MainActivity (android-extra)
+      - name: Icône, widget, Health Connect et MainActivity (android-extra)
         run: node android-extra/patch-android.mjs
       - name: Autoriser les notifications et alarmes
         run: |

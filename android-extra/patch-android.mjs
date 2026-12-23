@@ -3,8 +3,9 @@
 // 1. Copie le code natif (widget, plugin LifespanWidget, MainActivity) et ses ressources.
 // 2. Manifeste : permissions Health Connect en lecture seule (pas, sommeil, exercice), visibilité de l'app
 //    Health Connect, écran de justification des permissions, récepteur du widget.
-// 3. minSdk 26, compileSdk 36, Android Gradle plugin 8.9.1 (exigés par Health Connect 1.1.0).
-import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+// 3. Icône peinte (res/mipmap-*, faite par tools/visuels/icones.py) et fond de démarrage.
+// 4. minSdk 26, compileSdk 36, Android Gradle plugin 8.9.1 (exigés par Health Connect 1.1.0).
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -48,6 +49,11 @@ export function patchManifest(xml) {
   return xml;
 }
 
+export function patchStyles(xml) {
+  return xml.replace(/<item name="android:background">@drawable\/splash<\/item>/,
+    '<item name="android:background">@drawable/lifespan_splash</item>\n        <item name="windowSplashScreenBackground">@color/lifespan_sky</item>');
+}
+
 function main() {
   const here = dirname(fileURLToPath(import.meta.url));
   const root = join(here, '..');
@@ -56,6 +62,10 @@ function main() {
   if (!existsSync(MANIFEST)) { console.error('Projet Android absent : lance d’abord « npx cap add android ».'); process.exit(1); }
   cpSync(join(here, 'java'), join(app, 'java'), { recursive: true });
   cpSync(join(here, 'res'), join(app, 'res'), { recursive: true });
+  // Démarrage : le ciel peint (drawable/lifespan_splash.xml) à la place des images du modèle Capacitor
+  const STYLES = join(app, 'res', 'values', 'styles.xml');
+  if (existsSync(STYLES)) writeFileSync(STYLES, patchStyles(readFileSync(STYLES, 'utf8')));
+  for (const d of readdirSync(join(app, 'res')).filter((n) => n.startsWith('drawable'))) rmSync(join(app, 'res', d, 'splash.png'), { force: true });
   writeFileSync(MANIFEST, patchManifest(readFileSync(MANIFEST, 'utf8')));
   const VARS = join(root, 'android', 'variables.gradle');
   if (existsSync(VARS)) writeFileSync(VARS, patchVariables(readFileSync(VARS, 'utf8')));

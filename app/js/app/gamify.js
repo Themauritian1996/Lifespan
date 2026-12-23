@@ -263,7 +263,7 @@
       fired[it.id] = tk; store.save();
       toast(esc(it.title) + ' · ' + esc(it.body), true);
       if ('Notification' in window && Notification.permission === 'granted') {
-        const opts = { body: it.body, icon: 'assets/icon.svg', badge: 'assets/icon.svg', tag: 'lifespan-' + it.id };
+        const opts = { body: it.body, icon: 'assets/icon-192.png', badge: 'assets/icon-192.png', tag: 'lifespan-' + it.id };
         if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then((reg) => (reg ? reg.showNotification(it.title, opts) : new Notification(it.title, opts))).catch(() => {});
         else try { new Notification(it.title, opts); } catch (e) { /* non pris en charge */ }
       }
