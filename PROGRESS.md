@@ -91,3 +91,4 @@
 | 2026-12-22 | Onglet « Suivi » : calendrier et statistiques par section, valeurs et simulation reliées | claude | opus | — | ✅ vérifié (Chrome 360/390/1280, clair/sombre, FR/EN) | feat/suivi |
 | 2026-12-22 | Badges en médaillons peints, carte de récompense unique, accueil peint ; confettis et pièces retirés | claude | opus | — | ✅ vérifié (Chrome) | feat/suivi |
 | 2026-12-22 | 50 bruitages (monstres, gestes, coffres, dé) tirés des films, volume réglable | claude | opus | — | ✅ demandés au bon moment ; jamais écoutés par l'IA | feat/suivi |
+| 2026-12-23 | Lecteur prêt pour 20 morceaux (monstres, mondes, moments), repli sur les six existants ; outil de mise en boucle | claude | opus | — | ✅ vérifié (485 tests, app simulée) ; morceaux à recevoir | feat/musiques |
