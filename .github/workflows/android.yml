@@ -10,6 +10,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      SIGNATURE_STORE: /home/runner/signature/lifespan.p12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,7 +44,20 @@ jobs:
         env:
           SIGNATURE_PHRASE: ${{ secrets.SIGNATURE_PHRASE }}
           GH_TOKEN: ${{ github.token }}
-        run: bash android-extra/signature.sh preparer
+        run: |
+          bash android-extra/signature.sh preparer
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          // Clé fixe si elle a été préparée ; sinon Gradle garde sa clé jetable
+          if (new File(System.getenv('SIGNATURE_STORE') ?: '/absent').exists()) {
+              android.signingConfigs.debug {
+                  storeFile new File(System.getenv('SIGNATURE_STORE'))
+                  storePassword 'android'
+                  keyAlias 'androiddebugkey'
+                  keyPassword 'android'
+              }
+          }
+          GRADLE
       - name: Compiler l'APK
         working-directory: android
         run: |
