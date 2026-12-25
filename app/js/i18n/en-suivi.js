@@ -10,6 +10,6 @@
     'Tes mesures': 'Your measurements', 'Pas': 'Steps', 'Sommeil (h)': 'Sleep (h)', 'Tes objectifs, 30 derniers jours': 'Your goals, last 30 days', 'Nombre de fois où l\'objectif a été fait ; « + » pour « un peu » ou « à moitié ».': 'How many times the goal was done; “+” means “a bit” or “halfway”.',
     'Tes valeurs': 'Your values', 'Simuler': 'Simulate', 'Modifier mes valeurs': 'Edit my values', 'Simulateur complet': 'Full simulator', 'Simulateur': 'Simulator', 'Évolution dans le temps': 'Change over time', 'jusqu\'à': 'up to', 'an(s)': 'year(s)', 'Gain estimé d\'espérance de vie si cette valeur devenait idéale, prise seule.': 'Estimated life-expectancy gain if this value became ideal, on its own.',
     'Calculs et simulation': 'Calculations and simulation', 'Toutes tes variables restent modifiables, avec leur effet estimé.': 'All your variables stay editable, with their estimated effect.',
-    'Badge': 'Badge', 'Badge obtenu': 'Badge earned', 'Obtenu le': 'Earned on', 'Pas encore obtenu.': 'Not earned yet.', 'Niveau supérieur': 'Level up', 'Bruitages et vibrations': 'Sound effects and vibration', 'Volume des bruitages': 'Sound effects volume'
+    'Badge': 'Badge', 'Badge obtenu': 'Badge earned', 'Obtenu le': 'Earned on', 'Pas encore obtenu.': 'Not earned yet.', 'Niveau supérieur': 'Level up', 'Bruitages et vibrations': 'Sound effects and vibration', 'Volume des bruitages': 'Sound effects volume', 'Annuler': 'Undo'
   });
 })(typeof window !== 'undefined' ? window : globalThis);

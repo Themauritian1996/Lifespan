@@ -64,6 +64,11 @@
     "Toi": "You",
     "L’application": "The app",
     "Santé et données": "Health and data",
-    "Choisir unité par unité": "Choose unit by unit"
+    "Choisir unité par unité": "Choose unit by unit",
+    "Ton progrès depuis le début": "Your progress since the start",
+    "En bonne santé (Δ)": "Healthy years (Δ)",
+    "Espérance de vie (Δ)": "Life expectancy (Δ)",
+    "Voir l'historique": "See history",
+    "En faire mon but": "Make it my goal"
   });
 })(typeof window !== 'undefined' ? window : globalThis);

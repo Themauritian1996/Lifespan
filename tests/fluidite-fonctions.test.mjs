@@ -60,3 +60,26 @@ test('S4 — saisie étendue (active/mood/stress), invalidEntry, repos/camp, bou
   assert.match(src, /data-t="rest"/);
   assert.match(src, /APP\.coach\.shrink/);
 });
+
+test('S5 — Suivi flexible, progrès historique Longévité et levier → but (Longévité + Simulateur)', () => {
+  const LL = loadLS(['sources.js', 'model.js', 'engine.js', 'app/view-long.js']).longLogic;
+  assert.equal(LL.goalForVar('steps'), 'move');
+  assert.equal(LL.goalForVar('sleep'), 'sleep');
+  assert.equal(LL.goalForVar('smoke'), 'smoke');
+  assert.equal(LL.goalForVar('fv'), 'food');
+  assert.equal(LL.goalForVar('meditation'), 'stress');
+  assert.equal(LL.goalForVar('social'), 'social');
+  assert.equal(LL.goalForVar('unknown_var'), 'long');
+  const LSeng = loadLS(['sources.js', 'model.js', 'engine.js', 'app/view-long.js']);
+  const base = LSeng.defaultValues();
+  assert.equal(LSeng.longLogic.historyProgress({ sex: 'M', birth: '1986-01-01', height: 178, country: 'FR', values: base, history: [{ date: '2026-01-01', values: base }] }), null);
+  const improved = Object.assign({}, base, { smoke: 'never', mvpa: 210, fv: 6 });
+  const worse = Object.assign({}, base, { smoke: 'current', cpd: 20, mvpa: 0, fv: 1 });
+  const hp = LSeng.longLogic.historyProgress({ sex: 'M', birth: '1986-01-01', height: 178, country: 'FR', values: improved, history: [{ date: '2026-01-01', values: worse }, { date: '2026-06-01', values: improved }] });
+  assert.ok(hp && hp.snapshots === 2 && hp.dLE > 0 && hp.dHALE > 0);
+  const sv = readApp('app/view-suivi.js');
+  assert.match(sv, /data-unfill=/);
+  assert.match(sv, /data-grade="2"/);
+  assert.match(sv, /data-grade="1"/);
+  assert.match(readApp('app/view-sim.js'), /id="sim-to-hunt"/);
+});

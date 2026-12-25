@@ -41,3 +41,13 @@
 .priv h3 { margin: 4px 0 2px; font-size: var(--fs-3); font-weight: 700; }
 .priv p { margin: 0; font-size: var(--fs-2); line-height: 1.5; color: var(--text-2); }
 .set-about .set-priv { padding: 0; min-height: 44px; text-decoration: underline; font-size: var(--fs-2); }
+.lon-hist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.lon-hist-grid > div { padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.lon-hist-grid dt { font-size: var(--fs-2); color: var(--text-2); }
+.lon-hist-grid dd { margin: 2px 0 0; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lon-hist-grid dd.pos { color: var(--good); }
+.lon-hist-grid dd.neg { color: var(--warn); }
+.lon-hist-grid dd span { font-size: var(--fs-2); font-weight: 500; color: var(--text-2); }
+.lon-hist .btn { justify-self: start; }
+.lon-lev-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+@media (max-width: 520px) { .lon-lev li { grid-template-columns: minmax(0, 1fr) auto; } .lon-lev-acts { grid-column: 1 / -1; justify-content: flex-start; margin-top: 4px; } }

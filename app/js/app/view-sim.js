@@ -173,6 +173,7 @@
         </div>
         <div class="sim-goal-acts">
           <button class="btn primary" id="sim-goal" type="button">Définir comme objectif</button>
+          <button class="btn" id="sim-to-hunt" type="button">Lancer dans Aujourd'hui</button>
           <button class="btn" id="sim-goal-sheet" type="button">Choisir mes cibles</button>
         </div>
       </div>
@@ -303,6 +304,15 @@
     const gSheet = $('#sim-goal-sheet');
     if (gSheet) gSheet.addEventListener('click', () => {
       if (APP.openGoalSheet) APP.openGoalSheet(prof, { targets: collectTargets(), months: simState.months || 6 });
+    });
+    const toHunt = $('#sim-to-hunt');
+    if (toHunt) toHunt.addEventListener('click', () => {
+      const t = collectTargets(), ids = Object.keys(t);
+      if (!ids.length) { toast('Change au moins une variable d\'abord'); return; }
+      const levHit = (c.lev.list || []).find((l) => ids.includes(l.id));
+      const pickId = levHit ? levHit.id : ids[0];
+      const goal = LS.longLogic && LS.longLogic.goalForVar ? LS.longLogic.goalForVar(pickId) : 'long';
+      if (APP.pickGoal) APP.pickGoal({ goal });
     });
   }
 

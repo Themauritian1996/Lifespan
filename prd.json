@@ -102,7 +102,7 @@
       "id": "S5",
       "title": "Suivi flexible (Un peu / À moitié / Annuler), progrès historique Longévité et conversion levier → but en 1 clic",
       "complexity": "medium",
-      "passes": false,
+      "passes": true,
       "track": "logic",
       "dependsOn": ["S4"],
       "files": [

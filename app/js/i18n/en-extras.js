@@ -237,7 +237,9 @@
     'Outil éducatif, pas un avis médical': 'Educational tool, not medical advice',
     'Les résultats sont des estimations statistiques tirées de grandes études. En cas de détresse : Canada 9-8-8, Québec 1 866 277-3553, France 3114.': 'Results are statistical estimates from large studies. In distress: Canada 9-8-8, Quebec 1 866 277-3553, France 3114.',
     'Transparence scientifique': 'Scientific transparency',
-    '174 sources scientifiques sont vérifiées ; 2 tables mondiales de l\'OMS restent marquées à vérifier dans l\'onglet Science.': '174 scientific sources are verified; 2 global WHO tables remain flagged for verification in the Science tab.'
+    '174 sources scientifiques sont vérifiées ; 2 tables mondiales de l\'OMS restent marquées à vérifier dans l\'onglet Science.': '174 scientific sources are verified; 2 global WHO tables remain flagged for verification in the Science tab.',
+    'Lancer dans Aujourd\'hui': 'Start in Today',
+    'Change au moins une variable d\'abord': 'Change at least one variable first'
   });
   LS.I18N_EN_PATTERNS.unshift(
     [/^Supprimer définitivement « (.+) » et son historique \?$/, 'Permanently delete “$1” and their history?'],
