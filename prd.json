@@ -68,7 +68,7 @@
       "id": "S3",
       "title": "Page d'entrée refondue, hub compte individuel dans Moi et notice Confidentialité & mentions",
       "complexity": "medium",
-      "passes": false,
+      "passes": true,
       "track": "ui",
       "dependsOn": ["S2"],
       "files": [

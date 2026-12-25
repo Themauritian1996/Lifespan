@@ -78,7 +78,7 @@
     const how = await gate;
     if (vault) { lockScreen(); return; }
     if (d) { enter(d, 'local'); return; }
-    if (how === 'signin') authScreen('signin', {}); else welcome();
+    if (how === 'signin') authScreen('signin', {}); else if (how === 'signup') authScreen('signup', {}); else welcome();
   }
   Object.assign(APP, { start, updateSyncBadge, boot });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

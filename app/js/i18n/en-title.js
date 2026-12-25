@@ -29,6 +29,10 @@
     "Affichée": "Shown",
     "Masquée": "Hidden",
     "Longévité": "Longevity",
-    "Lumière douce, une mélodie qui prend son temps": "Soft light, an unhurried melody"
+    "Lumière douce, une mélodie qui prend son temps": "Soft light, an unhurried melody",
+    "1 geste par jour": "1 action a day",
+    "Monstres et quêtes": "Monsters and quests",
+    "Données chiffrées": "Encrypted data",
+    "Créer mon compte individuel": "Create my personal account"
   });
 })(typeof window !== 'undefined' ? window : globalThis);

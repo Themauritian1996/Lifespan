@@ -35,3 +35,9 @@
 .set-units summary { padding: 11px 0; cursor: pointer; font-weight: 600; } .set-about { margin: 18px 4px 0; }
 .set-item .grow { flex: 1; min-width: 0; }
 .legend [hidden] { display: none; }
+.me-acct { gap: 10px; }
+.me-acct .row { gap: 8px; }
+.priv { display: grid; gap: 12px; }
+.priv h3 { margin: 4px 0 2px; font-size: var(--fs-3); font-weight: 700; }
+.priv p { margin: 0; font-size: var(--fs-2); line-height: 1.5; color: var(--text-2); }
+.set-about .set-priv { padding: 0; min-height: 44px; text-decoration: underline; font-size: var(--fs-2); }
