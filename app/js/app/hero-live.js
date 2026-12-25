@@ -10,7 +10,20 @@
   // Scène d'un coup : celle choisie pour cet objectif, sinon devinée
   function sceneOf(h) { if (!S()) return ''; if (h && S().has(h.scene)) return h.scene; const prof = APP.active && APP.active(), it = h && h.key && prof ? itemOf(prof, h.key) : null; return S().of(prof, Object.assign({ stat: h && h.stat }, it || { key: h && h.key })); }
   // Les plans des objectifs du jour sont préparés d'avance, un à la fois
-  function prepare(items) { if (!R() || !S() || off()) return; const prof = APP.active && APP.active(); (items || []).slice(0, 4).forEach((it) => { const p = S().plan(S().of(prof, it), g()); if (p) R().warm(p.src); if (LS.Sfx) LS.Sfx.warm(['sc-' + S().of(prof, it)]); }); }
+  let warmTimer = 0;
+  function prepare(items) {
+    if (!R() || !S() || off()) return;
+    const prof = APP.active && APP.active(), list = (items || []).slice(0, 4);
+    clearTimeout(warmTimer);
+    const step = (i) => {
+      if (i >= list.length || off()) return;
+      const scId = S().of(prof, list[i]), p = S().plan(scId, g());
+      if (p) R().warm(p.src);
+      if (LS.Sfx) LS.Sfx.warm(['sc-' + scId]);
+      warmTimer = setTimeout(() => step(i + 1), 180);
+    };
+    step(0);
+  }
 
   const BEFORE = 1000, LAST = 1900; let cut = null;
   function enter(stage, h, then) {

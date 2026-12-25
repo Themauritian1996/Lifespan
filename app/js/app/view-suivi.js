@@ -45,7 +45,14 @@
       const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, again = (sel) => { const y = window.scrollY; viewSuivi(view, APP.active()); window.scrollTo(0, y); const n = sel && view.querySelector(sel); if (n) n.focus({ preventScroll: true }); };
       if (d.sec) { const list = !!b.closest('.sv-s'); sec = d.sec; again(`.sv-secs [data-sec="${sec}"]`); if (list) window.scrollTo(0, 0); const on = view.querySelector('.sv-secs [aria-pressed="true"]'); if (on) on.parentElement.scrollLeft = on.offsetLeft - 60; }
       else if (d.m) { const x = new Date(ym.y, ym.m + +d.m, 1, 12); ym = { y: x.getFullYear(), m: x.getMonth() }; again(`[data-m="${d.m}"]:not(:disabled)`); }
-      else if (d.day) { day = d.day; again(`[data-day="${day}"]`); }
+      else if (d.day) {
+        day = d.day;
+        view.querySelectorAll('.sv-d[data-day]').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.day === day)));
+        const html = dayHtml(APP.active() || prof, L, today), oldDay = view.querySelector('.sv-day');
+        if (oldDay) { const tmp = document.createElement('div'); tmp.innerHTML = html; if (tmp.firstElementChild) oldDay.replaceWith(tmp.firstElementChild); else oldDay.remove(); }
+        else { const topEl = view.querySelector('.sv-top'); if (topEl && html) topEl.insertAdjacentHTML('afterend', html); }
+        b.focus({ preventScroll: true });
+      }
       else if (d.fill) { safe(() => APP.quest.mark(d.fill, 3, null, { day, exact: true })); again(`[data-day="${day}"]`); }
       else if (d.sim) { const p = APP.active(), c = APP.ctxFor(p), st = APP.simState; st.forId = p.id; st.values = Object.assign({}, p.values); st.values[d.sim] = E.leverValue(c.p, VAR[d.sim]); if (d.sim === 'smoke') st.values.quit_years = 0; location.hash = '#sim'; }
     });

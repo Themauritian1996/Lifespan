@@ -252,7 +252,10 @@
         const name = pr.parentElement.dataset.pref, raw = pr.dataset.v, val = name === 'zoom' ? parseFloat(raw) : name === 'dualUnits' ? raw === 'on' : raw;
         LS.Prefs.set({ [name]: val });
         if (name === 'lang') { await store.flushAll(); location.reload(); return; }
-        applySettings(); invalidate(); refreshColors(); again();
+        applySettings();
+        if (name === 'dualUnits') invalidate();
+        if (['theme', 'zoom', 'motion', 'dualUnits'].includes(name)) refreshColors();
+        again();
       }
       const upr = t.closest('[data-unit-preset]');
       if (upr) { applyUnitPreset(upr.dataset.unitPreset); render(); again(); toast('Unités mises à jour'); }

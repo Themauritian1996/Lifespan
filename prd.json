@@ -31,7 +31,7 @@
       "id": "S1",
       "title": "Fluidité : cache SW stale-while-revalidate, Suivi sans clignotement, transitions d'onglets, veille musique/vidéo",
       "complexity": "medium",
-      "passes": false,
+      "passes": true,
       "track": "ui",
       "dependsOn": [],
       "files": [
