@@ -87,7 +87,7 @@
       "id": "S4",
       "title": "Refonte gamifiée d'Aujourd'hui : HUD héros, bouton 2 min coach, mode Repos 1 toucher, bilan semaine, saisie étendue",
       "complexity": "medium",
-      "passes": false,
+      "passes": true,
       "track": "ui",
       "dependsOn": ["S3"],
       "files": [

@@ -47,3 +47,16 @@ test('S2 — gardes et finitions statiques (openBound, .gpop, observateur fold, 
   assert.doesNotMatch(readApp('app/view-science.js'), /and are <strong>nothing is counted<\/strong>/);
   assert.match(readApp('app/gamify.js'), /getComputedStyle\(document\.body\)\.zoom/);
 });
+
+test('S4 — saisie étendue (active/mood/stress), invalidEntry, repos/camp, bouton 2 min et Mode repos', () => {
+  const TL = loadLS(['app/view-today.js']).todayLogic;
+  const r = TL.mergeEntry({ steps: 100 }, { steps: '5000', sleep: '7,5', active: '45', mood: '8', stress: '3' });
+  assert.deepEqual(JSON.parse(JSON.stringify(r)), { rec: { steps: 5000, sleep: 7.5, active: 45, mood: 8, stress: 3, quests: [] }, changed: 5 });
+  assert.deepEqual(JSON.parse(JSON.stringify(TL.invalidEntry({ steps: '60000', sleep: '15', active: '-1', mood: '11', stress: '2' }))), ['steps', 'sleep', 'active', 'mood']);
+  assert.deepEqual(JSON.parse(JSON.stringify(TL.invalidEntry({ steps: '', sleep: '7', active: '30', mood: '5', stress: '4' }))), []);
+  const src = readApp('app/view-today.js');
+  assert.match(src, /st\.mode === 'rest' \? \['repos\/camp'\]/);
+  assert.match(src, /data-mini=/);
+  assert.match(src, /data-t="rest"/);
+  assert.match(src, /APP\.coach\.shrink/);
+});
