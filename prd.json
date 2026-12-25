@@ -122,7 +122,7 @@
       "id": "S6",
       "title": "Mini-widget PWA interactif (#widget) et badge série sur le widget Android natif",
       "complexity": "medium",
-      "passes": false,
+      "passes": true,
       "track": "ui",
       "dependsOn": ["S5"],
       "files": [

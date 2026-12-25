@@ -434,7 +434,7 @@
     { id: 'path', label: 'Mon chemin', icon: 'path' },
     { id: 'longevity', label: 'Longévité', icon: 'long' },
     { id: 'me', label: 'Moi', icon: 'user' },
-    { id: 'health', parent: 'longevity' }, { id: 'sim', parent: 'longevity' }, { id: 'time', parent: 'longevity' }, { id: 'quests', parent: 'me' }, { id: 'science', parent: 'longevity' }
+    { id: 'health', parent: 'longevity' }, { id: 'sim', parent: 'longevity' }, { id: 'time', parent: 'longevity' }, { id: 'quests', parent: 'me' }, { id: 'science', parent: 'longevity' }, { id: 'widget', parent: 'now' }
   ];
   const tabOf = (id) => { const r = ROUTES.find((x) => x.id === id); return r ? r.parent || r.id : id; };
   // Retour vers « Moi » sur les écrans rangés ; reposé si l'écran se redessine lui-même.

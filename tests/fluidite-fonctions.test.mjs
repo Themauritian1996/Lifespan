@@ -29,9 +29,9 @@ test('S1 — xpFloatFrames : transform/opacity uniquement, offsets bornés 0..1'
   frames.forEach((k) => Object.keys(k).forEach((p) => assert.ok(['transform', 'opacity', 'offset'].includes(p))));
 });
 
-test('S1 — Service Worker : cache v28, stale-while-revalidate statique et films préservés', () => {
+test('S1 — Service Worker : cache v29, stale-while-revalidate statique et films préservés', () => {
   const sw = readFileSync(join(APP_JS, '..', 'sw.js'), 'utf8');
-  assert.match(sw, /const CACHE = 'lifespan-v28'/);
+  assert.match(sw, /const CACHE = 'lifespan-v29'/);
   assert.match(sw, /assets\/film\/repos-camp\.webp/);
   assert.match(sw, /e\.waitUntil\(net\)/);
   assert.ok(sw.indexOf('film(req)') < sw.indexOf('caches.match(req)'));
@@ -82,4 +82,25 @@ test('S5 — Suivi flexible, progrès historique Longévité et levier → but (
   assert.match(sv, /data-grade="2"/);
   assert.match(sv, /data-grade="1"/);
   assert.match(readApp('app/view-sim.js'), /id="sim-to-hunt"/);
+});
+
+test('S6 — mini-widget PWA (#widget), raccourci manifeste et badge série Android (lw_streak)', () => {
+  assert.match(readApp('app/core.js'), /\{ id: 'widget', parent: 'now' \}/);
+  const html = readFileSync(join(APP_JS, '..', 'index.html'), 'utf8');
+  assert.match(html, /css\/widget\.css/);
+  assert.match(html, /js\/i18n\/en-widget\.js/);
+  assert.match(html, /js\/app\/view-widget\.js/);
+  const sw = readFileSync(join(APP_JS, '..', 'sw.js'), 'utf8');
+  assert.match(sw, /\.\/css\/widget\.css/);
+  assert.match(sw, /\.\/js\/i18n\/en-widget\.js/);
+  assert.match(sw, /\.\/js\/app\/view-widget\.js/);
+  const manifest = JSON.parse(readFileSync(join(APP_JS, '..', 'manifest.webmanifest'), 'utf8'));
+  assert.ok(manifest.shortcuts.some((s) => s.url === './#widget'));
+  const wcss = readFileSync(join(APP_JS, '..', 'css', 'widget.css'), 'utf8');
+  assert.doesNotMatch(wcss, /backdrop-filter/);
+  const root = join(APP_JS, '..', '..');
+  const java = readFileSync(join(root, 'android-extra/java/app/lifespan/simulator/LifespanWidgetProvider.java'), 'utf8');
+  assert.match(java, /R\.id\.lw_streak/);
+  assert.match(readFileSync(join(root, 'android-extra/res/layout/lifespan_widget.xml'), 'utf8'), /@\+id\/lw_streak/);
+  assert.match(readFileSync(join(root, 'android-extra/res/layout/lifespan_widget_small.xml'), 'utf8'), /@\+id\/lw_streak/);
 });

@@ -43,6 +43,7 @@
         ${quick ? sheet('edit', '', 'Préciser mes habitudes', 'Pour une meilleure estimation') : sheet('edit', '', 'Mes habitudes', 'Modifier mes valeurs')}
         ${sheet('training', '', 'Entraînement en détail', 'Intensité, musculation, VO2max, pouls')}
         ${APP.coach ? '<li><button type="button" class="me-row" data-coach-open><span><b>Coach</b><span class="xs muted">Objectifs, bilan, question, réglage de l’IA</span></span>' + APP.icon('right') + '</button></li>' : ''}
+        ${link('#widget', 'Mon widget', 'Mini-widget interactif et écran d\'accueil')}
         ${link('#quests', 'Quêtes', 'Mes quêtes et mon check-in')}
         ${sheet('profiles', 'menu', 'Réglages', 'Affichage, rappels, compte, IA, données')}
         ${sheet('privacy', '', 'Confidentialité et mentions', 'Données, chiffrement et transparence')}

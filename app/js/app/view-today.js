@@ -106,7 +106,7 @@
   }
   function hudHtml(prof, st) {
     const hasW = !!(prof.game && prof.game.wallet && typeof prof.game.wallet.coins === 'number');
-    return `<header class="tdy-hud" aria-label="Statut du héros"><div class="tdy-hud-info"><span class="tdy-rank" data-notr></span><span class="tdy-hud-lvl" data-notr></span>${hasW ? '<span class="tdy-coins" data-notr></span>' : ''}</div><div class="tdy-hud-acts"><button type="button" class="tdy-pill" data-t="rest" aria-pressed="${st.mode === 'rest'}">${st.mode === 'rest' ? 'En repos' : 'Mode repos'}</button></div></header>`;
+    return `<header class="tdy-hud" aria-label="Statut du héros"><div class="tdy-hud-info"><span class="tdy-rank" data-notr></span><span class="tdy-hud-lvl" data-notr></span>${hasW ? '<span class="tdy-coins" data-notr></span>' : ''}</div><div class="tdy-hud-acts"><a class="tdy-pill" href="#widget">Widget</a><button type="button" class="tdy-pill" data-t="rest" aria-pressed="${st.mode === 'rest'}">${st.mode === 'rest' ? 'En repos' : 'Mode repos'}</button></div></header>`;
   }
   function build(view, prof, st) {
     const old = view.firstElementChild && view.firstElementChild.classList.contains('tdy') ? view.firstElementChild : null, opened = old ? Array.from(old.querySelectorAll('details[open]')).map((d) => d.dataset.f) : [];

@@ -16,6 +16,7 @@
     { "src": "assets/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "Widget du jour", "url": "./#widget" },
     { "name": "Simuler", "url": "./#sim" },
     { "name": "Check-in du jour", "url": "./#quests" }
   ]
