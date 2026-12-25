@@ -17,13 +17,20 @@
   // Une phrase d'estimation, jamais une promesse : { kind:'gain', years } · 'smoke' tabac non précisé · 'quit' seul l'arrêt complet est chiffré · 'plain' rien de chiffré
   function projLine(p) { if (p && p.unsaid) return { kind: 'smoke' }; const h = p && p.hale, g = h && isFinite(h.now) && isFinite(h.kept) ? h.kept - h.now : 0; return g >= 0.05 ? { kind: 'gain', years: Math.round(g * 10) / 10 } : p && p.goal === 'smoke' && p.quit && p.quit.hale >= 0.05 ? { kind: 'quit', years: Math.round(p.quit.hale * 10) / 10 } : { kind: 'plain' }; }
   // Saisie du jour : seules les valeurs remplies et plausibles sont écrites, le reste du bilan est gardé
+  const LIM = { steps: 50000, sleep: 14, active: 600, mood: 10, stress: 10 };
+  function invalidEntry(form) {
+    const bad = [];
+    if (!plain(form)) return bad;
+    Object.keys(LIM).forEach((k) => { const raw = form[k]; if (raw == null || String(raw).trim() === '') return; const v = parseFloat(String(raw).replace(',', '.')); if (!isFinite(v) || v < 0 || v > LIM[k]) bad.push(k); });
+    return bad;
+  }
   function mergeEntry(prev, form) {
-    const out = Object.assign({}, plain(prev) ? prev : {}), lim = { steps: 50000, sleep: 14 }; let n = 0;
-    Object.keys(lim).forEach((k) => { const raw = form[k]; if (raw == null || String(raw).trim() === '') return; const v = parseFloat(String(raw).replace(',', '.')); if (!isFinite(v) || v < 0 || v > lim[k]) return; if (out[k] === v) return; out[k] = v; n++; if (Array.isArray(out.auto)) out.auto = out.auto.filter((x) => x !== k); });
+    const out = Object.assign({}, plain(prev) ? prev : {}); let n = 0;
+    Object.keys(LIM).forEach((k) => { const raw = form[k]; if (raw == null || String(raw).trim() === '') return; const v = parseFloat(String(raw).replace(',', '.')); if (!isFinite(v) || v < 0 || v > LIM[k]) return; if (out[k] === v) return; out[k] = v; n++; if (Array.isArray(out.auto)) out.auto = out.auto.filter((x) => x !== k); });
     if (!Array.isArray(out.quests)) out.quests = []; return { rec: out, changed: n };
   }
   const LOCK_MS = 450; // un double toucher ne compte qu'une fois
-  LS.todayLogic = { gradeOf, nextGrade, pctOf, modeOf, signature, projLine, mergeEntry, LOCK_MS };
+  LS.todayLogic = { gradeOf, nextGrade, pctOf, modeOf, signature, projLine, mergeEntry, invalidEntry, LOCK_MS };
   if (!APP.views || !APP.on || typeof document === 'undefined') return;
 
   /* ---------- Outils ---------- */
@@ -57,7 +64,7 @@
   function drawStage(root, st) {
     const cam = root.querySelector('.tdy-cam'); if (!cam) return; const pct = L.pctOf(st.b), asleep = st.mode === 'won' || st.mode === 'rest', key = [st.mode, st.mon, asleep ? 0 : Math.ceil(pct * 4), APP.reducedMotion()].join('|');
     const film = [st.mode, st.mon, APP.reducedMotion()].join('|'); if (APP.heroPrepare) APP.heroPrepare(st.main); if (stage && stage.el === cam && (stage.key === key || (stage.film && stage.filmKey === film))) return; dropStage(); cam.textContent = '';
-    const off = safe(() => LS.Prefs.get().film === 'off', false), brume = st.mon === 'brume', keys = st.mode === 'none' ? ['home'] : st.mode === 'won' ? ['mon/' + st.mon + '/defaite', brume ? 'adv/paix' : ''] : st.mode === 'rest' ? [] : ['mon/' + st.mon + '/rencontre', brume ? 'adv/gardien' : ''];
+    const off = safe(() => LS.Prefs.get().film === 'off', false), brume = st.mon === 'brume', keys = st.mode === 'none' ? ['home'] : st.mode === 'won' ? ['mon/' + st.mon + '/defaite', brume ? 'adv/paix' : ''] : st.mode === 'rest' ? ['repos/camp'] : ['mon/' + st.mon + '/rencontre', brume ? 'adv/gardien' : ''];
     const portrait = () => { if (!LS.Anime || !LS.Anime.monsterCanvas) return; if (st.mode === 'none') { ['golem', 'hibou', 'tempete'].forEach((m) => { const p = LS.FilmPlates && LS.FilmPlates['mon/' + m + '/rencontre']; if (p && p.poster) { const i = document.createElement('img'); i.src = p.poster; i.alt = ''; cam.appendChild(i); } else cam.appendChild(LS.Anime.monsterCanvas(m, { w: 360, h: 480 })); }); cam.classList.add('trio'); } else { const h = 480, w = Math.round(Math.max(480, Math.min(1500, (h * cam.clientWidth) / Math.max(1, cam.clientHeight)))); cam.appendChild(LS.Anime.monsterCanvas(st.mon, { w, h, ratio: pct, asleep })); } };
     cam.classList.remove('trio'); stage = { el: cam, film: null, key, filmKey: film }; const mine = stage, p = LS.Film ? LS.Film.pick(...keys.filter(Boolean)) : null; if (!p) { portrait(); return; }
     // Au repos : une image fixe (aucune vidéo en route sur la page). Un toucher rejoue le film une fois, puis l'image revient.
@@ -81,8 +88,9 @@
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
   function goalHtml(it, i, mini) {
     const s = statOf(it), id = (mini ? 'tdm' : 'tdg') + i, b = (g, txt, cls) => `<button type="button" class="tdy-b ${cls}" id="${id}-${g}" data-g="${g}" ${g === 3 ? `data-k="${esc(it.key)}"` : ''} aria-pressed="false" aria-labelledby="${id}-${g} ${id}">${g === 3 ? '<span class="tdy-chk" aria-hidden="true">' + APP.icon('check') + '</span>' : ''}<span>${txt}</span></button>`;
-    return `<li class="tdy-goal${mini ? ' mini' : ''}" data-key="${esc(it.key)}" data-stat="${s}">${mini || !LS.Scenes ? '' : `<button type="button" class="tdy-pic" data-pic aria-label="${esc(T('Changer l’animation'))}"><img alt="" src="${LS.Scenes.image(LS.Scenes.of(APP.active(), it), LS.Film ? LS.Film.genre() : 'x')}"></button>`}<p class="tdy-name">${mini || !LS.Scenes ? `<span class="tdy-ico">${svg(s)}</span>` : ''}<span id="${id}">${esc(it.label)}</span></p>${mini ? '' : `<p class="tdy-kind"><span class="sr-only">${STAT[s]}</span>${it.weak ? '<span class="tdy-weak">Point faible</span>' : ''}</p>`}
-      <div class="tdy-btns" role="group" aria-labelledby="${id}">${b(3, 'Fait', 'main')}${mini ? '' : b(1, 'Un peu', 'part') + b(2, 'À moitié', 'part')}</div></li>`;
+    const canMini = !mini && !!(APP.coach && APP.coach.shrink);
+    return `<li class="tdy-goal${mini ? ' mini' : ''}" data-key="${esc(it.key)}" data-stat="${s}">${mini || !LS.Scenes ? '' : `<button type="button" class="tdy-pic" data-pic aria-label="${esc(T('Changer l’animation'))}"><img alt="" src="${LS.Scenes.image(LS.Scenes.of(APP.active(), it), LS.Film ? LS.Film.genre() : 'x')}"></button>`}<p class="tdy-name">${mini || !LS.Scenes ? `<span class="tdy-ico">${svg(s)}</span>` : ''}<span id="${id}">${esc(it.label)}</span></p>${mini ? '' : `<p class="tdy-kind"><span class="sr-only">${STAT[s]}</span>${it.weak ? '<span class="tdy-weak">Point faible</span>' : ''}${canMini ? `<button type="button" class="tdy-mini-btn" data-mini="${esc(it.key)}" aria-expanded="false">2 min</button>` : ''}</p>`}
+      <div class="tdy-btns" role="group" aria-labelledby="${id}">${b(3, 'Fait', 'main')}${mini ? '' : b(1, 'Un peu', 'part') + b(2, 'À moitié', 'part')}</div>${canMini ? '<div class="tdy-mini-box" hidden></div>' : ''}</li>`;
   }
   function headHtml(st) {
     const m = monster(st.mon), name = (st.b && st.b.name) || m.name || '';
@@ -94,16 +102,22 @@
   }
   function entryHtml(prof) {
     const ci = (prof.checkins || {})[APP.todayKey()] || {}, v = (k) => (ci[k] == null ? '' : esc(ci[k]));
-    return `<details class="tdy-fold" data-f="entry"><summary>Saisie du jour</summary><form class="tdy-form" autocomplete="off" novalidate><div class="field"><label for="tdy-steps">Pas</label><input type="number" inputmode="numeric" id="tdy-steps" name="steps" min="0" max="50000" step="100" value="${v('steps')}"></div><div class="field"><label for="tdy-sleep">Sommeil (h)</label><input type="number" inputmode="decimal" id="tdy-sleep" name="sleep" min="0" max="14" step="0.25" value="${v('sleep')}"></div><button type="submit" class="btn primary">Enregistrer</button></form></details>`;
+    return `<details class="tdy-fold" data-f="entry"><summary>Saisie du jour</summary><form class="tdy-form" autocomplete="off" novalidate><div class="field"><label for="tdy-steps">Pas</label><input type="number" inputmode="numeric" id="tdy-steps" name="steps" min="0" max="50000" step="100" value="${v('steps')}"></div><div class="field"><label for="tdy-sleep">Sommeil (h)</label><input type="number" inputmode="decimal" id="tdy-sleep" name="sleep" min="0" max="14" step="0.25" value="${v('sleep')}"></div><div class="field"><label for="tdy-active">Minutes actives</label><input type="number" inputmode="numeric" id="tdy-active" name="active" min="0" max="600" step="5" value="${v('active')}"></div><div class="field"><label for="tdy-mood">Humeur (0–10)</label><input type="number" inputmode="numeric" id="tdy-mood" name="mood" min="0" max="10" step="1" value="${v('mood')}"></div><div class="field"><label for="tdy-stress">Stress (0–10)</label><input type="number" inputmode="numeric" id="tdy-stress" name="stress" min="0" max="10" step="1" value="${v('stress')}"></div><button type="submit" class="btn primary">Enregistrer</button></form></details>`;
+  }
+  function hudHtml(prof, st) {
+    const hasW = !!(prof.game && prof.game.wallet && typeof prof.game.wallet.coins === 'number');
+    return `<header class="tdy-hud" aria-label="Statut du héros"><div class="tdy-hud-info"><span class="tdy-rank" data-notr></span><span class="tdy-hud-lvl" data-notr></span>${hasW ? '<span class="tdy-coins" data-notr></span>' : ''}</div><div class="tdy-hud-acts"><a class="tdy-pill" href="#widget">Widget</a><button type="button" class="tdy-pill" data-t="rest" aria-pressed="${st.mode === 'rest'}">${st.mode === 'rest' ? 'En repos' : 'Mode repos'}</button></div></header>`;
   }
   function build(view, prof, st) {
     const old = view.firstElementChild && view.firstElementChild.classList.contains('tdy') ? view.firstElementChild : null, opened = old ? Array.from(old.querySelectorAll('details[open]')).map((d) => d.dataset.f) : [];
     const a = document.activeElement, fk = old && old.contains(a) ? { k: a.closest('.tdy-goal') && a.closest('.tdy-goal').dataset.key, g: a.dataset.g, t: a.dataset.t } : null; dropStage();
     view.innerHTML = `<div class="tdy" data-sig="${esc(L.signature(st))}" data-day="${st.day}" data-mode="${st.mode}" data-mon="${esc(st.mon || '')}">
-      <section class="tdy-hunt gf" aria-label="Combat du jour"><div class="tdy-stage"><div class="tdy-cam"></div><button type="button" class="tdy-play" aria-label="Animer la scène" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button></div>${headHtml(st)}</section>
-      ${st.main.length ? `<section aria-label="Objectifs du jour"><h2 class="sr-only">Objectifs du jour</h2><ul class="tdy-goals">${st.main.map((x, i) => goalHtml(x, i)).join('')}</ul></section>` : ''}
+      ${hudHtml(prof, st)}
+      <section class="tdy-hunt gf" aria-label="Combat du jour"><div class="tdy-stage"><div class="tdy-cam"></div><div class="tdy-ambient" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><button type="button" class="tdy-play" aria-label="Animer la scène" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button></div>${headHtml(st)}</section>
+      ${st.main.length ? `<section aria-label="Objectifs du jour"><h2 class="sr-only">Objectifs du jour</h2><div class="tdy-combo" aria-label="Objectifs complétés aujourd’hui"><span class="tdy-orbs" aria-hidden="true"><i></i><i></i><i></i></span><span class="tdy-combo-txt" data-notr></span></div><ul class="tdy-goals">${st.main.map((x, i) => goalHtml(x, i)).join('')}</ul></section>` : ''}
       <div class="tdy-line"><span class="tdy-streak" data-notr></span><span class="tdy-lvl" data-notr></span><div class="meter accent" role="progressbar" aria-label="Progression du niveau" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
       ${APP.coach ? '<button type="button" class="tdy-proj tdy-coach" data-t="coach"><span><b>Coach</b> <span data-notr data-coach></span></span>' + APP.icon('right') + '</button>' : ''}
+      ${APP.coach && APP.coach.week ? '<section class="tdy-week" aria-label="Ma semaine"><div class="tdy-week-head"><h2>Ma semaine</h2><span class="tdy-week-badge" hidden>Bilan prêt</span><span class="tdy-week-days" data-notr></span></div><div class="tdy-wbars" aria-hidden="true"></div><p class="small muted tdy-week-txt" data-notr></p><button type="button" class="btn sm" data-t="week">Voir le bilan</button></section>' : ''}
       ${st.mode === 'none' ? '' : '<a class="tdy-proj" href="#longevity"><span data-notr></span>' + APP.icon('right') + '</a>'}
       ${st.more.length ? `<details class="tdy-fold" data-f="more"><summary><span>${st.mode === 'none' ? 'Habitudes du jour' : 'Autres habitudes'}</span><span class="tdy-count" data-notr></span></summary><ul class="tdy-goals mini">${st.more.map((x, i) => goalHtml(x, i, true)).join('')}</ul></details>` : ''}
       ${entryHtml(prof)}
@@ -128,6 +142,33 @@
     }
     const n = safe(() => APP.streak(prof), 0), lvl = APP.levelOf(prof.xp), lo = APP.xpFor(lvl), pc = Math.round(Math.max(0, Math.min(1, (prof.xp - lo) / (APP.xpFor(lvl + 1) - lo))) * 100), me = root.querySelector('.tdy-line .meter');
     put(root.querySelector('.tdy-streak'), n > 0 ? fill('Série de {n} jour(s)', { n }) : T('Ta série commence aujourd’hui')); put(root.querySelector('.tdy-lvl'), T('Niveau') + ' ' + lvl); me.setAttribute('aria-valuenow', pc); me.firstElementChild.style.width = pc + '%';
+    const rk = safe(() => (APP.rankInfo ? APP.rankInfo(prof.xp).name : ''), '');
+    put(root.querySelector('.tdy-rank'), rk ? T(rk) : T('Héros'));
+    put(root.querySelector('.tdy-hud-lvl'), T('Niv.') + ' ' + lvl);
+    const coinsEl = root.querySelector('.tdy-coins');
+    if (coinsEl && prof.game && prof.game.wallet) put(coinsEl, '🪙 ' + APP.f0(prof.game.wallet.coins || 0));
+    const orbs = root.querySelectorAll('.tdy-orbs i'), doneMain = st.main.filter((i) => L.gradeOf(i) === 3).length;
+    orbs.forEach((o, idx) => o.classList.toggle('on', idx < doneMain));
+    const combo = root.querySelector('.tdy-combo-txt');
+    if (combo) put(combo, st.main.length && doneMain >= st.main.length ? T('Journée complète !') : doneMain + ' / ' + st.main.length);
+    const wkEl = root.querySelector('.tdy-week');
+    if (wkEl && APP.coach && APP.coach.week) {
+      const w = safe(() => APP.coach.week(prof), null);
+      if (w) {
+        const badge = wkEl.querySelector('.tdy-week-badge');
+        if (badge) badge.hidden = !(new Date().getDay() === 0 || (w.proposal && w.proposal.kind !== 'keep'));
+        put(wkEl.querySelector('.tdy-week-days'), w.active + ' / 7');
+        put(wkEl.querySelector('.tdy-week-txt'), w.text || '');
+        const barsBox = wkEl.querySelector('.tdy-wbars');
+        if (barsBox && Array.isArray(w.counts)) {
+          const mx = Math.max(1, ...w.counts), sig = w.counts.join(',');
+          if (barsBox.dataset.v !== sig) {
+            barsBox.dataset.v = sig;
+            barsBox.innerHTML = w.counts.map((cnt) => `<i class="${cnt > 0 ? 'on' : ''}" style="height:${cnt ? Math.max(22, Math.round((cnt / mx) * 100)) : 14}%"></i>`).join('');
+          }
+        }
+      }
+    }
     const c = root.querySelector('.tdy-count'); if (c) c.textContent = st.more.filter((i) => L.gradeOf(i) === 3).length + ' / ' + st.more.length; drawStage(root, st);
   }
   let pjT = 0; function projection(root) { // calcul plus long : après l'affichage
@@ -150,21 +191,71 @@
   const locks = new Set();
   function tap(btn) {
     const li = btn.closest('.tdy-goal'), key = li.dataset.key, asked = +btn.dataset.g; if (locks.has(key)) return; if (newDay()) { const k = Array.from(document.querySelectorAll('.tdy-goal')).find((x) => x.dataset.key === key), b = k && k.querySelector(`[data-g="${asked}"]`); if (b) tap(b); return; } const g = L.nextGrade(+li.dataset.grade || 0, asked), prof = APP.active(); if (!prof || !APP.quest || !APP.quest.mark) return;
-    locks.add(key); locks.add(key + '!'); setTimeout(() => locks.delete(key), L.LOCK_MS); setGrade(li, g); if (g && btn.animate && !APP.reducedMotion()) btn.animate([{ transform: 'scale(0.95)' }, { transform: 'scale(1)' }], { duration: 150, easing: 'ease-out' });
+    locks.add(key); locks.add(key + '!'); setTimeout(() => locks.delete(key), L.LOCK_MS); setGrade(li, g);
+    if (g > 0 && !APP.reducedMotion()) {
+      if (btn.animate) btn.animate([{ transform: 'scale(0.95)' }, { transform: 'scale(1)' }], { duration: 150, easing: 'ease-out' });
+      if (LS.Motion && LS.Motion.xpFloat) LS.Motion.xpFloat(btn, g === 3 ? '+XP' : '+1');
+      if (g === 3 && LS.Motion && LS.Motion.pulseGlow) LS.Motion.pulseGlow(li);
+    }
     // Le bouton se peint d'abord, le calcul et le film suivent
     setTimeout(() => { locks.delete(key + '!'); if (APP.active() !== prof) return; safe(() => APP.quest.mark(key, g, btn, { exact: true }), null); refresh(); }, 24);
   }
+  function openRestSheet(prof) {
+    if (!APP.sheet || !LS.Adventure) return;
+    const isRest = resting(prof), restObj = prof.game && prof.game.adv && prof.game.adv.rest, until = restObj && restObj.until ? restObj.until : '';
+    const body = `<p class="small muted">${esc(T('Le mode repos protège ta série et met le combat en pause.'))}</p>`
+      + (isRest
+        ? `<p class="small"><b>${esc(T('Repos actif'))}</b>${until ? ` · <span data-notr>${esc(until)}</span>` : ''}</p><div class="tdy-rest-opts"><button type="button" class="btn primary" data-rest="off">${esc(T('Reprendre maintenant'))}</button></div>`
+        : `<div class="tdy-rest-opts"><button type="button" class="btn" data-rest="0">${esc(T('Aujourd’hui'))}</button><button type="button" class="btn" data-rest="2">${esc(T('3 jours'))}</button><button type="button" class="btn" data-rest="6">${esc(T('7 jours'))}</button></div>`);
+    const back = APP.sheet(T('Mode repos'), body);
+    if (!back) return;
+    back.addEventListener('click', (e) => {
+      const rb = e.target.closest('[data-rest]'); if (!rb) return;
+      const val = rb.dataset.rest;
+      LS.Adventure.setRest(prof, val === 'off' ? null : LS.Adventure.shift(LS.Adventure.dk(), +val));
+      APP.store.save(); APP.emit('adv', { prof }); APP.closeSheet(); refresh();
+      APP.toast(val === 'off' ? T('De retour ! Bon courage.') : T('Mode repos activé. Ta série est protégée.'));
+    });
+  }
+  function toggleMini(btn) {
+    const li = btn.closest('.tdy-goal'), box = li && li.querySelector('.tdy-mini-box'), prof = APP.active();
+    if (!box || !prof || !APP.coach || !APP.coach.shrink) return;
+    const open = btn.getAttribute('aria-expanded') === 'true';
+    if (open) { btn.setAttribute('aria-expanded', 'false'); box.hidden = true; return; }
+    btn.setAttribute('aria-expanded', 'true'); box.hidden = false; box.innerHTML = `<p class="xs muted">${esc(T('Préparation…'))}</p>`;
+    const key = btn.dataset.mini, it = (APP.todayItems(prof) || []).find((x) => x.key === key) || { key, label: li.querySelector('.tdy-name') ? li.querySelector('.tdy-name').textContent : '' };
+    Promise.resolve(safe(() => APP.coach.shrink(prof, it), null)).then((r) => {
+      if (!box.isConnected || box.hidden || btn.getAttribute('aria-expanded') !== 'true') return;
+      const title = r && r.title ? r.title : T('Deux minutes suffisent pour garder l’habitude.');
+      const why = r && r.why ? r.why : '';
+      box.innerHTML = `<p class="small"><b>${esc(title)}</b>${why ? ` <span class="xs muted">${esc(why)}</span>` : ''}</p><button type="button" class="btn sm primary" data-mini-do="${esc(key)}">${esc(T('Fait (2 min)'))}</button>`;
+    });
+  }
   function saveEntry(form) {
-    const prof = APP.active(), k = APP.todayKey(), prev = (prof.checkins || {})[k], r = L.mergeEntry(prev, { steps: form.steps.value, sleep: form.sleep.value }); if (!r.changed) { APP.toast('Rien de nouveau à enregistrer'); return; }
+    const vals = { steps: form.steps.value, sleep: form.sleep.value, active: form.active ? form.active.value : '', mood: form.mood ? form.mood.value : '', stress: form.stress ? form.stress.value : '' };
+    if (L.invalidEntry(vals).length) { APP.toast(T('Certaines valeurs dépassent les limites autorisées.')); return; }
+    const prof = APP.active(), k = APP.todayKey(), prev = (prof.checkins || {})[k], r = L.mergeEntry(prev, vals); if (!r.changed) { APP.toast('Rien de nouveau à enregistrer'); return; }
     const manual = plain(prev) && Object.keys(prev).some((f) => f !== 'auto' && f !== 'quests' && prev[f] != null && !(prev.auto || []).includes(f)) || !!(prev && (prev.quests || []).length); prof.checkins[k] = r.rec; APP.emit('checkin', { prof, day: k });
     if (!manual) { APP.addXP(prof, 20 + APP.habitsMet(r.rec) * 10, 'Saisie du jour'); APP.award(prof, 'checkin_1'); } else APP.toast('Saisie enregistrée'); APP.checkBadges(prof); APP.store.save(); APP.invalidate(); refresh();
   }
   function bind(view) {
     if (view._tdy) return; view._tdy = true;
-    view.addEventListener('click', (e) => { const b = e.target.closest('.tdy .tdy-b'); if (b) { tap(b); return; } const pic = e.target.closest('.tdy [data-pic]'); if (pic) { const k = pic.closest('.tdy-goal').dataset.key, p = APP.active(), it = (APP.todayItems(p) || []).find((x) => x.key === k); if (it && APP.pickScene) APP.pickScene(p, it); return; } const t = e.target.closest('.tdy [data-t]'); if (!t || t.disabled) return; if (t.dataset.t === 'coach') { APP.coach.open(); return; } if (t.dataset.t === 'goal') { if (APP.pickGoal) APP.pickGoal(); else if (APP.openGoalSheet) APP.openGoalSheet(APP.active()); } if (t.dataset.t === 'next') { t.disabled = true; if (APP.combat) APP.combat.advance(); refresh(); setTimeout(() => { t.disabled = false; }, 600); } });
+    view.addEventListener('click', (e) => {
+      const mdo = e.target.closest('.tdy [data-mini-do]');
+      if (mdo) { const li = mdo.closest('.tdy-goal'), mbtn = li && li.querySelector('[data-mini]'), mbox = li && li.querySelector('.tdy-mini-box'), gbtn = li && li.querySelector('.tdy-b[data-g="1"]'); if (mbtn) mbtn.setAttribute('aria-expanded', 'false'); if (mbox) mbox.hidden = true; if (gbtn) tap(gbtn); return; }
+      const mb = e.target.closest('.tdy [data-mini]'); if (mb) { toggleMini(mb); return; }
+      const b = e.target.closest('.tdy .tdy-b'); if (b) { tap(b); return; }
+      const pic = e.target.closest('.tdy [data-pic]'); if (pic) { const k = pic.closest('.tdy-goal').dataset.key, p = APP.active(), it = (APP.todayItems(p) || []).find((x) => x.key === k); if (it && APP.pickScene) APP.pickScene(p, it); return; }
+      const t = e.target.closest('.tdy [data-t]'); if (!t || t.disabled) return;
+      if (t.dataset.t === 'coach') { APP.coach.open(); return; }
+      if (t.dataset.t === 'week') { APP.coach.open({ tab: 'week' }); return; }
+      if (t.dataset.t === 'rest') { openRestSheet(APP.active()); return; }
+      if (t.dataset.t === 'goal') { if (APP.pickGoal) APP.pickGoal(); else if (APP.openGoalSheet) APP.openGoalSheet(APP.active()); }
+      if (t.dataset.t === 'next') { t.disabled = true; if (APP.combat) APP.combat.advance(); refresh(); setTimeout(() => { t.disabled = false; }, 600); }
+    });
     view.addEventListener('submit', (e) => { const f = e.target.closest('.tdy-form'); if (f) { e.preventDefault(); saveEntry(f); } });
   }
-  ['hunt', 'hunt-win', 'hunt-start', 'habit-done', 'quest-done', 'checkin', 'missions', 'rewards', 'xp'].forEach((ev) => APP.on(ev, refresh));
+  ['hunt', 'hunt-win', 'hunt-start', 'habit-done', 'quest-done', 'checkin', 'missions', 'rewards', 'xp', 'adv'].forEach((ev) => APP.on(ev, refresh));
   APP.on('combat-scene', (d) => hold(!!(d && d.open))); APP.on('render', (d) => { if (d && d.route !== 'now') dropStage(); });
   if (document.addEventListener) document.addEventListener('visibilitychange', () => { if (!document.hidden) newDay(); });
   if (typeof setInterval === 'function' && APP.store) setInterval(() => { if (!document.hidden) newDay(); }, 30000);

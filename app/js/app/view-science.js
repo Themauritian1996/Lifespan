@@ -79,7 +79,7 @@ marge : A 0,10 ; B 0,30 ; C 0,50 (choix de l'app)      R ± ${String(LS.PARAMS.z
         ${EN ? `<p>Evidence is almost entirely <strong>observational</strong>: residual confounding, healthy-user bias and reverse causation (especially for well-being, long sleep, light drinking and low LDL).</p>
         <p><strong>High heterogeneity</strong> between studies (I² often > 70%) and varying definitions of "healthy" categories.</p>
         <p>Many psychosocial associations <strong>weaken</strong> after adjusting for depression, health behaviours and socio-economic status.</p>
-        <p>Drugs: no true dose-response curve; SMRs come from treatment populations and are <strong>nothing is counted</strong> for occasional use, for lack of a reliable figure, but the overdose risk is real.</p>
+        <p>Drugs: no true dose-response curve; SMRs come from treatment populations and <strong>nothing is counted</strong> for occasional use, for lack of a reliable figure, but the overdose risk is real.</p>
         <p>10-year disease incidences are <strong>orders of magnitude</strong> (Western Europe), not validated clinical scores such as SCORE2.</p>
         <p>Life expectancies outside France are recent approximations and may differ from official tables by a few months.</p>` : `<p>Preuves quasi exclusivement <strong>observationnelles</strong> : confusion résiduelle, biais du « healthy user » et causalité inverse (surtout pour le bien-être, le long sommeil, l'alcool faible et le LDL bas).</p>
         <p><strong>Hétérogénéité élevée</strong> entre études (I² souvent &gt; 70 %) et définitions variables des catégories « saines ».</p>

@@ -51,7 +51,7 @@
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-mu]'); if (!b) return; const id = b.dataset.mu; set(id === 'off' ? { music: 'off' } : { music: id, musicLast: id }); b.closest('[data-mu-list]').querySelectorAll('[data-mu]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
   document.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-mu-vol]')) set({ musicVol: +e.target.value / 100 }); });
   // Premier geste de la visite : la musique choisie auparavant reprend
-  const first = () => { if (mode() !== 'off') sync(true); }; document.addEventListener('pointerup', first, { passive: true }); document.addEventListener('keyup', first); document.addEventListener('click', first);
+  const first = () => { if (mode() === 'off' || (ac && ac.state === 'running' && cur)) return; sync(true); }; document.addEventListener('pointerup', first, { passive: true }); document.addEventListener('keyup', first); document.addEventListener('click', first);
   document.addEventListener('visibilitychange', () => sync(false)); window.addEventListener('hashchange', () => sync(false));
   // La victoire a son morceau, jusqu'au monstre suivant ; un geste coché donne le ton une minute, sans changer à chaque case
   const calmDown = () => { clearTimeout(feastT); clearTimeout(moodT); feast = false; mood = ''; };

@@ -9,7 +9,7 @@
   const metal = (id) => (GOLD.includes(id) || /^mon_/.test(id) ? 'or' : SILVER.includes(id) ? 'argent' : 'bronze');
   const medal = (id, got) => `<span class="md md-${metal(id)}${got ? '' : ' off'}" aria-hidden="true"><img alt="" loading="lazy" src="${esc(APP.badgeImage ? APP.badgeImage(id) : '')}"></span>`;
   function next() {
-    if (cur || !Q.length) return; if (document.querySelector('.hc, .pop, .cb')) { clearTimeout(tm); tm = setTimeout(next, 700); return; } const d = Q.shift(), el = document.createElement('button'); cur = el; el.type = 'button'; el.className = 'rwc'; el.setAttribute('role', 'status');
+    if (cur || !Q.length) return; if (document.querySelector('.hc, .gpop, .pop, .cb')) { clearTimeout(tm); tm = setTimeout(next, 700); return; } const d = Q.shift(), el = document.createElement('button'); cur = el; el.type = 'button'; el.className = 'rwc'; el.setAttribute('role', 'status');
     el.innerHTML = `${d.html || ''}<span><small>${esc(T(d.kicker))}</small><b>${esc(T(d.title))}</b>${d.sub ? `<em>${esc(T(d.sub))}</em>` : ''}</span>`; const end = () => { if (cur !== el) return; cur = null; el.classList.remove('on'); setTimeout(() => { el.remove(); next(); }, 260); };
     el.addEventListener('click', () => { end(); if (d.onTap) d.onTap(); }); document.body.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on'))); setTimeout(end, 3600);
   }

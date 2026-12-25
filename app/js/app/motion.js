@@ -8,7 +8,7 @@
 
   /* ---------- Logique pure ---------- */
   const CASCADE = { step: 36, maxDelay: 144, duration: 240, maxTiles: 12 }; // fin au plus tard à 384 ms (< 400)
-  const ROUTE_ORDER = ['now', 'sim', 'time', 'quests', 'science'];
+  const ROUTE_ORDER = ['now', 'suivi', 'path', 'longevity', 'health', 'sim', 'time', 'science', 'me', 'quests', 'widget'];
   const SCREEN_MS = 180; // transition d'écran courte et nette (< 250 ms), sans flou
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
@@ -149,11 +149,18 @@
     { transform: 'scale3d(1, 1, 1) translate3d(0, 0, 0) rotateZ(0deg)', opacity: 1, offset: 1 }
   ];
 
+  const xpFloatFrames = () => [
+    { transform: 'translate3d(-50%, 0, 0) scale3d(0.84, 0.84, 1)', opacity: 0, offset: 0 },
+    { transform: 'translate3d(-50%, -10px, 0) scale3d(1.06, 1.06, 1)', opacity: 1, offset: 0.25 },
+    { transform: 'translate3d(-50%, -20px, 0) scale3d(1, 1, 1)', opacity: 1, offset: 0.72 },
+    { transform: 'translate3d(-50%, -26px, 0) scale3d(0.95, 0.95, 1)', opacity: 0, offset: 1 }
+  ];
+
   Object.assign(MO, {
     CASCADE, ROUTE_ORDER, SCREEN_MS, easeOutCubic, staggerDelays, cascadeTotal, cascadeFrames,
     screenTransition, countValue, decimalsOf, parseNum, fillValue, shouldAnimateCount,
     squashFrames, popFrames, shouldTiltCard, cardTilt, coinRollDigits,
-    chestShakeFrames, chestOpenFrames, streakGained, flameFrames
+    chestShakeFrames, chestOpenFrames, streakGained, flameFrames, xpFloatFrames
   });
 
   /* ---------- Partie navigateur ---------- */
@@ -210,7 +217,7 @@
   /* 2. Chiffres (data-count), jauges (data-fill) et barres d'XP / niveau avec reflet glissant */
   const seen = Object.create(null);
   const meterSeen = Object.create(null);
-  const XP_BAR_SEL = 'a.tile[href="#quests"] .meter, .gm-rank .meter, .q-list .meter, .gm-today .gm-foot .meter, .plan-prog-row .meter';
+  const XP_BAR_SEL = 'a.tile[href="#quests"] .meter, .gm-rank .meter, .q-list .meter, .gm-today .gm-foot .meter, .plan-prog-row .meter, .tdy-line .meter, .tdy-hud .meter, .me-card .meter';
 
   function ensureSheen(meter) {
     let sh = meter.querySelector('.mo-bar-sheen');
@@ -399,7 +406,7 @@
 
   /* 4. Série : flamme décorative et animation à chaque jour gagné */
   const FLAME_SVG = '<svg viewBox="0 0 16 18" aria-hidden="true"><path class="mo-flame-out" d="M8.6 1.2C8.9 4 6 5.4 5.5 8.1c-.4 2.1.9 3.6 2.5 3.6 1.7 0 2.6-1.4 2.4-3.2 1.9 1.3 3 3.4 2.5 5.6-.5 2.2-2.4 3.4-4.9 3.4-2.8 0-5-1.9-5-4.8 0-3.1 2.2-5.4 3.8-7.4.9-1.1 1.6-2.4 1.8-4.1z"/><path class="mo-flame-in" d="M8.1 7.4c.5 1.3-.5 2.3-.4 3.5.1.9.7 1.5 1.5 1.5.9 0 1.5-.7 1.5-1.7 0-1.2-.9-2.2-2.6-3.3z"/></svg>';
-  const STREAK_SEL = 'a.tile[href="#quests"] .tile-head .chip.accent, .q-hero .q-chips .chip.accent:first-child, .gm-st, .myq .meta .chip.accent';
+  const STREAK_SEL = 'a.tile[href="#quests"] .tile-head .chip.accent, .q-hero .q-chips .chip.accent:first-child, .gm-st, .myq .meta .chip.accent, .tdy-streak, .tdy-hud-streak';
   const globalStreakByProf = Object.create(null);
   const itemStreaksByProf = Object.create(null);
 
@@ -661,4 +668,35 @@
       } catch (e) { /* ignoré */ }
     });
   });
+
+  function xpFloat(el, text) {
+    if (!el || !text || reduced() || !el.getBoundingClientRect) return null;
+    try {
+      const r = el.getBoundingClientRect(), z = bodyZoom();
+      if (!r.width && !r.height) return null;
+      const chip = document.createElement('span');
+      chip.className = 'mo-xp-float';
+      chip.setAttribute('aria-hidden', 'true');
+      chip.textContent = String(text);
+      chip.style.left = ((r.left + r.width / 2) / z) + 'px';
+      chip.style.top = (Math.max(12, r.top - 6) / z) + 'px';
+      document.body.appendChild(chip);
+      const a = run(chip, xpFloatFrames(), { duration: 760, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+      const rm = () => { if (chip.parentNode) chip.parentNode.removeChild(chip); };
+      if (a) { const prev = a.onfinish; a.onfinish = () => { if (prev) prev(); rm(); }; const pc = a.oncancel; a.oncancel = () => { if (pc) pc(); rm(); }; }
+      setTimeout(rm, 900);
+      return chip;
+    } catch (e) { return null; }
+  }
+
+  function pulseGlow(el) {
+    if (!el || reduced() || !canAnimate(el)) return null;
+    return run(el, [
+      { transform: 'scale3d(1, 1, 1)', offset: 0 },
+      { transform: 'scale3d(1.02, 1.02, 1)', offset: 0.45 },
+      { transform: 'scale3d(1, 1, 1)', offset: 1 }
+    ], { duration: 360, easing: 'cubic-bezier(.22, 1.25, .36, 1)' });
+  }
+
+  Object.assign(MO, { xpFloat, pulseGlow });
 })();

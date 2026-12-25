@@ -287,6 +287,9 @@ public class LifespanWidgetProvider extends AppWidgetProvider {
         views.setViewVisibility(R.id.lw_hp, hunt == null ? View.GONE : View.VISIBLE);
         views.setTextViewText(R.id.lw_name, name);
         views.setTextViewText(R.id.lw_hp, line);
+        int streak = data.optInt("streak", 0);
+        views.setViewVisibility(R.id.lw_streak, streak > 0 ? View.VISIBLE : View.GONE);
+        if (streak > 0) views.setTextViewText(R.id.lw_streak, "\uD83D\uDD25 " + streak + " j");
         if (bitmap != null) views.setImageViewBitmap(R.id.lw_portrait, bitmap);
         else views.setImageViewResource(R.id.lw_portrait, R.drawable.lifespan_widget_mon);
         views.setContentDescription(R.id.lw_portrait, lPortrait + " : " + name);

@@ -54,10 +54,19 @@
 .chip.accent .mo-flame-out { fill: var(--warn, currentColor); }
 .chip.accent .mo-flame-in { fill: var(--surface, #ffffff); }
 
+/* Pastille flottante +XP */
+.mo-xp-float {
+  position: fixed; z-index: 95; pointer-events: none;
+  font-size: var(--fs-2); font-weight: 700; line-height: 1.2;
+  color: var(--accent-ink); background: var(--accent);
+  padding: 3px 10px; border-radius: 999px; box-shadow: var(--sh-1);
+  transform: translate3d(-50%, 0, 0); opacity: 0; white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn, button.chk, .gm-hb, .tile { transition: none !important; }
   .btn:hover, .gm-hb:hover, .tile:hover, .btn:active, button.chk:active, .gm-hb:active, .tile { transform: none !important; }
-  .mo-ripple, .mo-bar-sheen { display: none !important; }
+  .mo-ripple, .mo-bar-sheen, .mo-xp-float { display: none !important; }
 }
 :root[data-motion='reduce'] .btn,
 :root[data-motion='reduce'] button.chk,
@@ -71,4 +80,5 @@
 :root[data-motion='reduce'] .gm-hb:active,
 :root[data-motion='reduce'] .tile { transform: none !important; }
 :root[data-motion='reduce'] .mo-ripple,
-:root[data-motion='reduce'] .mo-bar-sheen { display: none !important; }
+:root[data-motion='reduce'] .mo-bar-sheen,
+:root[data-motion='reduce'] .mo-xp-float { display: none !important; }

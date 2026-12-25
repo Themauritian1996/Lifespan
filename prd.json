@@ -21,6 +21,124 @@
                  "fallbackModel":  "opus"
              }
 },
-  "contracts": {},
-  "tasks": []
+  "contracts": {
+    "routes": ["now", "suivi", "path", "longevity", "health", "sim", "time", "science", "me", "quests", "widget"],
+    "restArtKey": "repos/camp",
+    "widgetShortcut": "./#widget"
+  },
+  "tasks": [
+    {
+      "id": "S1",
+      "title": "Fluidité : cache SW stale-while-revalidate, Suivi sans clignotement, transitions d'onglets, veille musique/vidéo",
+      "complexity": "medium",
+      "passes": true,
+      "track": "ui",
+      "dependsOn": [],
+      "files": [
+        "app/sw.js",
+        "app/js/app/view-suivi.js",
+        "app/js/app/motion.js",
+        "app/css/motion.css",
+        "app/js/app/musique.js",
+        "app/js/app/hero-live.js",
+        "app/js/app/sheets.js"
+      ],
+      "acceptance": "CACHE v28 avec stale-while-revalidate hors navigation et films; clic jour Suivi remplace .sv-day seul; ROUTE_ORDER aligné; xpFloat et pulseGlow disponibles; verify.sh vert."
+    },
+    {
+      "id": "S2",
+      "title": "Finitions : garde écouteur shell, chevauchement récompenses, observateur fold, libération vidéo aperçu, zoom burst, coquille EN Science",
+      "complexity": "low",
+      "passes": true,
+      "track": "ui",
+      "dependsOn": ["S1"],
+      "files": [
+        "app/js/app/core.js",
+        "app/js/app/rewards-card.js",
+        "app/js/app/fold.js",
+        "app/js/app/scene-pick.js",
+        "app/js/app/adventure-ui.js",
+        "app/js/app/view-science.js",
+        "app/js/app/gamify.js",
+        "tests/fluidite-fonctions.test.mjs"
+      ],
+      "acceptance": "openBound dans shell; .gpop dans rewards-card; observateur paresseux dans fold; MutationObserver cleanup dans scene-pick; coquille Science corrigée; burst divisé par zoom; tests verts."
+    },
+    {
+      "id": "S3",
+      "title": "Page d'entrée refondue, hub compte individuel dans Moi et notice Confidentialité & mentions",
+      "complexity": "medium",
+      "passes": true,
+      "track": "ui",
+      "dependsOn": ["S2"],
+      "files": [
+        "app/js/app/title.js",
+        "app/css/title.css",
+        "app/js/app/main.js",
+        "app/js/app/view-me.js",
+        "app/js/app/sheets.js",
+        "app/css/long.css",
+        "app/js/i18n/en-title.js",
+        "app/js/i18n/en-extras.js"
+      ],
+      "acceptance": "Luciole animée + 3 pastilles + CTA compte individuel sur l'entrée (tests/title.test.mjs vert); carte Mon compte individuel dans Moi; feuille Confidentialité et mentions accessible."
+    },
+    {
+      "id": "S4",
+      "title": "Refonte gamifiée d'Aujourd'hui : HUD héros, bouton 2 min coach, mode Repos 1 toucher, bilan semaine, saisie étendue",
+      "complexity": "medium",
+      "passes": true,
+      "track": "ui",
+      "dependsOn": ["S3"],
+      "files": [
+        "app/js/app/view-today.js",
+        "app/css/today.css",
+        "app/js/i18n/en-today.js",
+        "tests/fluidite-fonctions.test.mjs"
+      ],
+      "acceptance": "4 balises h1 conservées; repos/camp affiché en mode repos; bouton 2 min + APP.coach.shrink; carte bilan hebdo; invalidEntry séparé sans casser mergeEntry; verify.sh vert."
+    },
+    {
+      "id": "S5",
+      "title": "Suivi flexible (Un peu / À moitié / Annuler), progrès historique Longévité et conversion levier → but en 1 clic",
+      "complexity": "medium",
+      "passes": true,
+      "track": "logic",
+      "dependsOn": ["S4"],
+      "files": [
+        "app/js/app/view-suivi.js",
+        "app/css/suivi.css",
+        "app/js/i18n/en-suivi.js",
+        "app/js/app/view-long.js",
+        "app/css/long.css",
+        "app/js/i18n/en-long.js",
+        "app/js/app/view-sim.js",
+        "app/js/i18n/en-extras.js",
+        "tests/fluidite-fonctions.test.mjs"
+      ],
+      "acceptance": "Boutons gradués et Annuler sur hier/aujourd'hui dans Suivi; carte progrès historique et data-hunt-var dans Longévité; sim-to-hunt dans Simulateur; verify.sh vert."
+    },
+    {
+      "id": "S6",
+      "title": "Mini-widget PWA interactif (#widget) et badge série sur le widget Android natif",
+      "complexity": "medium",
+      "passes": true,
+      "track": "ui",
+      "dependsOn": ["S5"],
+      "files": [
+        "app/js/app/view-widget.js",
+        "app/css/widget.css",
+        "app/js/i18n/en-widget.js",
+        "app/js/app/core.js",
+        "app/index.html",
+        "app/sw.js",
+        "app/manifest.webmanifest",
+        "android-extra/java/app/lifespan/simulator/LifespanWidgetProvider.java",
+        "android-extra/res/layout/lifespan_widget.xml",
+        "android-extra/res/layout/lifespan_widget_small.xml",
+        "tests/fluidite-fonctions.test.mjs"
+      ],
+      "acceptance": "Route #widget fonctionnelle avec mode compact/complet, actions Fait/Un peu/2 min et guide d'installation; lw_streak présent dans les 2 XML Android et 2 PendingIntent conservés; verify.sh vert."
+    }
+  ]
 }

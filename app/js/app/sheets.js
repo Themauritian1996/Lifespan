@@ -92,6 +92,7 @@
     if (kind === 'edit') return sheetEdit(ds && ds.new ? null : active());
     if (kind === 'essentials' && APP.sheetEssentials) return APP.sheetEssentials(active());
     if (kind === 'training' && APP.sheetTraining) return APP.sheetTraining(active());
+    if (kind === 'privacy') return openPrivacy();
   }
   const SET_TABS = [['profiles', 'Profils'], ['account', 'Compte'], ['prefs', 'Préférences'], ['univ', 'Univers'], ['rem', 'Rappels'], ['ia', 'IA'], ['sante', 'Santé'], ['data', 'Données']];
   const SET_ICON = {
@@ -122,7 +123,7 @@
     if (setTab === 'menu') {
       body = `<div class="set-list set-quicks">${quick('<span data-notr>Langue · Language</span>', 'lang', P.lang === 'en' ? 'en' : 'fr', [['fr', 'Français'], ['en', 'English']]).replace(/aria-label="[^"]*"/, 'aria-label="Langue"')}${quick('Animations', 'motion', P.motion, [['auto', 'Activées'], ['reduce', 'Réduites']])}${quick('Bruitages et vibrations', 'sound', P.sound || 'on', [['off', 'Non'], ['on', 'Oui']])}</div>
         ${group('Toi', ['profiles', 'account'])}${group('L’application', ['prefs', 'musique', 'rem', 'univ'])}${group('Santé et données', ['sante', 'ia', 'data'])}
-        <p class="xs muted set-about"><span>Lifespan 3.0 · outil d'éducation à la santé, pas un dispositif médical.</span> <a href="https://github.com/Themauritian1996/Lifespan" target="_blank" rel="noopener">Code source</a></p>`;
+        <p class="xs muted set-about"><span>Lifespan 3.0 · outil d'éducation à la santé, pas un dispositif médical.</span> <button type="button" class="btn ghost sm set-priv" data-open="privacy">Confidentialité et mentions</button> <a href="https://github.com/Themauritian1996/Lifespan" target="_blank" rel="noopener">Code source</a></p>`;
     } else if (setTab === 'profiles') {
       const list = Object.values(d.profiles).map((p) => {
         const age = Math.floor(E.ageAt(p.birth, new Date()));
@@ -252,7 +253,10 @@
         const name = pr.parentElement.dataset.pref, raw = pr.dataset.v, val = name === 'zoom' ? parseFloat(raw) : name === 'dualUnits' ? raw === 'on' : raw;
         LS.Prefs.set({ [name]: val });
         if (name === 'lang') { await store.flushAll(); location.reload(); return; }
-        applySettings(); invalidate(); refreshColors(); again();
+        applySettings();
+        if (name === 'dualUnits') invalidate();
+        if (['theme', 'zoom', 'motion', 'dualUnits'].includes(name)) refreshColors();
+        again();
       }
       const upr = t.closest('[data-unit-preset]');
       if (upr) { applyUnitPreset(upr.dataset.unitPreset); render(); again(); toast('Unités mises à jour'); }
@@ -602,5 +606,20 @@
     store.save();
   }
 
-  Object.assign(APP, { applyUnitPreset, countryEntries, closeSheet, escClose, sheet, openSheet, SET_TABS, sheetProfiles, askNotif, testNotif, exportForm, doExport, doImport, cleanProfiles, refreshColors, sheetEdit, saveValues });
+  function openPrivacy() {
+    const items = [
+      ['Tes données t\'appartiennent', 'Sans compte, tout reste uniquement sur cet appareil. Avec un compte individuel, ton profil est chiffré sur ton appareil (AES-256) avant d\'être enregistré en ligne : personne d\'autre ne peut le lire.'],
+      ['Zéro publicité, zéro traceur', 'Lifespan n\'affiche aucune publicité, ne revend aucune donnée et n\'embarque aucun traceur tiers.'],
+      ['Tes droits (Loi 25 / RGPD)', 'Tu peux exporter une sauvegarde chiffrée ou effacer définitivement toutes tes données à tout moment depuis Réglages → Données.'],
+      ['Outil éducatif, pas un avis médical', 'Les résultats sont des estimations statistiques tirées de grandes études. En cas de détresse : Canada 9-8-8, Québec 1 866 277-3553, France 3114.'],
+      ['Transparence scientifique', '174 sources scientifiques sont vérifiées ; 2 tables mondiales de l\'OMS restent marquées à vérifier dans l\'onglet Science.']
+    ];
+    const body = `<div class="priv">${items.map(([h, p]) => `<section class="priv-sec"><h3>${esc(h)}</h3><p class="small muted">${esc(p)}</p></section>`).join('')}
+      <div class="row" style="margin-top:14px"><button type="button" class="btn sm" data-go-data>Réglages → Données</button><button type="button" class="btn primary sm" data-close>Fermer</button></div></div>`;
+    const back = sheet('Confidentialité et mentions', body);
+    const go = back.querySelector('[data-go-data]');
+    if (go) go.addEventListener('click', () => sheetProfiles({ tab: 'data' }));
+  }
+
+  Object.assign(APP, { applyUnitPreset, countryEntries, closeSheet, escClose, sheet, openSheet, openPrivacy, SET_TABS, sheetProfiles, askNotif, testNotif, exportForm, doExport, doImport, cleanProfiles, refreshColors, sheetEdit, saveValues });
 })();

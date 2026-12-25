@@ -121,7 +121,8 @@
   }
   function burst(el) {
     if (!el || document.documentElement.getAttribute('data-motion') === 'reduce' || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-    const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const z = parseFloat(getComputedStyle(document.body).zoom) || 1;
+    const r = el.getBoundingClientRect(), cx = (r.left + r.width / 2) / z, cy = (r.top + r.height / 2) / z;
     for (let i = 0; i < 14; i++) {
       const d = document.createElement('i'); d.className = 'burst';
       const a = (i / 14) * Math.PI * 2, dist = 28 + Math.random() * 26;

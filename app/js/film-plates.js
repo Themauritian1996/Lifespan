@@ -31,6 +31,7 @@
     'fin/critique': P('fin-critique', once), 'fin/reussite': P('fin-reussite', once), 'fin/echec': P('fin-echec', once), 'fin/maladresse': P('fin-maladresse', once),
     'coffre/commun': P('coffre-commun', { loop: false }), 'coffre/rare': P('coffre-rare', { loop: false }), 'coffre/legendaire': P('coffre-legendaire', { loop: false }),
     'corps/1': P('corps-1', once), 'corps/2': P('corps-2', once), 'corps/3': P('corps-3', M), 'humeur/fatigue': P('humeur-fatigue', M), 'humeur/triomphe': P('humeur-triomphe', M),
-    'adv/camp': P('act-vitalite', once), 'adv/epreuve': P('act-force', once), 'adv/rencontre': P('act-lien', once), 'adv/repos': P('act-esprit', M)
+    'adv/camp': P('act-vitalite', once), 'adv/epreuve': P('act-force', once), 'adv/rencontre': P('act-lien', once), 'adv/repos': P('act-esprit', M),
+    'repos/camp': { src: 'assets/film/repos-camp.webp', poster: 'assets/film/repos-camp.webp', loop: false }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

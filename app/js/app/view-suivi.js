@@ -19,7 +19,7 @@
     // Hier et aujourd'hui peuvent encore être complétés
     const left = can && APP.quest ? safe(() => APP.todayItems(prof, day === today ? undefined : new Date(day + 'T12:00:00')) || [], []).filter((i) => !i.done && !l.some((x) => x.key === i.key) && (sec === 'tout' || V.sectionOf(LS.Scenes.of(prof, i)) === sec)) : [];
     const row = (scene, label, end) => `<li><img alt="" src="${img(scene)}"><span>${esc(T(label))}</span>${end}</li>`;
-    return `<section class="tile sv-day" aria-live="polite"><h2 data-notr>${esc(fmt(day, { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>${m.length ? `<p class="sv-m">${m.join('')}</p>` : ''}${l.length ? `<ul class="sv-l">${l.map((x) => row(x.scene, x.label, `<em class="g${x.grade}">${GR[x.grade]}</em>`)).join('')}</ul>` : '<p class="small muted">Aucun geste noté ce jour-là. Ça arrive, la suite compte plus.</p>'}${left.length ? `<h3>À compléter</h3><ul class="sv-l">${left.map((i) => row(LS.Scenes.of(prof, i), i.label, `<button type="button" class="btn sm" data-fill="${esc(i.key)}">Fait</button>`)).join('')}</ul>` : ''}</section>`;
+    return `<section class="tile sv-day" aria-live="polite"><h2 data-notr>${esc(fmt(day, { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>${m.length ? `<p class="sv-m">${m.join('')}</p>` : ''}${l.length ? `<ul class="sv-l">${l.map((x) => row(x.scene, x.label, can ? `<span class="sv-end"><em class="g${x.grade}">${GR[x.grade]}</em><button type="button" class="btn ghost sm" data-unfill="${esc(x.key)}" aria-label="${esc(T('Annuler') + ' : ' + T(x.label))}">Annuler</button></span>` : `<em class="g${x.grade}">${GR[x.grade]}</em>`)).join('')}</ul>` : '<p class="small muted">Aucun geste noté ce jour-là. Ça arrive, la suite compte plus.</p>'}${left.length ? `<h3>À compléter</h3><ul class="sv-l">${left.map((i) => row(LS.Scenes.of(prof, i), i.label, `<span class="sv-fill-btns"><button type="button" class="btn sm primary" data-fill="${esc(i.key)}" data-grade="3">Fait</button><button type="button" class="btn sm" data-fill="${esc(i.key)}" data-grade="2">À moitié</button><button type="button" class="btn sm ghost" data-fill="${esc(i.key)}" data-grade="1">Un peu</button></span>`)).join('')}</ul>` : ''}</section>`;
   }
   const bars = (list, max, lab) => `<div class="sv-bars">${list.map((n, i) => `<div><i style="height:${Math.max(n ? 6 : 2, (n / max) * 100).toFixed(0)}%"></i><span data-notr>${lab(i)}</span></div>`).join('')}</div>`;
   function varsHtml(prof, s) {
@@ -45,8 +45,16 @@
       const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, again = (sel) => { const y = window.scrollY; viewSuivi(view, APP.active()); window.scrollTo(0, y); const n = sel && view.querySelector(sel); if (n) n.focus({ preventScroll: true }); };
       if (d.sec) { const list = !!b.closest('.sv-s'); sec = d.sec; again(`.sv-secs [data-sec="${sec}"]`); if (list) window.scrollTo(0, 0); const on = view.querySelector('.sv-secs [aria-pressed="true"]'); if (on) on.parentElement.scrollLeft = on.offsetLeft - 60; }
       else if (d.m) { const x = new Date(ym.y, ym.m + +d.m, 1, 12); ym = { y: x.getFullYear(), m: x.getMonth() }; again(`[data-m="${d.m}"]:not(:disabled)`); }
-      else if (d.day) { day = d.day; again(`[data-day="${day}"]`); }
-      else if (d.fill) { safe(() => APP.quest.mark(d.fill, 3, null, { day, exact: true })); again(`[data-day="${day}"]`); }
+      else if (d.day) {
+        day = d.day;
+        view.querySelectorAll('.sv-d[data-day]').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.day === day)));
+        const html = dayHtml(APP.active() || prof, L, today), oldDay = view.querySelector('.sv-day');
+        if (oldDay) { const tmp = document.createElement('div'); tmp.innerHTML = html; if (tmp.firstElementChild) oldDay.replaceWith(tmp.firstElementChild); else oldDay.remove(); }
+        else { const topEl = view.querySelector('.sv-top'); if (topEl && html) topEl.insertAdjacentHTML('afterend', html); }
+        b.focus({ preventScroll: true });
+      }
+      else if (d.fill) { safe(() => APP.quest.mark(d.fill, +d.grade || 3, null, { day, exact: true })); again(`[data-day="${day}"]`); }
+      else if (d.unfill) { safe(() => APP.quest.mark(d.unfill, 0, null, { day, exact: true })); again(`[data-day="${day}"]`); }
       else if (d.sim) { const p = APP.active(), c = APP.ctxFor(p), st = APP.simState; st.forId = p.id; st.values = Object.assign({}, p.values); st.values[d.sim] = E.leverValue(c.p, VAR[d.sim]); if (d.sim === 'smoke') st.values.quit_years = 0; location.hash = '#sim'; }
     });
   }

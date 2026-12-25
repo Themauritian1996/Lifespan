@@ -434,7 +434,7 @@
     { id: 'path', label: 'Mon chemin', icon: 'path' },
     { id: 'longevity', label: 'Longévité', icon: 'long' },
     { id: 'me', label: 'Moi', icon: 'user' },
-    { id: 'health', parent: 'longevity' }, { id: 'sim', parent: 'longevity' }, { id: 'time', parent: 'longevity' }, { id: 'quests', parent: 'me' }, { id: 'science', parent: 'longevity' }
+    { id: 'health', parent: 'longevity' }, { id: 'sim', parent: 'longevity' }, { id: 'time', parent: 'longevity' }, { id: 'quests', parent: 'me' }, { id: 'science', parent: 'longevity' }, { id: 'widget', parent: 'now' }
   ];
   const tabOf = (id) => { const r = ROUTES.find((x) => x.id === id); return r ? r.parent || r.id : id; };
   // Retour vers « Moi » sur les écrans rangés ; reposé si l'écran se redessine lui-même.
@@ -446,6 +446,7 @@
     const up = ROUTES.find((r) => r.id === tabOf(view.dataset.route)); a.className = 'btn me-back'; a.href = '#' + up.id; a.innerHTML = icon('left') + '<span>' + up.label + '</span>';
     view.insertBefore(a, view.firstChild);
   }
+  let openBound = false;
   function shell() {
     const nav = ROUTES.filter((r) => !r.parent).map((r) => `<a class="tab" href="#${r.id}" data-route="${r.id}">${icon(r.icon)}<span>${r.label}</span></a>`).join('');
     document.getElementById('app').innerHTML = `
@@ -465,10 +466,13 @@
       <nav class="tabbar" aria-label="Navigation principale">${nav}</nav>`;
     const main = document.getElementById('view');
     if (window.MutationObserver && main && main.nodeType) new MutationObserver(() => backLink(main)).observe(main, { childList: true });
-    document.addEventListener('click', (e) => {
-      const o = e.target.closest('[data-open]');
-      if (o) { e.preventDefault(); openSheet(o.dataset.open, o.dataset); }
-    });
+    if (!openBound) {
+      openBound = true;
+      document.addEventListener('click', (e) => {
+        const o = e.target.closest('[data-open]');
+        if (o) { e.preventDefault(); openSheet(o.dataset.open, o.dataset); }
+      });
+    }
   }
   function currentRoute() { const h = (location.hash || '#now').slice(1); return h === 'profile' ? 'profile' : ROUTES.some((r) => r.id === h) ? h : 'now'; }
   function render() {

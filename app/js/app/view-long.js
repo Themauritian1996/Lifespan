@@ -1,11 +1,39 @@
 /* Lifespan — Longévité : les statistiques et quatre scénarios comparés (aujourd'hui, à ton rythme, plan tenu, tous les leviers).
    Aucun calcul nouveau : LS.engine pour les chiffres, LS.Quest.projection pour les valeurs du plan. Toujours des estimations. */
 (function () {
-  const LS = window.LS, APP = LS.app = LS.app || {};
+  const LS = window.LS = window.LS || {}, APP = LS.app = LS.app || {};
+  const GOAL_MAP = {
+    steps: 'move', mvpa: 'move', sitting: 'sit', strength: 'strength',
+    sleep: 'sleep', insomnia: 'sleep', smoke: 'smoke', cpd: 'smoke',
+    fv: 'food', wg: 'food', nuts: 'food', meat: 'food', ssb: 'food', upf: 'food', fish: 'food', alcohol: 'food',
+    stress: 'stress', meditation: 'stress', nature: 'stress', social: 'social', lonely: 'social'
+  };
+  const goalForVar = (id) => (Object.prototype.hasOwnProperty.call(GOAL_MAP, id) ? GOAL_MAP[id] : 'long');
+  function historyProgress(prof) {
+    if (!prof || !Array.isArray(prof.history) || prof.history.length < 2 || !LS.engine || !LS.engine.core) return null;
+    const flat = (vals) => (APP.flatFor ? APP.flatFor(prof, vals) : LS.engine.flat(prof, vals));
+    const h0 = prof.history[0];
+    if (!h0 || !h0.values) return null;
+    const first = LS.engine.core(flat(h0.values)), now = LS.engine.core(flat(prof.values));
+    if (!isFinite(first.leTotal) || !isFinite(now.leTotal) || !isFinite(first.haleTotal) || !isFinite(now.haleTotal)) return null;
+    return {
+      since: h0.date,
+      snapshots: prof.history.length,
+      dLE: Math.round((now.leTotal - first.leTotal) * 10) / 10,
+      dHALE: Math.round((now.haleTotal - first.haleTotal) * 10) / 10,
+      fromLe: first.leTotal,
+      toLe: now.leTotal,
+      fromHale: first.haleTotal,
+      toHale: now.haleTotal
+    };
+  }
+  LS.longLogic = { goalForVar, historyProgress };
   if (!APP.views) return;
   const { C, E, VAR, esc, clamp } = APP, f0 = (x) => APP.f0(x), f1 = (x) => APP.f1(x), pct = (x) => APP.pct(x);
   let pick = null, openD = {};
   const PROOF = { essais: 'Prouvé par des essais cliniques', cause: 'Lien de cause à effet établi', association: 'Observé dans des études de suivi' };
+  const sgn = (x) => (x > 0 ? '+' + f1(x) : x < 0 ? '−' + f1(-x) : '0,0');
+  const locDate = (d) => { try { return new Date(d).toLocaleDateString(LS.i18n && LS.i18n.locale || 'fr-CA', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return String(d || '').slice(0, 10); } };
   // [{ id, label, sub, ok, le, hale, p }] ; « le » et « hale » viennent de la projection pour rester identiques à Mon chemin
   function scenarios(prof) {
     const c = APP.ctxFor(prof), base = c.p, q = LS.Quest && LS.Quest.projection ? LS.Quest.projection(prof, new Date(), { params: true }) : null, best = E.applyLevers(base), b = E.core(best), k = q && q.params;
@@ -17,9 +45,13 @@
   }
   const diff = (x, y) => (x - y >= 0.05 ? '+' + f1(x - y) : '');
   function viewLong(view, prof) {
-    const S = scenarios(prof), { c, q } = S, ev = c.ev, age = ev.age, now = S.list[0];
+    const S = scenarios(prof), { c, q } = S, ev = c.ev, age = ev.age, now = S.list[0], hist = historyProgress(prof);
     if (!pick || !S.list.some((s) => s.id === pick && s.ok)) pick = 'now';
     const lev = c.lev.list.slice(0, 5), unk = prof.example ? [] : ev.unknown, nEss = LS.VARS.filter((v) => v.need).length;
+    const histHtml = hist ? `<section class="tile lon-hist" aria-labelledby="lon-hist-h">
+      <div class="tile-head"><h2 id="lon-hist-h">Ton progrès depuis le début</h2><span class="chip" data-notr>${esc(locDate(hist.since))} · ${hist.snapshots}</span></div>
+      <dl class="lon-hist-grid"><div><dt>En bonne santé (Δ)</dt><dd class="${hist.dHALE > 0 ? 'pos' : hist.dHALE < 0 ? 'neg' : ''}" data-notr>${esc(sgn(hist.dHALE))} <span>ans</span></dd></div><div><dt>Espérance de vie (Δ)</dt><dd class="${hist.dLE > 0 ? 'pos' : hist.dLE < 0 ? 'neg' : ''}" data-notr>${esc(sgn(hist.dLE))} <span>ans</span></dd></div></dl>
+      <a class="btn sm ghost" href="#time">Voir l'historique</a></section>` : '';
     view.innerHTML = `<div class="lon">
       <div><h1>Longévité</h1><p class="small muted">Des estimations tirées de grandes études, pas une prédiction pour toi.</p></div>
       ${prof.example ? '<p class="small"><b>Profil exemple.</b> <span>Chiffres fictifs.</span></p>' : ''}
@@ -27,9 +59,10 @@
       <div class="lon-pick" role="group" aria-label="Scénario">${S.list.map((s) => `<button type="button" data-sc="${s.id}" ${s.ok ? '' : 'disabled'} aria-pressed="${s.id === pick}"><b>${s.label}</b><span>${s.sub}</span></button>`).join('')}</div>
       <section class="tile" aria-live="polite" data-lon-main></section>
       <section class="tile"><h2>Courbe de survie</h2><div class="legend"><span style="color:var(--accent)"><i></i><span data-lon-name></span></span><span style="color:var(--text)" data-lon-ref><i class="dash"></i>Aujourd'hui</span><span style="color:var(--muted)"><i class="dash"></i>Moyenne du pays</span></div><div class="chart" data-lon-curve></div><p class="xs muted">Part des personnes au profil semblable encore en vie à chaque âge.</p></section>
+      ${histHtml}
       <section class="tile"><h2>Comparer les scénarios</h2><table class="lon-table"><thead><tr><th scope="col"></th><th scope="col">En bonne santé</th><th scope="col">Espérance de vie</th></tr></thead><tbody>${S.list.map((s) => `<tr data-row="${s.id}"><th scope="row">${s.label}</th>${s.ok ? `<td data-notr>${f1(s.hale)}</td><td data-notr>${f1(s.le)}</td>` : '<td colspan="2" class="muted">bientôt</td>'}</tr>`).join('')}<tr><th scope="row">Moyenne du pays</th><td data-notr>${f1(ev.popHaleTotal)}</td><td data-notr>${f1(ev.popLeTotal)}</td></tr></tbody></table>
         <p class="xs muted">En années d'âge atteint. Les gains supposent que tu gardes ces habitudes dans la durée.</p></section>
-      ${lev.length ? `<section class="tile"><h2>Tes meilleurs leviers</h2><ul class="lon-lev">${lev.map((l) => { const v = VAR[l.id]; return `<li><span><b>${esc(v.label)}</b><span class="xs muted">${esc(APP.fmtVal(v, l.from, c.p))} → ${esc(APP.fmtVal(v, l.to, Object.assign({}, c.p, { [l.id]: l.to })))}</span><span class="xs muted">${PROOF[l.proof]}</span></span><em><span data-notr>+${f1(l.dLE)}</span> ans<span class="lon-range"><span data-notr>${f1(l.lo)}–${f1(l.hi)}</span></span></em><button type="button" class="btn sm" data-lev="${esc(l.id)}">Simuler</button></li>`; }).join('')}</ul><p class="xs muted">Années d'espérance de vie et leur fourchette, chaque levier pris seul. Elles ne s'additionnent pas exactement.</p>${lev.some((l) => ['mvpa', 'steps', 'strength'].includes(l.id)) ? '<p class="xs muted">Les personnes actives vivent plus longtemps. Les essais n\'ont pas prouvé que l\'exercice cause tout cet écart : le gain réel est probablement plus petit.</p>' : ''}</section>` : ''}
+      ${lev.length ? `<section class="tile"><h2>Tes meilleurs leviers</h2><ul class="lon-lev">${lev.map((l) => { const v = VAR[l.id]; return `<li><span><b>${esc(v.label)}</b><span class="xs muted">${esc(APP.fmtVal(v, l.from, c.p))} → ${esc(APP.fmtVal(v, l.to, Object.assign({}, c.p, { [l.id]: l.to })))}</span><span class="xs muted">${PROOF[l.proof]}</span></span><em><span data-notr>+${f1(l.dLE)}</span> ans<span class="lon-range"><span data-notr>${f1(l.lo)}–${f1(l.hi)}</span></span></em><div class="lon-lev-acts"><button type="button" class="btn sm primary" data-hunt-var="${esc(l.id)}">En faire mon but</button><button type="button" class="btn sm" data-lev="${esc(l.id)}">Simuler</button></div></li>`; }).join('')}</ul><p class="xs muted">Années d'espérance de vie et leur fourchette, chaque levier pris seul. Elles ne s'additionnent pas exactement.</p>${lev.some((l) => ['mvpa', 'steps', 'strength'].includes(l.id)) ? '<p class="xs muted">Les personnes actives vivent plus longtemps. Les essais n\'ont pas prouvé que l\'exercice cause tout cet écart : le gain réel est probablement plus petit.</p>' : ''}</section>` : ''}
       <details class="tile pth-fold" data-d="risk"><summary><h2>Risques de maladie</h2></summary><ul class="lon-risk" data-lon-risk></ul><p class="xs muted">Ordre de grandeur sur l'horizon indiqué, selon le scénario choisi.</p></details>
       <details class="tile pth-fold" data-d="dom"><summary><h2>Ce qui compte le plus chez toi</h2></summary><div data-lon-dom></div><p class="xs muted">Années apportées ou retirées par domaine, par rapport à un profil moyen.</p></details>
       <ul class="me-list lon-more"><li><button type="button" class="me-row" data-open="training"><span><b>Entraînement en détail</b><span class="xs muted">Intensité, musculation, VO2max, pouls</span></span>${APP.icon('right')}</button></li>${unk.length ? '' : `<li><button type="button" class="me-row" data-open="essentials"><span><b>Mes réponses essentielles</b><span class="xs muted">Les sept qui comptent le plus</span></span>${APP.icon('right')}</button></li>`}${[['sim', 'Simulateur', 'Essayer tes propres changements'], ['time', 'Dans le temps', 'Évolution, journal et calendrier'], ['health', 'Tous les chiffres', 'Ancien écran complet, bien-être compris'], ['science', 'Science et sources', 'D\'où viennent les chiffres']].map(([h, t, s]) => `<li><a class="me-row" href="#${h}"><span><b>${t}</b><span class="xs muted">${s}</span></span>${APP.icon('right')}</a></li>`).join('')}</ul>
@@ -62,11 +95,12 @@
     }
     show();
     view.querySelector('.lon').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-sc]'), l = e.target.closest('[data-lev]');
+      const b = e.target.closest('[data-sc]'), l = e.target.closest('[data-lev]'), hv = e.target.closest('[data-hunt-var]');
       if (b && !b.disabled) { pick = b.dataset.sc; show(); }
+      if (hv && APP.pickGoal) APP.pickGoal({ goal: goalForVar(hv.dataset.huntVar) });
       if (l) { const id = l.dataset.lev, st = APP.simState; st.forId = prof.id; st.values = Object.assign({}, prof.values); st.values[id] = E.leverValue(c.p, VAR[id]); if (id === 'smoke') st.values.quit_years = 0; location.hash = '#sim'; }
     });
   }
-  LS.longLogic = { scenarios };
+  LS.longLogic.scenarios = scenarios;
   APP.views.longevity = viewLong;
 })();
