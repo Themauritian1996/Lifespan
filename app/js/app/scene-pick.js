@@ -16,7 +16,13 @@
     let id = S.of(prof, it), reel = null; const back = APP.sheet('Animation de cet objectif', `<div class="sc-pick"><div class="sc-view"><img alt=""></div><p class="small"><b data-sc-t></b></p><div class="sc-row grid" role="radiogroup" aria-label="Animation de cet objectif">${S.LIST.map((s) => card(s, s.id === id)).join('')}</div><div class="sheet-foot"><button type="button" class="btn" data-sc-auto>Choix automatique</button><button type="button" class="btn primary" data-sc-ok>Garder cette animation</button></div></div>`);
     if (!back) return; const box = back.querySelector('.sc-pick'), view = box.querySelector('.sc-view'); box.querySelector('[data-sc-t]').textContent = it.label || '';
     const show = () => { if (reel) reel.destroy(); view.querySelector('img').src = S.image(id, g()); reel = LS.Reel && !APP.reducedMotion() ? LS.Reel.mount(view, S.plan(id, g()), { onReady: (p) => p.play('go') }) : null; };
-    const end = (v) => { S.set(prof, it.key, v); APP.store.save(); if (reel) reel.destroy(); APP.closeSheet(); APP.render(); };
+    const obs = typeof MutationObserver !== 'undefined' && document.body ? new MutationObserver(() => {
+      if (back.isConnected) return;
+      obs.disconnect();
+      if (reel) { reel.destroy(); reel = null; }
+    }) : null;
+    if (obs) obs.observe(document.body, { childList: true });
+    const end = (v) => { if (obs) obs.disconnect(); S.set(prof, it.key, v); APP.store.save(); if (reel) { reel.destroy(); reel = null; } APP.closeSheet(); APP.render(); };
     bind(box, (n, v) => { id = v; show(); if (LS.Sfx) LS.Sfx.play('sc-' + id); }); box.querySelector('[data-sc-ok]').addEventListener('click', () => end(id)); box.querySelector('[data-sc-auto]').addEventListener('click', () => end('')); show();
   }
   Object.assign(APP, { sceneStrip: strip, bindScenes: bind, pickScene: pick });

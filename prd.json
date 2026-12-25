@@ -49,7 +49,7 @@
       "id": "S2",
       "title": "Finitions : garde écouteur shell, chevauchement récompenses, observateur fold, libération vidéo aperçu, zoom burst, coquille EN Science",
       "complexity": "low",
-      "passes": false,
+      "passes": true,
       "track": "ui",
       "dependsOn": ["S1"],
       "files": [
