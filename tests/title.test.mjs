@@ -82,4 +82,6 @@ test('page de départ : le dernier bouton reste accessible sur écran court', ()
   const css = read('app/css/title.css');
   assert.match(css, /\.ttl \{[^}]*overflow-x:\s*hidden;[^}]*overflow-y:\s*auto;/);
   assert.match(css, /\.ttl \{[^}]*overscroll-behavior:\s*contain;/);
+  assert.match(css, /\.ttl-art \{[^}]*position:\s*fixed;/);
+  assert.match(css, /\.ttl::after \{[^}]*position:\s*fixed;/);
 });
