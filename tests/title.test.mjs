@@ -77,3 +77,9 @@ test('la mention « evidence-based » dit le vrai nombre de sources et de pays',
   assert.equal(+m[1], Object.values(LS.SOURCES).filter((s) => !s.verify).length); // seulement les sources confirmées assert.equal(+m[2], Object.keys(LS.COUNTRIES).length);
   assert.ok(Object.values(LS.COUNTRIES).some((c) => /OMS/.test(c.src)) && Object.values(LS.COUNTRIES).some((c) => /INSEE|ISQ|Statistique Canada/.test(c.src)));
 });
+
+test('page de départ : le dernier bouton reste accessible sur écran court', () => {
+  const css = read('app/css/title.css');
+  assert.match(css, /\.ttl \{[^}]*overflow-x:\s*hidden;[^}]*overflow-y:\s*auto;/);
+  assert.match(css, /\.ttl \{[^}]*overscroll-behavior:\s*contain;/);
+});
