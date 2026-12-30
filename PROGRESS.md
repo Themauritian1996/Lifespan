@@ -107,3 +107,4 @@
 | 2026-12-25 | S4 Refonte gamifiée d'Aujourd'hui (HUD héros, lucioles, camp repos, orbs combo, 2 min coach, bilan semaine, saisie étendue + invalidEntry) | antigravity | inherit | — | ✅ vérifié (523 tests + build) | feat/refonte-gamification-fluidite |
 | 2026-12-25 | S5 Suivi flexible (Fait/À moitié/Un peu/Annuler), progrès historique Longévité et levier → but en 1 clic (Longévité + Simulateur) | antigravity | inherit | — | ✅ vérifié (524 tests + build) | feat/refonte-gamification-fluidite |
 | 2026-12-25 | S6 Mini-widget PWA interactif (#widget, modes 4×2/4×3, coach 2 min, guide install, shortcut manifest, SW v29) et badge série lw_streak Android | antigravity | inherit | — | ✅ vérifié (525 tests + build) | feat/refonte-gamification-fluidite |
+- [2026-12-30T14:00:02Z] | Tâche #OFF1 | Agent : agy (gemini-4-neon-medium) | Relais : false | Statut : ÉCHEC | Branche : fix/orca-offline-entry | agy : aucun changement produit
