@@ -168,7 +168,7 @@
                       "id":  "OFF1",
                       "title":  "Corriger le cache hors ligne des films",
                       "complexity":  "medium",
-                      "passes":  false,
+                      "passes":  true,
                       "track":  "logic",
                       "dependsOn":  [
 
@@ -178,15 +178,14 @@
                                     "tests/sw-films.test.mjs"
                                 ],
                       "acceptance":  "Quand un film est present dans le cache general installe mais absent de lifespan-films-3, il reste lisible hors ligne et est recopie dans le cache films; les reponses Range continuent a renvoyer 206 et Content-Range corrects; test de regression et scripts/verify.sh verts.",
-                      "status":  "in-progress",
+                      "status":  "completed",
                       "agent":  "codex",
                       "model":  "gpt-6.2-sol",
                       "fallback":  "",
                       "fallbackModel":  "",
-                      "blocked":  false,
-                      "lastAgent":  "agy",
+                      "lastAgent":  "codex",
                       "relayUsed":  true,
-                      "notes":  "Relais vers Codex après refus Agy : mode headless sans permission command; aucun réglage de permission ni contournement."
+                      "notes":  "Cache general utilise hors ligne avant premiere lecture; 206 Content-Range conserve; scripts/verify.sh: 526/526 et build OK."
                   },
                   {
                       "id":  "UI1",

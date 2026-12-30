@@ -109,3 +109,4 @@
 | 2026-12-25 | S6 Mini-widget PWA interactif (#widget, modes 4×2/4×3, coach 2 min, guide install, shortcut manifest, SW v29) et badge série lw_streak Android | antigravity | inherit | — | ✅ vérifié (525 tests + build) | feat/refonte-gamification-fluidite |
 - [2026-12-30T14:00:02Z] | Tâche #OFF1 | Agent : agy (gemini-4-neon-medium) | Relais : false | Statut : ÉCHEC | Branche : fix/orca-offline-entry | agy : aucun changement produit
 - [2026-12-30T14:00:00Z] | Tâche #OFF1 reprise | Agent : codex (gpt-6.2-sol) | Relais : oui (agy refusé : commande bloquée en mode headless) | Statut : EN COURS | Branche : fix/orca-offline-entry | Aucun changement de permission, aucun contournement, aucun Claude.
+- [2026-12-30] | Tâche #OFF1 cache des films hors ligne | Agent : codex (gpt-6.2-sol) | Relais : oui (après refus Agy) | Statut : vérifié (526 tests + build; cache de précache et Range) | Branche : fix/orca-offline-entry

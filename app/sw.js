@@ -44,7 +44,13 @@ self.addEventListener('notificationclick', (e) => {
 
 // Films : la copie gardée d'abord, le réseau sinon. Une vidéo est demandée par morceaux (Range) : on les découpe dans la copie complète.
 async function film(req) {
-  const c = await caches.open(FILMS), hit = await c.match(req.url), range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.get('range') || '');
+  const c = await caches.open(FILMS), range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.get('range') || '');
+  let hit = await c.match(req.url);
+  if (!hit) {
+    // Les médias ajoutés au précache historique vivent encore dans CACHE, pas dans FILMS.
+    hit = await caches.match(req.url);
+    if (hit) c.put(req.url, hit.clone()).catch(() => {});
+  }
   if (!hit) {
     const res = await fetch(req);
     if (res.status === 200) c.put(req.url, res.clone()).catch(() => {});
